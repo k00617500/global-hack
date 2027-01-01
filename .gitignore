@@ -3,4 +3,14 @@
 !.env.example
 
 node_modules/
+dist/
+coverage/
 .vercel/
+*.log
+
+# Personal Claude Code overrides stay local
+.claude/settings.local.json
+
+# Cloudflare's local secrets and state
+.dev.vars*
+.wrangler/

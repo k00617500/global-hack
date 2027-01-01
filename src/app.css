@@ -1,0 +1,212 @@
+/* Layout only. Sections are separated by space and hairlines, not boxes. */
+main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-7);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+main > section,
+main > details,
+.columns,
+footer {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-5);
+}
+
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-content: start;
+}
+
+h3 {
+  margin-top: var(--space-3);
+}
+
+.scenarios {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.segment {
+  position: relative;
+}
+
+.segment input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+
+.segment span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+}
+
+.segment input:checked + span {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Forced colours drop the tint and shadow, so the chosen scenario needs system colours. */
+@media (forced-colors: active) {
+  .segment input:checked + span {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+.segment input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.clock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.clock {
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.clock-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (min-width: 640px) {
+  .clock-buttons {
+    margin-left: auto;
+  }
+}
+
+.range-ends {
+  display: flex;
+  justify-content: space-between;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+@media (min-width: 880px) {
+  .columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.decision h2 {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+}
+
+dl {
+  margin: 0;
+}
+
+dt {
+  color: var(--muted);
+  font-size: var(--text-s);
+  margin-top: var(--space-3);
+}
+
+dd {
+  margin: var(--space-1) 0 0;
+}
+
+.promise {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--accent);
+  font-size: var(--text-l);
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.conditions {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.inline-form {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.inline-form button {
+  white-space: nowrap;
+}
+
+.log td:first-child {
+  white-space: nowrap;
+}
+
+.tone-used .note {
+  color: var(--ok);
+}
+
+.tone-ignored td {
+  color: var(--muted);
+}
+
+.tone-alert .note,
+.warning {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+summary {
+  cursor: pointer;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+footer {
+  display: grid;
+  gap: var(--space-2);
+}

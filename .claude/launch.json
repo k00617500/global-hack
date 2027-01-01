@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ps1-recovery-agent",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "ps2-consent-engine",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "../global-hack-ps2", "run", "dev"],
+      "port": 5174
+    },
+    {
+      "name": "ps3-claim-verifier",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "../global-hack-ps3", "run", "dev"],
+      "port": 5175
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+/* Design tokens. Neutral surfaces, one accent, a 4px spacing scale. */
+:root {
+  color-scheme: light dark;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius-s: 8px;
+  --radius: 12px;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-s: 0.8125rem;
+  --text-m: 1rem;
+  --text-l: 1.125rem;
+  --text-xl: 1.5rem;
+
+  --bg: #fbfaf8;
+  --surface: #ffffff;
+  --text: #17171a;
+  --muted: #5a5a63;
+  --line: #e3e0da;
+  --line-strong: #8c8980;
+  --accent: #b0450a;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbede2;
+  --ok: #1c6a3e;
+  --bad: #a3261d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101012;
+    --surface: #17171a;
+    --text: #f0efec;
+    --muted: #a8a7af;
+    --line: #2d2c32;
+    --line-strong: #6d6b75;
+    --accent: #ff8c4f;
+    --accent-ink: #1c0d03;
+    --accent-soft: #2b1b11;
+    --ok: #74d29e;
+    --bad: #ff948a;
+  }
+}

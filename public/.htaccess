@@ -1,2 +1,2 @@
-# The only folder Apache may serve. Never put keys or private files in here.
+# Apache may serve this folder, and dist/ which gets a copy of this file. Never put keys or private files in here.
 Require all granted

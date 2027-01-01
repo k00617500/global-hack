@@ -8,7 +8,7 @@ import { Sheet } from '../ui/Overlay.tsx';
 import { modulesFor, TITLES, useDesk } from './nav.tsx';
 
 interface Hit { readonly id: string; readonly title: string; readonly note: string; readonly icon: IconName; readonly view: View; readonly arg?: string }
-/** Pages, orders, products and designs in one list. Anything else becomes a question for Latch. */
+/** Pages, orders and products in one list. Anything else becomes a question for Klərvoians. */
 export function Search({ onClose }: { readonly onClose: () => void }) {
   const { db, me, go } = useDesk();
   const [q, setQ] = useState('');
@@ -21,11 +21,11 @@ export function Search({ onClose }: { readonly onClose: () => void }) {
     ...(me.role === 'customer' ? onSale().map((p) => ({ id: `s${p.id}`, title: p.name, note: 'Order this product', icon: 'products' as const, view: 'new' as const, arg: p.id })) : []),
   ], [db, me]);
   const words = q.trim().toLowerCase();
-  const hits = [...all.filter((h) => !words || `${h.title} ${h.note}`.toLowerCase().includes(words)).slice(0, 8), ...(words ? [{ id: 'ask', title: `Ask Latch: ${q.trim()}`, note: 'Answered from your records', icon: 'spark' as const, view: 'latch' as const, arg: q.trim() }] : [])];
+  const hits = [...all.filter((h) => !words || `${h.title} ${h.note}`.toLowerCase().includes(words)).slice(0, 8), ...(words ? [{ id: 'ask', title: `Ask Klərvoians: ${q.trim()}`, note: 'Answered from your records', icon: 'spark' as const, view: 'latch' as const, arg: q.trim() }] : [])];
   const open = (h: Hit | undefined) => { if (!h) return; onClose(); go(h.view, h.arg); };
   const chosen = Math.min(at, hits.length - 1);
   return (
-    <Sheet title="Search" onClose={onClose}>
+    <Sheet icon="search" title="Search" onClose={onClose}>
       <form className="search" onSubmit={(e) => { e.preventDefault(); open(hits[chosen]); }}>
         <label className="search-box"><Icon name="search" /><input ref={box} aria-label="Search pages, orders and products" placeholder="Pages, orders, products, or a question" value={q} maxLength={200} role="combobox" aria-expanded="true" aria-controls="search-hits" aria-activedescendant={hits[chosen] ? `hit-${hits[chosen]!.id}` : undefined}
           onChange={(e) => { setQ(e.target.value); setAt(0); }} onKeyDown={(e) => { const by = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (by) { e.preventDefault(); setAt((chosen + by + hits.length) % hits.length); } }} /></label>

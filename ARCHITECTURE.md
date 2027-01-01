@@ -7,9 +7,9 @@ A static React app with its data in the browser, plus one small serverless funct
 | Question | Answer |
 |---|---|
 | What was selected | React + TypeScript + Vite on static hosting. One Vercel function, `api/latch.ts`. |
-| Why | What Latch may conclude is a small deterministic state machine that a reviewer can read and test. A demo shop needs no database, and keeping data on the device means there is none to leak. The function exists only because a model key must never reach a browser. |
+| Why | What Klərvoians may conclude is a small deterministic state machine that a reviewer can read and test. A demo shop needs no database, and keeping data on the device means there is none to leak. The function exists only because a model key must never reach a browser. |
 | Expected monthly cost | PHP 0 on free tiers |
-| Possible hidden costs | Mistral usage beyond its free allowance: set a spending limit there. A paid Vercel plan for commercial use. A domain. |
+| Possible hidden costs | Gemini or Mistral usage beyond their free allowances: set a spending limit at each. A paid Vercel plan for commercial use. A domain. |
 | Scalability limits | Static files scale with the host. Each browser is its own shop. The function's rate limit is counted per running copy, so it slows abuse but is not a hard cap. |
 | Data persistence | `localStorage` (`latch.shop.v2`, `latch.pins.v1`), the signed-in person per tab in `sessionStorage`. |
 | Exit strategy | `dist/` runs on any static host without the AI. The function uses the standard `Request`/`Response` API. |
@@ -25,7 +25,7 @@ people ─► shop/store.ts (what was done, and when) ─► localStorage ─►
    analytics/* ◄─────┴─────► modules/* (customer, shop, press)
                                   │ question
                                   ▼
-            shop/assist.ts on the device ─► api/latch.ts ─► server/router.ts ─► Mistral
+            shop/assist.ts on the device ─► api/latch.ts ─► server/router.ts ─► Gemini, then Mistral
 ```
 
 A live order stores only its settings and what people did. Each tab replays those facts through the same engine, so
@@ -39,7 +39,7 @@ the customer, the shop and the press cannot disagree, and no screen needs its ow
 | `src/engine/baselines.ts`, `score.ts` | Simpler strategies and the count of results. |
 | `src/shop` | Data, catalogue, people, PINs, QR tickets, invoices, on-device answers. |
 | `src/analytics` | Forecast, survival, schedule, stock, ink separation. Pure functions. |
-| `src/ui` | Controls, charts, 3D, motion, theme. |
+| `src/ui` | Controls, charts, product mockups, motion, theme. |
 | `src/modules`, `src/pages` | The signed-in app, and the landing, sign-in, ticket and replay pages. |
 | `server/router.ts`, `api/latch.ts` | Model choice and fallback, and the public endpoint. `scripts/latch-assist.ts` serves the same router in development. |
 
@@ -80,8 +80,8 @@ None of these estimates reaches the safety rules. "62% have started by now" is i
 | Package | Why |
 |---|---|
 | `react`, `react-dom` | The interface. |
-| `gsap` | Page and demo-frame transitions. |
-| `three` | The product preview people turn by hand. Loaded only when a preview is on screen. |
+| `gsap` | Page and demo-frame transitions, and the movement of the product mockups. |
+| `three` | The product preview people turn by hand, lit like a studio shot. Loaded only when a preview is on screen. |
 | `lucide-react` | One consistent icon set, drawn as inline SVG, so the content security policy needs no exception. Only the icons used are bundled. |
 | `qrcode-generator` | QR codes with error level H. No dependencies of its own. Writing Reed–Solomon by hand is a bug risk. |
 | `@fontsource-variable/manrope`, `@fontsource-variable/geist` | Fonts served from our own origin, so no font host sees visitors. |
@@ -105,7 +105,7 @@ Nothing learned can order, cancel or change anything.
 - The trained reader pauses nearly half of small talk it has not seen, when the plain rules do not recognise it first.
 - Languages outside the 29 in the training file are untested, and none was checked with a native speaker.
 
-- Order chat (`src/shop/chat.ts`) acts by itself only on the fixed phrases. Other wording with an ink or “stop” in it is offered back for a yes; while another order may follow, everything but recognised small talk is asked about. Whenever Latch has to ask, new orders are held first, so an older instruction cannot run while the question is open. On a fresh order the chat knows many ways of taking it back, not all of them.
+- Order chat (`src/shop/chat.ts`) acts by itself only on the fixed phrases. Other wording with an ink or “stop” in it is offered back for a yes; while another order may follow, everything but recognised small talk is asked about. Whenever Klərvoians has to ask, new orders are held first, so an older instruction cannot run while the question is open. On a fresh order the chat knows many ways of taking it back, not all of them.
 - The message reader knows a small set of English phrasings. Many ordinary sentences therefore get a question, which costs time. The reading is shown beside the message.
 - The shop, its delays and the producer's 60-second reply are invented for the simulation.
 - The agent does not resend a cancel that may have been lost. It sends a second one only when the shop lists the order

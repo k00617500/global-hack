@@ -1,7 +1,9 @@
 import {
   AmbientLight, BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group,
   Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, Shape as Outline, SRGBColorSpace, TubeGeometry, Vector3, WebGLRenderer, BackSide, CircleGeometry,
+  ACESFilmicToneMapping, MeshPhysicalMaterial, PMREMGenerator, MeshBasicMaterial, RepeatWrapping,
 } from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { AREAS, inkOf } from '../shop/catalog.ts';
 import type { Shape } from '../shop/types.ts';
 import { tee } from './tee.ts';
@@ -34,7 +36,44 @@ function texture(look: Look, image: HTMLImageElement | undefined) {
   map.anisotropy = 4;
   return map;
 }
-const cloth = (color: string, roughness = 0.85) => new MeshStandardMaterial({ color, roughness, side: DoubleSide });
+let grain: CanvasTexture | undefined;
+/** A plain weave as a height map: threads over and under, with the unevenness real cotton has. */
+function weave() {
+  if (grain) return grain;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const c = canvas.getContext('2d')!;
+  const data = c.createImageData(256, 256);
+  let seed = 7;
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+    seed = (seed * 16807) % 2147483647;
+    const over = (Math.floor(x / 4) + Math.floor(y / 4)) % 2;
+    const round = Math.sin((((over ? x : y) % 4) + 0.5) * (Math.PI / 4));
+    const v = 60 + round * 150 + (seed % 46);
+    data.data.set([v, v, v, 255], (y * 256 + x) * 4);
+  }
+  c.putImageData(data, 0, 0);
+  grain = new CanvasTexture(canvas);
+  grain.wrapS = grain.wrapT = RepeatWrapping;
+  grain.repeat.set(6, 6);
+  return grain;
+}
+/** Cotton and canvas: matte, with the soft glow at grazing angles that fibres give. */
+const cloth = (color: string, roughness = 0.85) => new MeshPhysicalMaterial({ color, roughness, side: DoubleSide, bumpMap: weave(), bumpScale: 0.6, sheen: 0.5, sheenRoughness: 0.7, sheenColor: '#ffffff' });
+/** A soft patch of shade under the piece, so that it sits in a room and not on a flat backdrop. */
+function shadow() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext('2d')!;
+  const fade = c.createRadialGradient(64, 64, 4, 64, 64, 64);
+  fade.addColorStop(0, 'rgba(0,0,0,.55)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = fade;
+  c.fillRect(0, 0, 128, 128);
+  const patch = new Mesh(new PlaneGeometry(3, 3), new MeshBasicMaterial({ map: new CanvasTexture(canvas), transparent: true, depthWrite: false }));
+  patch.rotation.x = -Math.PI / 2;
+  patch.position.y = -1.32;
+  return patch;
+}
 function bend(geometry: BufferGeometry, z: (x: number, y: number) => number) {
   const p = geometry.getAttribute('position');
   for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + z(p.getX(i), p.getY(i)));
@@ -46,7 +85,9 @@ const tube = (points: readonly (readonly [number, number, number])[], radius: nu
 
 function build(look: Look, map: CanvasTexture): Group {
   const g = new Group();
-  const print = new MeshStandardMaterial({ map, roughness: 0.55, side: DoubleSide });
+  // Ink on cloth keeps the weave showing through. Ink on paper and card has a low silk shine.
+  const fabric = look.shape === 'tee' || look.shape === 'tote';
+  const print = new MeshPhysicalMaterial({ map, side: DoubleSide, ...(fabric ? { roughness: 0.82, bumpMap: weave(), bumpScale: 0.6, sheen: 0.3, sheenRoughness: 0.8 } : { roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.35 }) });
   const [deep] = inkOf(look.ink);
   if (look.shape === 'poster' || look.shape === 'sticker') {
     g.add(new Mesh(bend(new PlaneGeometry(1.55, 2.19, 40, 1), (x) => 0.16 * Math.cos(x * 1.9)), print));
@@ -64,8 +105,8 @@ function build(look: Look, map: CanvasTexture): Group {
     g.add(front);
     for (const z of [0.18, -0.03]) g.add(tube([[-0.42, 0.45, z], [-0.4, 0.95, z], [0, 1.28, z], [0.4, 0.95, z], [0.42, 0.45, z]], 0.035, cloth('#d9cdb2')));
   } else if (look.shape === 'mug') {
-    const glaze = new MeshStandardMaterial({ color: '#f4f6f4', roughness: 0.22, side: DoubleSide });
-    g.add(new Mesh(new CylinderGeometry(0.78, 0.74, 1.5, 72, 1, true), new MeshStandardMaterial({ map, roughness: 0.25 })));
+    const glaze = new MeshPhysicalMaterial({ color: '#f4f6f4', roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, side: DoubleSide });
+    g.add(new Mesh(new CylinderGeometry(0.78, 0.74, 1.5, 72, 1, true), new MeshPhysicalMaterial({ map, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08 })));
     g.add(new Mesh(new CylinderGeometry(0.72, 0.68, 1.5, 72, 1, true), new MeshStandardMaterial({ color: deep, roughness: 0.3, side: BackSide })));
     const rim = tube(Array.from({ length: 25 }, (_, i) => [0.75 * Math.cos((i / 24) * Math.PI * 2), 0.75, 0.75 * Math.sin((i / 24) * Math.PI * 2)] as const), 0.03, glaze);
     const base = new Mesh(new CircleGeometry(0.74, 48), glaze);
@@ -103,13 +144,22 @@ const REST: Readonly<Record<Shape, readonly [number, number]>> = {
 /** One scene that can be mounted live or used to photograph products for lists. */
 export function makeStage(canvas?: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({ ...(canvas ? { canvas } : {}), antialias: true, alpha: true, preserveDrawingBuffer: !canvas });
+  // Light from a whole room, and film-like highlights, are what make glaze and cloth read as real.
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  const maker = new PMREMGenerator(renderer);
+  const room = maker.fromScene(new RoomEnvironment(), 0.04);
+  maker.dispose();
   let lost = false;
   renderer.domElement.addEventListener('webglcontextlost', () => { lost = true; });
   const scene = new Scene();
   const camera = new PerspectiveCamera(30, 1, 0.1, 30);
   camera.position.z = 5.5;
-  scene.add(new AmbientLight('#ffffff', 1.35));
-  for (const [x, y, z, power] of [[2.5, 3, 4, 2.3], [-4, 1, 2, 0.9]] as const) { const light = new DirectionalLight('#ffffff', power); light.position.set(x, y, z); scene.add(light); }
+  scene.environment = room.texture;
+  scene.environmentIntensity = 0.55;
+  scene.add(new AmbientLight('#ffffff', 0.35));
+  scene.add(shadow());
+  for (const [x, y, z, power] of [[2.5, 3, 4, 1.9], [-4, 1, 2, 0.6], [0, 2.5, -4, 1.4]] as const) { const light = new DirectionalLight('#ffffff', power); light.position.set(x, y, z); scene.add(light); }
   const pivot = new Group();
   scene.add(pivot);
   let held: Group | undefined;
@@ -136,7 +186,7 @@ export function makeStage(canvas?: HTMLCanvasElement) {
     rest: (shape: Shape) => REST[shape],
     draw: () => renderer.render(scene, camera),
     photo: () => renderer.domElement.toDataURL('image/webp', 0.86),
-    close() { asked++; if (held) dispose(held); renderer.dispose(); if (canvas) renderer.forceContextLoss(); },
+    close() { asked++; if (held) dispose(held); room.dispose(); renderer.dispose(); if (canvas) renderer.forceContextLoss(); },
   };
 }
 const shots = new Map<string, string>();

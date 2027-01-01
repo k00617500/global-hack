@@ -8,7 +8,7 @@ import { WORLD } from './learn.ts';
 
 /**
  * The choices open to an agent when a customer changes their mind, priced. It is shown to people so they can
- * see why Latch holds back. The engine never reads it: a choice that is forbidden stays forbidden at any price.
+ * see why Klərvoians holds back. The engine never reads it: a choice that is forbidden stays forbidden at any price.
  */
 export interface Facts {
   /** What the record proves about the first order. */
@@ -37,7 +37,7 @@ export function price(f: Facts, curve: Curve): Priced {
   const lost = fits ? 0 : (1 - started) * waits * f.agrees;
   const all: Option[] = [
     { id: 'again', name: 'Send the new ink now', cost: gone ? 0 : f.cost * (1 - (f.state === 'queued' ? 0 : 0.1)), allowed: gone, why: gone ? 'The first order is confirmed dead.' : 'Not allowed. The first order may still print, and this would be a second batch.' },
-    { id: 'cancel', name: 'Cancel, wait for proof, then send', cost: (1 - caught - lost) * miss + lost * f.cost, allowed: f.state === 'queued' && fits, why: f.state === 'started' ? 'The press has started, so there is nothing to cancel.' : gone ? 'Nothing is left to cancel.' : f.state === 'unknown' ? 'The press has not confirmed it holds the order, so Latch waits for its word first.' : fits ? 'Allowed. The new ink goes out only after the press says the first will not print.' : `Too late. A cancel needs about ${f.round} seconds to become final.` },
+    { id: 'cancel', name: 'Cancel, wait for proof, then send', cost: (1 - caught - lost) * miss + lost * f.cost, allowed: f.state === 'queued' && fits, why: f.state === 'started' ? 'The press has started, so there is nothing to cancel.' : gone ? 'Nothing is left to cancel.' : f.state === 'unknown' ? 'The press has not confirmed it holds the order, so Klərvoians waits for its word first.' : fits ? 'Allowed. The new ink goes out only after the press says the first will not print.' : `Too late. A cancel needs about ${f.round} seconds to become final.` },
     { id: 'keep', name: 'Keep the first ink', cost: gone ? f.cost : miss, allowed: !gone, why: gone ? 'It will not print, so there is nothing to keep.' : 'Always safe. The customer does not get the change.' },
   ];
   if (gone) return { started, caught, options: [{ ...all[0]!, id: 'replace', name: 'Send one replacement' }, all[2]!], best: all[0]! };

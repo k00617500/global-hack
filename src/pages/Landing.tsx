@@ -14,14 +14,15 @@ import { Brand } from '../ui/Mark.tsx';
 import { useCount, useEnter, useReveal } from '../ui/motion.ts';
 import { SoundButton } from '../ui/Sound.tsx';
 import { TourButton } from '../ui/Tour.tsx';
+import { PressTest } from './PressTest.tsx';
 import { Demo } from './Demo.tsx';
 
-const SIDES: readonly (readonly [string, string])[] = [['demo-mara', 'Orders, changes their mind, tracks it'], ['demo-ines', 'Sells, stocks, plans, answers'], ['demo-theo', 'Prints, and tells Latch what happened']];
+const SIDES: readonly (readonly [string, string])[] = [['demo-mara', 'Orders, changes their mind, tracks it'], ['demo-ines', 'Sells, stocks, plans, answers'], ['demo-theo', 'Prints, and tells Klərvoians what happened']];
 const whole = () => document.body;
 
-function Tile({ tone, value, unit, big, children }: { readonly tone: 'leaf' | 'berry' | 'dusk' | 'ember'; readonly value: number; readonly unit?: string; readonly big?: boolean; readonly children: ReactNode }) {
+function Tile({ tone, value, unit, big, children }: { readonly tone: 'leaf' | 'lagoon' | 'dusk' | 'sea'; readonly value: number; readonly unit?: string; readonly big?: boolean; readonly children: ReactNode }) {
   const count = useCount(value);
-  return <article data-reveal data-move={big ? 'left' : 'zoom'} data-big={big || undefined} data-tone={tone}><strong><span ref={count}>{value}</span>{unit && <small>{unit}</small>}</strong><p>{children}</p></article>;
+  return <article data-reveal data-move={big ? 'left' : 'zoom'} data-big={big || undefined} data-tone={tone}><InkField tone={({ leaf: 'apple', dusk: 'blue', lagoon: 'teal', sea: 'sea' } as const)[tone]} /><strong><span ref={count}>{value}</span>{unit && <small>{unit}</small>}</strong><p>{children}</p></article>;
 }
 export function Landing({ onEnter }: { readonly onEnter: (id: string) => void }) {
   const db = useDb();
@@ -33,25 +34,26 @@ export function Landing({ onEnter }: { readonly onEnter: (id: string) => void })
     const q = benchSchedule(200, 7);
     return { f: insight(now).forecast!, saved: Math.round((1 - q.washSmart / q.washFifo) * 100), queues: q.queues };
   }, [db, now]);
-  const latch = scores.find((s) => s.strategy === 'Latch')!;
+  const latch = scores.find((s) => s.strategy === 'Klərvoians')!;
   const blind = scores.find((s) => s.strategy === 'Blind retry')!;
   return (
     <div className="landing" ref={page}>
-      <nav className="site-nav" aria-label="Main"><div><Brand /><div className="links"><a href="#proof">The problem</a><a href="#numbers">Numbers</a><a href="#lab">Replay lab</a></div><div className="row"><SoundButton /><TourButton stops={LANDING_TOUR} scope={whole} /><a className="button primary" href="#enter">Open Latch</a></div></div></nav>
+      <nav className="site-nav" aria-label="Main"><div><Brand /><div className="links"><a href="#print">Test a print</a><a href="#proof">The problem</a><a href="#numbers">Numbers</a><a href="#lab">Replay lab</a></div><div className="row"><SoundButton /><TourButton stops={LANDING_TOUR} scope={whole} /><a className="button primary" href="#enter">Open Klərvoians</a></div></div></nav>
       <main id="main" tabIndex={-1}>
         <header className="hero" ref={hero}><InkField />
-          <div className="hero-words"><h1 data-in data-move="zoom">Change your mind.<br />Print it once.</h1><p data-in>Latch runs a print shop where a lost reply never becomes a second bill.</p><div className="row" data-in><a className="button primary big" href="#demo">Try it here</a><a className="button big" href="#new">Create a profile</a></div></div>
+          <div className="hero-words"><h1 data-in data-move="zoom">Change your mind.<br />Print it once.</h1><p data-in>Klərvoians runs a print shop where a lost reply never becomes a second bill.</p><div className="row" data-in><a className="button primary big" href="#demo">Try it here</a><a className="button big" href="#new">Create a profile</a></div></div>
         </header>
         <BuiltWith />
+        <PressTest onOpen={onEnter} />
         <Demo onEnter={onEnter} />
         <div className="landing-proof" id="proof" data-reveal><Replay landing /></div>
         <section className="numbers" id="numbers">
           <h2 data-reveal>Worked out in your browser, just now</h2>
           <div>
-            <Tile tone="leaf" big value={latch.twice}>double prints by Latch across {latch.runs} shops that lose replies. Sending again at once caused {blind.twice}.</Tile>
+            <Tile tone="leaf" big value={latch.twice}>double prints by Klərvoians across {latch.runs} shops that lose replies. Sending again at once caused {blind.twice}.</Tile>
             <Tile tone="dusk" value={Math.round(numbers.f.error * 100)} unit="%">typical daily miss of the sales forecast, against {Math.round(numbers.f.naiveError * 100)}% for copying last week.</Tile>
-            <Tile tone="berry" value={numbers.saved} unit="%">less ink washing than first come, first served, across {numbers.queues} invented queues.</Tile>
-            <Tile tone="ember" value={PRODUCTS.length * INK_NAMES.length}>product and ink pairs, each shown in 3D before you order.</Tile>
+            <Tile tone="lagoon" value={numbers.saved} unit="%">less ink washing than first come, first served, across {numbers.queues} invented queues.</Tile>
+            <Tile tone="sea" value={PRODUCTS.length * INK_NAMES.length}>product and ink pairs, each shown on a mockup before you order.</Tile>
           </div>
           <p className="muted small">The shops and the sales history are generated. Nothing here is a real customer.</p>
         </section>

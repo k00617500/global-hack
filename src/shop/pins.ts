@@ -20,9 +20,9 @@ const isRecord = (r: unknown): r is PinRecord => {
   const v = r as PinRecord | null;
   return !!v && typeof v.id === 'string' && typeof v.salt === 'string' && typeof v.digest === 'string' && Number.isFinite(v.failures) && Number.isFinite(v.retryAt);
 };
-/** One tab at a time, so two people cannot claim the same PIN in the same moment. */
+/** One tab at a time, so one tab's save never overwrites another's. */
 async function locked<T>(work: (records: readonly PinRecord[], save: (next: readonly PinRecord[]) => void) => Promise<T>): Promise<T> {
-  if (!globalThis.crypto?.subtle || !navigator.locks) throw new Error('Open Latch on localhost or HTTPS to use PINs.');
+  if (!globalThis.crypto?.subtle || !navigator.locks) throw new Error('Open Klərvoians on localhost or HTTPS to use PINs.');
   return navigator.locks.request(KEY, async () => {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
     if (!Array.isArray(raw) || !raw.every(isRecord)) throw new Error('Saved PINs are unreadable. Clear this site’s storage to start again.');
@@ -35,8 +35,7 @@ export const setPin = (id: string, pin: string) => locked(async (records, save) 
   if (pin === DEFAULT_PIN) throw new Error('0000 is the starter PIN. Choose another.');
   if (demoOf(pin)) throw new Error('That PIN opens a demo account. Choose another.');
   const others = records.filter((r) => r.id !== id);
-  const same = await Promise.all(others.map(async (r) => (await derive(pin, r.salt)) === r.digest));
-  if (same.includes(true)) throw new Error('Someone here already uses that PIN. Choose another.');
+  // Two profiles may share a PIN: a person picks their name first, and the PIN is checked against that profile only.
   const salt = crypto.randomUUID();
   save([...others, { id, salt, digest: await derive(pin, salt), failures: 0, retryAt: 0 }]);
 });

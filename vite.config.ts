@@ -5,12 +5,12 @@ import { latchAssist } from './scripts/latch-assist.ts';
 // Relative base works at a domain root and under an XAMPP subfolder.
 export default defineConfig(({ command, mode }) => {
   const root = process.cwd();
-  const env = command === 'serve' ? loadEnv(mode, root, ['MISTRAL_']) : {};
+  const env = command === 'serve' ? loadEnv(mode, root, ['MISTRAL_', 'GEMINI_']) : {};
   return {
     base: './',
     plugins: [
       react(),
-      latchAssist(root, { mistral: env.MISTRAL_API_KEY }),
+      latchAssist(root, { mistral: env.MISTRAL_API_KEY, gemini: env.GEMINI_API_KEY }),
     ],
     // Found late, these would force a reload in the middle of someone's visit.
     optimizeDeps: { include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-dev-runtime', 'gsap', 'three', 'qrcode-generator', 'lucide-react'] },

@@ -27,12 +27,12 @@ function AlertList() {
     </section>
   );
 }
-/** Says which job Latch will start next, and lets a person stop it first. */
+/** Says which job Klərvoians will start next, and lets a person stop it first. */
 export function NextStart() {
   const { db, me } = useDesk();
   const next = nextAuto(db, useNow());
   if (!next || me.role === 'customer') return null;
-  return <div className="gate" data-in role="status"><Icon name="play" /><div><b>{next.by ?? 'Latch'} starts {next.order.label} {next.inSeconds ? `in ${next.inSeconds} s` : 'now'}</b><small>No open question, enough material, and the press is free.</small></div><button type="button" onClick={() => change(next.order.id, { kind: 'pause', why: 'person' }, me.id)}>Hold it</button></div>;
+  return <div className="gate" data-in role="status"><Icon name="play" /><div><b>{next.by ?? 'Klərvoians'} starts {next.order.label} {next.inSeconds ? `in ${next.inSeconds} s` : 'now'}</b><small>No open question, enough material, and the press is free.</small></div><button type="button" onClick={() => change(next.order.id, { kind: 'pause', why: 'person' }, me.id)}>Hold it</button></div>;
 }
 export function Home() {
   const { me } = useDesk();
@@ -64,7 +64,7 @@ function Mine() {
         <Kpi name="Open orders" value={String(open.length)} note={`${mine.length} placed in total`} />
         <Kpi name="Next one needed" value={soon ? when(soon.due, now).replace(/^in /, '') : 'None'} note={soon?.label ?? 'No open orders'} tone={soon && soon.due < now ? 'bad' : undefined} />
         <Kpi name="Spent here" value={usd(sum(spent.map((o) => o.total)))} note="Simulated payments"><Spark label="Spending by day" values={days.map((d) => sum(spent.filter((o) => o.created >= d && o.created < d + DAY).map((o) => o.total)))} names={days.map(dayOf)} format={usd} /></Kpi>
-        <Kpi name="Saved designs" value={String(db.designs.filter((d) => d.owner === me.id && !d.retired).length)} note="Ready to print again" />
+        <Kpi name="Ready to collect" value={String(mine.filter((o) => stageOf(o, now) === 'ready').length)} note="Waiting at the shop" />
       </Kpis>
       <LatchBar />
       <section className="panel" data-in><header className="panel-head"><h3>Your orders</h3><button type="button" className="quiet" onClick={() => go('orders')}>See all</button></header>
@@ -100,7 +100,7 @@ function Floor() {
         <Kpi name="Washing saved" value={`${Math.max(0, plan.fifo.wash - plan.smart.wash)} min`} note="Against arrival order" />
         <Kpi name="Finished today" value={String(mine.filter((o) => o.notes.some((n) => isDone(n.text) && n.at >= midnight(now))).length)} note="Printed and checked here" />
       </Kpis>
-      {live.length > 0 && <section className="panel" data-in><h3>Waiting for your word</h3><p className="muted">Customers sent these to you. Latch only acts on what you report.</p><ul className="order-rows" role="list">{live.map((o) => <OrderRow key={o.id} order={o} />)}</ul></section>}
+      {live.length > 0 && <section className="panel" data-in><h3>Waiting for your word</h3><p className="muted">Customers sent these to you. Klərvoians only acts on what you report.</p><ul className="order-rows" role="list">{live.map((o) => <OrderRow key={o.id} order={o} />)}</ul></section>}
       <section className="panel" data-in data-span="6"><header className="panel-head"><h3>Next up</h3><button type="button" className="quiet" onClick={() => go('plan')}>Full plan</button></header>
         {plan.smart.slots.length ? <ol className="next" role="list">{plan.smart.slots.slice(0, 6).map((s) => <li key={s.id}><button type="button" onClick={() => go('order', s.id)}><Swatch ink={s.ink} /><b>{db.orders.find((o) => o.id === s.id)?.label}</b><span>{s.minutes} min{s.wash ? `, wash ${s.wash}` : ''}</span></button></li>)}</ol> : <p className="muted">Nothing is clear to print.</p>}
       </section>

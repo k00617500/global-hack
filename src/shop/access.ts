@@ -4,7 +4,7 @@ import type { Db, Order, Person } from './types.ts';
 export const ordersFor = (db: Db, me: Pick<Person, 'id' | 'role'>): readonly Order[] => db.orders.filter((o) =>
   me.role === 'shop' || (me.role === 'customer' ? o.customer === me.id : !o.staff || o.staff === me.id));
 export const canSee = (me: Person, order: Order) => me.role === 'shop' || (me.role === 'customer' ? order.customer === me.id : !order.staff || order.staff === me.id);
-export const nameOf = (db: Db, id: string) => db.people.find((p) => p.id === id)?.name ?? (id === 'walk-in' ? 'Walk-in' : id === 'latch' ? 'Latch' : 'Someone');
+export const nameOf = (db: Db, id: string) => db.people.find((p) => p.id === id)?.name ?? (id === 'walk-in' ? 'Walk-in' : id === 'latch' ? 'Klərvoians' : 'Someone');
 /** Talk is private to the people on the order. The floor channel is for the team. */
 export const threadsFor = (db: Db, me: Person) => [
   ...(me.role === 'customer' ? [] : ['floor']),

@@ -183,20 +183,23 @@ describe('an order between three people', () => {
     store.advance(id, 'queued'); store.advance(id, 'queued');
     expect(order(id).stage).toBe('printing');
   });
-  it('gives a new picture to waiting jobs only, and keeps the old one for the rest', () => {
-    const art = { name: 'A', image: 'data:,a', width: 9, height: 9, inks: [], coverage: 0.1, owner: 'demo-mara' };
-    const old = store.saveDesign(art);
-    const made = store.placeOrder({ ...draft, design: old });
+  it('lets a waiting job take a picture, and sending one changes no order', () => {
+    const art = { name: 'A', image: 'data:,a', width: 9, height: 9, inks: [], coverage: 0.1 };
     const waiting = store.sell([{ product: 'tee', quantity: 12, ink: 'Teal' }], 'Ines')[0]!;
-    store.swapDesign(waiting, old);
-    const fresh = store.saveDesign({ ...art, image: 'data:,b' }, old);
-    expect([order(made).design, order(waiting).design]).toEqual([old, fresh]);
-    expect(store.current().designs.find((d) => d.id === old)).toMatchObject({ retired: true, image: 'data:,a' });
-    store.removeDesign(fresh);
-    expect(store.current().designs.find((d) => d.id === fresh)?.retired).toBe(true);
-    const unused = store.saveDesign(art);
-    store.removeDesign(unused);
-    expect(store.current().designs.some((d) => d.id === unused)).toBe(false);
+    const sent = store.sendPicture(waiting, 'demo-mara', art);
+    expect(store.current().messages.at(-1)).toMatchObject({ thread: waiting, image: sent });
+    expect(order(waiting).design).toBeUndefined();
+    store.swapDesign(waiting, sent);
+    expect(order(waiting).design).toBe(sent);
+    // With room to spare nothing is thrown away.
+    for (let i = 0; i < 9; i++) store.saveDesign({ ...art, owner: 'demo-mara' });
+    expect(store.current().designs.filter((d) => d.owner === 'demo-mara')).toHaveLength(10);
+    // When storage is full, strays go, but never one an order or a message still shows.
+    const write = localStorage.setItem.bind(localStorage);
+    vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => { if ((JSON.parse(v) as { designs: unknown[] }).designs.length > 8) throw new Error('full'); write(k, v); });
+    store.saveDesign({ ...art, owner: 'demo-mara' });
+    expect(store.current().designs.some((d) => d.id === sent)).toBe(true);
+    expect(store.current().designs.filter((d) => d.owner === 'demo-mara').length).toBeLessThanOrEqual(7);
   });
   it('resets the invented people and keeps what real profiles made', () => {
     const me = store.addPerson({ name: 'Real Person', role: 'customer', prefs: { focus: 'track', pace: 'ask', ai: false } });
@@ -220,12 +223,13 @@ describe('an order between three people', () => {
 });
 
 describe('PINs', () => {
-  it('starts at 0000, must be replaced, and is unique', async () => {
+  it('starts at 0000, must be replaced, and may be shared', async () => {
     await expect(checkPin('a', '1234')).rejects.toThrow(/start with 0000/);
     expect(await checkPin('a', '0000')).toBe(true);
     await expect(setPin('a', '0000')).rejects.toThrow();
     const both = await Promise.allSettled([setPin('a', '4072'), setPin('b', '4072')]);
-    expect(both.map((x) => x.status)).toEqual(['fulfilled', 'rejected']);
+    expect(both.map((x) => x.status)).toEqual(['fulfilled', 'fulfilled']);
+    expect(await checkPin('b', '4072')).toBe(false);
     expect(Object.values(disk).join()).not.toContain('4072');
     expect(await checkPin('a', '4072')).toBe(false);
     await expect(checkPin('a', '0000')).rejects.toThrow();
@@ -269,7 +273,7 @@ describe('invoice', () => {
   });
 });
 
-describe('Ask Latch without a model', () => {
+describe('Ask Klərvoians without a model', () => {
   const db = seed(NOW);
   const who = (role: string) => db.people.find((p) => p.role === role)!;
   it('quotes a price from the catalogue', () =>
@@ -296,7 +300,7 @@ describe('Ask Latch without a model', () => {
   });
   it('answers every question it suggests, without a model', () => {
     for (const role of ['customer', 'shop', 'staff'] as const) {
-      for (const q of starters(who(role))) {
+      for (const q of starters(db, who(role), NOW)) {
         const text = (lookup(q, db, who(role), NOW) ?? fallback(db, who(role), NOW, q)).text;
         expect(text, q).not.toContain('can’t');
       }

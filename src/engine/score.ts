@@ -16,7 +16,7 @@ interface Contender {
 }
 
 const AGENTS: readonly Contender[] = [
-  { id: 'recovery', label: 'Latch', agent: recoveryAgent },
+  { id: 'recovery', label: 'Klərvoians', agent: recoveryAgent },
   { id: 'reorder', label: 'Cancels and reorders at once', agent: reorderAtOnce },
   { id: 'ask', label: 'Waits, then asks again', agent: askFirst, producerReply: 'Yes, go ahead with navy.' },
 ];

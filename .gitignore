@@ -16,3 +16,4 @@ __pycache__/
 # Cloudflare's local secrets and state
 .dev.vars*
 .wrangler/
+*.tsbuildinfo

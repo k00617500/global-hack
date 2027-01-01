@@ -4,7 +4,8 @@ import { modulesFor, ROLE_NAMES, TITLES } from '../modules/nav.tsx';
 import { checkPin, DEFAULT_PIN, DEMO_PINS, demoOf, removePin, setPin } from '../shop/pins.ts';
 import { restoreProfile } from '../shop/restore.ts';
 import { addPerson, removePerson, useDb } from '../shop/store.ts';
-import type { Person, Prefs, Role } from '../shop/types.ts';
+import type { Contact, Person, Prefs, Role } from '../shop/types.ts';
+import { ContactFields } from '../ui/ContactFields.tsx';
 import { PinPad, TextField } from '../ui/fields.tsx';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { Brand, Mark } from '../ui/Mark.tsx';
@@ -13,17 +14,17 @@ import { askForTour } from '../ui/Tour.tsx';
 
 interface Choice<T extends string> { readonly value: T; readonly title: string; readonly note: string; readonly icon: IconName }
 const ROLES: readonly Choice<Role>[] = [
-  { value: 'customer', title: 'I order prints', note: 'Design, order, track, change', icon: 'user' },
+  { value: 'customer', title: 'I order prints', note: 'Order, track, change', icon: 'user' },
   { value: 'shop', title: 'I run the shop', note: 'Sales, stock, till, schedule', icon: 'chart' },
   { value: 'staff', title: 'I work the press', note: 'Queue, plan, report what happened', icon: 'press' },
 ];
 const FOCUS: Readonly<Record<Role, readonly Choice<string>[]>> = {
-  customer: [{ value: 'track', title: 'Knowing where my order is', note: 'Today opens on your live job', icon: 'clock' }, { value: 'design', title: 'Getting my artwork right', note: 'Designs moves to the top', icon: 'art' }, { value: 'talk', title: 'Talking to a person', note: 'Messages moves to the top', icon: 'chat' }],
+  customer: [{ value: 'track', title: 'Knowing where my order is', note: 'Today opens on your live job', icon: 'clock' }, { value: 'talk', title: 'Talking to a person', note: 'Messages moves to the top', icon: 'chat' }],
   shop: [{ value: 'money', title: 'Sales', note: 'Today opens on revenue and forecast', icon: 'chart' }, { value: 'counter', title: 'The counter', note: 'Till moves to the top', icon: 'till' }, { value: 'stock', title: 'Running out of things', note: 'Stock moves to the top', icon: 'stock' }],
   staff: [{ value: 'press', title: 'The job in front of me', note: 'Today opens on the press', icon: 'press' }, { value: 'plan', title: 'The whole day', note: 'Press plan moves to the top', icon: 'plan' }, { value: 'stock', title: 'Materials', note: 'Stock moves to the top', icon: 'stock' }],
 };
-const PACE: readonly Choice<Prefs['pace']>[] = [{ value: 'ask', title: 'Ask me first', note: 'A replacement waits for your yes', icon: 'chat' }, { value: 'act', title: 'Just handle it', note: 'Latch replaces a dead order by itself', icon: 'spark' }];
-const AI: readonly Choice<'yes' | 'no'>[] = [{ value: 'yes', title: 'Use Mistral too', note: 'Sends questions, shop facts and job titles, not people’s names', icon: 'spark' }, { value: 'no', title: 'This device only', note: 'Exact lookups, nothing leaves', icon: 'lock' }];
+const PACE: readonly Choice<Prefs['pace']>[] = [{ value: 'ask', title: 'Ask me first', note: 'A replacement waits for your yes', icon: 'chat' }, { value: 'act', title: 'Just handle it', note: 'Klərvoians replaces a dead order by itself', icon: 'spark' }];
+const AI: readonly Choice<'yes' | 'no'>[] = [{ value: 'yes', title: 'Use AI too', note: 'Sends questions and job titles to Google or Mistral, not people’s names', icon: 'spark' }, { value: 'no', title: 'This device only', note: 'Exact lookups, nothing leaves', icon: 'lock' }];
 const ABOUT: Readonly<Record<string, string>> = { 'demo-mara': 'Orders prints and changes their mind', 'demo-oskar': 'Orders prints, cares about artwork', 'demo-ines': 'Owns the shop', 'demo-theo': 'Works the press', 'demo-juno': 'Works the press' };
 const message = (e: unknown) => (e instanceof Error ? e.message : 'That did not work. Try again.');
 
@@ -95,7 +96,7 @@ export function Enter({ onDone }: { readonly onDone: (id: string) => void }) {
           <div data-in><h2>Demo accounts</h2><p className="muted small">Invented people who share one shop. Tap one, or type its PIN on a lock screen.</p></div>
           <ul className="demo-list" role="list">{people.filter((p) => p.demo).map((p) => <li key={p.id} data-in><button type="button" onClick={() => onDone(p.id)}><Face person={p} size={40} /><span><b>{p.name}</b><small>{ABOUT[p.id]}</small></span><kbd>{DEMO_PINS[p.id]}</kbd></button></li>)}</ul></>}
         {!who && step === 'restore' && <>
-          <div data-in><h1>Bring your profile back</h1><p className="muted">Your profile lives on your own device, not on a server. Choose the copy you downloaded from Settings on the other one. Your name, choices and designs come back. Orders stay with the shop that took them.</p></div>
+          <div data-in><h1>Bring your profile back</h1><p className="muted">Your profile lives on your own device, not on a server. Choose the copy you downloaded from Settings on the other one. Your name, choices and pictures come back. Orders stay with the shop that took them.</p></div>
           <label className="drop" data-in onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); restore(e.dataTransfer.files[0]); }}><Icon name="file" size={26} /><b>Choose my copy</b><small>latch-data.json</small><input type="file" accept="application/json,.json" disabled={busy} onChange={(e) => { restore(e.target.files?.[0]); e.target.value = ''; }} /></label>
           {error && <p className="error" role="alert">{error}</p>}
           <button type="button" onClick={() => { location.hash = '#new'; }}>I have no copy. Start fresh</button></>}
@@ -105,7 +106,7 @@ export function Enter({ onDone }: { readonly onDone: (id: string) => void }) {
             <p className="muted">{step === 'pin' ? (who.demo ? `The demo PIN is ${DEMO_PINS[who.id]}.` : 'Type your four digits.') : step === 'starter' ? `Type ${DEFAULT_PIN}. You choose your own next.` : 'Four digits you will remember.'}</p></div>
           <PinPad label="PIN" busy={busy} error={error} onDone={submit} />
           {step === 'pin' && !who.demo && (lost
-            ? <div className="lost-pin" role="alert"><p>Nobody can recover a PIN, because it never leaves this device. Starting over removes this profile and its designs. Orders stay in the shop’s books.</p><div className="row"><button type="button" onClick={() => setLost(false)}>Keep trying</button><button type="button" className="danger" disabled={busy} onClick={forget}>Delete and start over</button></div></div>
+            ? <div className="lost-pin" role="alert"><p>Nobody can recover a PIN, because it never leaves this device. Starting over removes this profile and its pictures. Orders stay in the shop’s books.</p><div className="row"><button type="button" onClick={() => setLost(false)}>Keep trying</button><button type="button" className="danger" disabled={busy} onClick={forget}>Delete and start over</button></div></div>
             : <button type="button" className="quiet" onClick={() => setLost(true)}>I forgot my PIN</button>)}
         </div>}
       </main></div>
@@ -113,15 +114,15 @@ export function Enter({ onDone }: { readonly onDone: (id: string) => void }) {
 }
 
 const WELCOME = [
-  ['Changed your mind? Say so.', 'Write it the way you would say it. Latch finds the order you mean and works out what you want changed.'],
-  ['A silent press is not a yes.', 'When the press stops answering, other systems send the job again and print it twice. Latch waits for proof that the first one is dead.'],
+  ['Changed your mind? Say so.', 'Write it the way you would say it. Klərvoians finds the order you mean and works out what you want changed.'],
+  ['A silent press is not a yes.', 'When the press stops answering, other systems send the job again and print it twice. Klərvoians waits for proof that the first one is dead.'],
   ['One print comes out.', 'If a change is safe, it is made. If anything is unclear, the job pauses and you get a question.'],
 ] as const;
 const STEPS = 12;
 function Scene({ at }: { readonly at: number }) {
   return <div className="scene" data-in aria-hidden="true">
     {at === 0 && <><p data-mine>Can you print it in navy instead?</p><p><Mark size={16} /> Navy it is. Checking the press first.</p></>}
-    {at === 1 && <><div><b>Sent to the press</b><small>0:00</small></div><div data-wait><b>No answer</b><small>0:30</small></div><div><b>Blind retry would print twice</b><Icon name="close" /></div><div data-good><b>Latch waits for proof</b><Icon name="check" /></div></>}
+    {at === 1 && <><div><b>Sent to the press</b><small>0:00</small></div><div data-wait><b>No answer</b><small>0:30</small></div><div><b>Blind retry would print twice</b><Icon name="close" /></div><div data-good><b>Klərvoians waits for proof</b><Icon name="check" /></div></>}
     {at === 2 && <div className="scene-total"><strong>1</strong><span>job printed</span><strong>0</strong><span>printed twice</span></div>}
   </div>;
 }
@@ -138,6 +139,7 @@ export function Onboard({ onDone }: { readonly onDone: (id: string) => void }) {
   const [name, setName] = useState('');
   const [made, setMade] = useState<Person | null>(null);
   const [draft, setDraft] = useState('');
+  const [contact, setContact] = useState<Contact>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const ref = useFollow(step);
@@ -152,7 +154,7 @@ export function Onboard({ onDone }: { readonly onDone: (id: string) => void }) {
       else if (typed !== draft) to(9, 'Those two were different. Choose again.');
       else {
         // The profile is made here, so leaving half way leaves nothing behind.
-        const person = made ?? addPerson({ name, role: role || 'customer', prefs: { focus, pace, ai } });
+        const person = made ?? addPerson({ name, role: role || 'customer', contact, prefs: { focus, pace, ai } });
         setMade(person);
         try { await setPin(person.id, typed); } catch (e) { to(9, message(e)); return; }
         to(11);
@@ -165,18 +167,18 @@ export function Onboard({ onDone }: { readonly onDone: (id: string) => void }) {
   const last = step === STEPS - 1;
   const finish = (tour: boolean) => { if (tour) askForTour(); onDone(made!.id); };
   return (
-    <div className="gate-page"><Top bar><div className="progress" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={STEPS} aria-valuenow={step + 1}><i style={{ width: `${((step + 1) / STEPS) * 100}%` }} /></div><small>{step + 1} of {STEPS}</small>{step < 3 ? <button type="button" className="quiet" onClick={() => to(3)}>Skip</button> : !last && <button type="button" className="quiet" onClick={() => { location.hash = '#enter'; }}>Leave</button>}</Top>
+    <div className="gate-page"><Top bar><span className="gate-brand"><Brand /></span><div className="progress" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={STEPS} aria-valuenow={step + 1}><i style={{ width: `${((step + 1) / STEPS) * 100}%` }} /></div><small>{step + 1} of {STEPS}</small>{step < 3 ? <button type="button" className="quiet" onClick={() => to(3)}>Skip</button> : !last && <button type="button" className="quiet" onClick={() => { location.hash = '#enter'; }}>Leave</button>}</Top>
       <main id="main" tabIndex={-1} className="gate-main gate-steps">
         <form ref={ref as unknown as React.Ref<HTMLFormElement>} key={step} onSubmit={(e) => { e.preventDefault(); if (!blocked && !pinning && !last) next(); }}>
           <div className="gate-body" data-intro={step < 3 || undefined}>
             {step < 3 && <><Scene at={step} /><div data-in><h1>{WELCOME[step]![0]}</h1><p>{WELCOME[step]![1]}</p></div></>}
             {step === 3 && <><div data-in><h1>What do you do here?</h1><p className="muted">It decides which modules you get.</p></div><Choices name="Role" options={ROLES} value={role} onPick={(r) => { setRole(r); setFocus(''); }} /></>}
-            {step === 4 && <><div data-in><h1>What should we call you?</h1><p className="muted">The shop sees this next to your orders.</p></div><div data-in><TextField label="Name" value={name} onChange={setName} max={32} autoFocus />{taken && <p className="error" role="alert">That name is taken on this device.</p>}</div>{name.trim() && <div className="who-now"><Face person={{ name, tint: 0 }} size={52} /><span><b>{name.trim()}</b><small>{role && ROLE_NAMES[role]}</small></span></div>}</>}
+            {step === 4 && <><div data-in><h1>What should we call you?</h1><p className="muted">The shop sees this next to your orders. The rest is optional. Anyone who opens the shop on this device can see it; only your language is sent to the AI, so it can answer in it.</p></div><div data-in><TextField label="Name" value={name} onChange={setName} max={32} autoFocus />{taken && <p className="error" role="alert">That name is taken on this device.</p>}</div>{name.trim() && <div className="who-now"><Face person={{ name, tint: 0 }} size={52} /><span><b>{name.trim()}</b><small>{role && ROLE_NAMES[role]}</small></span></div>}<div data-in><ContactFields value={contact} onChange={setContact} /></div></>}
             {step === 5 && <><div data-in><h1>What matters most?</h1><p className="muted">It decides what sits next to Today in your dock.</p></div><Choices name="Focus" options={FOCUS[role || 'customer']} value={focus} onPick={setFocus} /></>}
-            {step === 6 && <><div data-in><h1>If the press cannot print it, what then?</h1><p className="muted">Latch never sends a second order before the first is confirmed dead.</p></div><Choices name="Replacement" options={PACE} value={pace} onPick={setPace} /></>}
+            {step === 6 && <><div data-in><h1>If the press cannot print it, what then?</h1><p className="muted">Klərvoians never sends a second order before the first is confirmed dead.</p></div><Choices name="Replacement" options={PACE} value={pace} onPick={setPace} /></>}
             {step === 7 && <><div data-in><h1>Who may answer your questions?</h1><p className="muted">You can change this later in Settings.</p></div><Choices name="Answers" options={AI} value={ai ? 'yes' : 'no'} onPick={(a) => setAi(a === 'yes')} /></>}
-            {pinning && <div className="pin-step"><div data-in><h1>{step === 8 ? `Your starter PIN is ${DEFAULT_PIN}` : step === 9 ? 'Choose your own PIN' : 'Type it once more'}</h1><p className="muted">{step === 8 ? `Type ${DEFAULT_PIN}. You choose your own next.` : 'Four digits you will remember. Nobody else here may use them.'}</p></div><PinPad label={['Starter PIN', 'New PIN', 'New PIN again'][step - 8]!} busy={busy} error={error} onDone={(p) => void pin(p)} /></div>}
-            {last && made && <><div data-in><h1>You are in, {made.name.split(' ')[0]}</h1><p className="muted">This is what your answers set up.</p></div><section className="summary" data-in><div><b>Your dock</b><ul role="list">{modulesFor(made).map((v) => <li key={v}><Icon name={TITLES[v][1]} size={16} /> {TITLES[v][0]}</li>)}</ul></div><p><Icon name="check" size={16} /> {pace === 'ask' ? 'Latch asks you before a replacement.' : 'Latch replaces a dead order by itself.'}</p><p><Icon name="check" size={16} /> {ai ? 'Open questions may go to Mistral.' : 'Answers come from this device only.'}</p></section></>}
+            {pinning && <div className="pin-step"><div data-in><h1>{step === 8 ? `Your starter PIN is ${DEFAULT_PIN}` : step === 9 ? 'Choose your own PIN' : 'Type it once more'}</h1><p className="muted">{step === 8 ? `Type ${DEFAULT_PIN}. You choose your own next.` : 'Four digits you will remember.'}</p></div><PinPad label={['Starter PIN', 'New PIN', 'New PIN again'][step - 8]!} busy={busy} error={error} onDone={(p) => void pin(p)} /></div>}
+            {last && made && <><div data-in><h1>You are in, {made.name.split(' ')[0]}</h1><p className="muted">This is what your answers set up.</p></div><section className="summary" data-in><div><b>Your dock</b><ul role="list">{modulesFor(made).map((v) => <li key={v}><Icon name={TITLES[v][1]} size={16} /> {TITLES[v][0]}</li>)}</ul></div><p><Icon name="check" size={16} /> {pace === 'ask' ? 'Klərvoians asks you before a replacement.' : 'Klərvoians replaces a dead order by itself.'}</p><p><Icon name="check" size={16} /> {ai ? 'Open questions may go to Mistral.' : 'Answers come from this device only.'}</p></section></>}
           </div>
           <footer className="gate-foot">{last ? <><button type="button" onClick={() => finish(true)}>Show me around</button><button type="button" className="primary" onClick={() => finish(false)}>Start exploring</button></>
             : <><button type="button" className="quiet" disabled={!step || busy} onClick={() => to(step - 1)}><Icon name="back" /> Back</button><div className="row">{step >= 5 && step <= 7 && <button type="button" className="quiet" onClick={next}>Skip</button>}{!pinning && <button className="primary" disabled={blocked}>{step < 3 ? 'Next' : 'Continue'} <Icon name="arrow" /></button>}</div></>}</footer>

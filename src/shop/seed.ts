@@ -71,7 +71,7 @@ const person = (id: string, name: string, role: Person['role'], tint: number, fo
   ({ id, name, role, tint, demo: true, prefs: { focus, pace: 'act', ai: true } });
 export const DEMO_PEOPLE: readonly Person[] = [
   person('demo-mara', 'Mara Quill', 'customer', 0, 'track'),
-  person('demo-oskar', 'Oskar Lind', 'customer', 5, 'design'),
+  person('demo-oskar', 'Oskar Lind', 'customer', 5, 'talk'),
   person('demo-ines', 'Ines Valverde', 'shop', 3, 'money'),
   person('demo-theo', 'Theo Park', 'staff', 7, 'press'),
   person('demo-juno', 'Juno Adeyemi', 'staff', 4, 'press'),

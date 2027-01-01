@@ -80,7 +80,7 @@ export type Attempt = { artwork:string; sent:number; state:'unknown'|'queued'|'s
   asOf:number; cancelAt?:number; acknowledged?:boolean; refused?:boolean; everStarted?:boolean };
 /** A started run is spent forever, even when a contradictory final reply arrives later. */
 export const dead = (a:Attempt) => !a.everStarted && (a.state === 'cancelled' || a.state === 'rejected');
-export const strategies = ['Latch','Blind retry','Latest reply','Always wait'] as const;
+export const strategies = ['Klərvoians','Blind retry','Latest reply','Always wait'] as const;
 export type Strategy = typeof strategies[number];
 /** Seconds that must be left to cancel the first order. Set from the timing agent in analytics/learn.ts. */
 export const SLACK = 30;

@@ -69,7 +69,7 @@ describe('a change asked for in the chat', () => {
     expect(jobs(id)[0]!.cancelAt).toBeUndefined();
     expect(jobs(id)).toHaveLength(1);
   });
-  it('does not promise silence after "keep", and nobody can be named Latch', () => {
+  it('does not promise silence after "keep", and nobody can be named Klərvoians', () => {
     const id = store.placeOrder(draft);
     press(id, 0, 'queued');
     chat(id, 'Switch to navy');
@@ -77,7 +77,7 @@ describe('a change asked for in the chat', () => {
     expect(replies(id).at(-1)).toContain('I will send it again only if');
     press(id, 0, 'cancelled');
     expect(names(id)).toEqual(['Red cancelled', 'Red unknown']);
-    expect(() => store.addPerson({ name: ' Latch ', role: 'staff', prefs: store.current().people[0]!.prefs })).toThrow('taken');
+    expect(() => store.addPerson({ name: ' Klərvoians ', role: 'staff', prefs: store.current().people[0]!.prefs })).toThrow('taken');
   });
   it('takes a return to the first ink as keeping it, so the withdrawn ink is never ordered', () => {
     for (const text of ['actually, switch to red', 'switch back to red']) {

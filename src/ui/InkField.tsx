@@ -3,7 +3,7 @@ import { still } from './Mark.tsx';
 
 /**
  * The house texture: a screen of ink squares on black. Slow green light moves through it and the
- * squares near the pointer brighten. Green by default. The number tiles each take their own colour.
+ * squares near the pointer brighten. Each square is woven, warp over weft. Teal by default.
  */
 const VERTEX = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const FRAGMENT = `precision highp float;
@@ -12,23 +12,27 @@ float h(vec2 v){vec3 w=fract(vec3(v.xyx)*.1031);w+=dot(w,w.yzx+33.33);return fra
 float n(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float f(vec2 v){return n(v)*.55+n(v*2.1+7.)*.3+n(v*4.3+3.)*.15;}
 void main(){
- vec2 px=gl_FragCoord.xy;float k=r.x/r.y;float g=16.*s;
+ vec2 px=gl_FragCoord.xy;float k=r.x/r.y;float g=22.*s;
  vec2 cell=floor(px/g);vec2 v=(cell+.5)*g/r;vec2 w=vec2(v.x*k,v.y);
  float z=f(vec2(w.x*1.9+t*.06,w.y*1.9-t*.045));
  float d=distance(w,q*vec2(k,1.));
- float l=smoothstep(.34,.82,z)*.66+(h(cell)-.5)*.12+exp(-d*d*16.)*.45;
+ float l=smoothstep(.34,.82,z)*.66+(h(cell)-.5)*.34+exp(-d*d*16.)*.45;
  vec3 o=mix(a*.055,a,clamp(l,0.,1.)*.86);
  o=mix(o,b,smoothstep(.74,1.2,l)*.62);
  // Each square is stitched its own way: plain, dotted, hatched or running stitch.
  float k2=floor(h(cell+3.7)*4.);vec2 d3=fract(px/(4.*s));
  float mk=k2==1.?step(d3.x,.3)*step(d3.y,.3):k2==2.?step(fract((px.x+px.y)/(5.*s)),.24):k2==3.?step(fract(px.y/(4.*s)),.26):0.;
  o=mix(o,o*1.6+a*.07,mk*.6);
+ // The weave: threads three pixels wide pass over and under one another.
+ vec2 th=floor(px/(3.*s));float over=mod(th.x+th.y,2.);vec2 in3=fract(px/(3.*s));
+ float round3=over>.5?sin(in3.x*3.14159):sin(in3.y*3.14159);
+ o*=.74+.38*round3+.07*(over-.5);
  // A band of light crosses now and then, catching whole squares.
  float pos=fract(t/9.)*2.6-.5;o*=1.+.22*step(abs(v.x+(1.-v.y)*.6-pos),.09)*step(.45,h(cell+9.1));
  vec2 e=fract(px/g);o*=0.9+0.1*step(.07,e.x)*step(.07,e.y);
  gl_FragColor=vec4(o,1.);}`;
 
-const TONES = { teal: [[.05, .62, .5], [.62, .95, .42]], apple: [[.3, .56, .16], [.86, .98, .5]], blue: [[.1, .34, .86], [.5, .88, 1]], amber: [[.78, .42, .08], [1, .86, .42]], violet: [[.4, .26, .86], [.84, .74, 1]] } as const;
+const TONES = { teal: [[.05, .62, .5], [.62, .95, .42]], apple: [[.3, .56, .16], [.86, .98, .5]], blue: [[.1, .34, .86], [.5, .88, 1]], sea: [[.04, .42, .55], [.5, .9, .95]], deep: [[.07, .2, .6], [.45, .72, 1]] } as const;
 export type Tone = keyof typeof TONES;
 export function InkField({ tone = 'teal' }: { readonly tone?: Tone }) {
   const canvas = useRef<HTMLCanvasElement>(null);

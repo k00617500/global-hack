@@ -1,5 +1,49 @@
 # Changelog
 
+## 2.1.0 (2027-01-02)
+
+### Added
+
+- The app is now called Klərvoians (from clairvoyance). Saved data in the browser is kept.
+- A decision card on an order: it reads what the customer asked for, shows the product now and as asked, gives its
+  reasons, and waits for the person to press Approve or Keep. It never changes an order by itself, and offers no
+  change once the press has started.
+- Suggested questions follow who you are and what is open.
+- Front page: one-press scenarios, build your own case, and Play, which reads the story aloud with its transcript and
+  the replay keeping time, in a Gemini voice (the device's own voice when Gemini cannot).
+- *Printed and checked* sends the PDF invoice into the order's chat. The invoice writes the name as Klervoians (its
+  built-in font has no ə) and lists what the app was built with.
+- A printer status window: warm up, paper feed, sheet count, timer, drying and dummy ink levels (simulated).
+- *Print a test order* on the start page: the customer sends it, the shop hands it over, the press prints it.
+- Press team: shifts, clock in and out, leave, each operator's open jobs, and suggested assignments that the owner
+  approves. Operators can be added and removed.
+- A result screen when a replay or the lab reaches the end: green when the last request was met, white when not.
+- A banner at the top of every dialog.
+- Every follow-up from a customer is acknowledged and listed for the team, whatever state the order is in.
+- Two profiles on one device may use the same PIN.
+- The assistant names each job it suggests printing, and says so when the AI account needs payment.
+- A list of the world's languages in the profile. Menus follow it in 14 languages and stay in English otherwise.
+- Optional main language, phone, email and address, shown to the shop on a customer's order. They stay in the
+  browser and are never sent to a model.
+- Send a picture with an order or in its messages. It is resized in the browser, its inks and print resolution are
+  checked, and it can be chosen as the artwork while the job still waits.
+- Google Gemini in the model router, with several keys tried in turn and Mistral after them.
+  `node scripts/check-ai.mjs` says which keys work without printing them.
+- Woven mosaic backgrounds.
+
+### Changed
+
+- Green, teal and blue gradients replace the red, pink and plum ones. Ink colours a customer can order are unchanged.
+- Product mockups are lit in three dimensions like a studio shot, with fabric weave, ceramic glaze and a floor shadow.
+
+### Removed
+
+- The Designs library and the studio. Pictures are attached to orders and messages.
+
+### Fixed
+
+- A failed AI request no longer says the same thing twice.
+
 ## 2.0.0 (2027-01-02)
 
 ### Added

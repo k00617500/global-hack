@@ -69,7 +69,7 @@ export function latchAssist(root: string, keys: Keys): Plugin {
         }
         const route = req.url ?? '/';
         if (req.method === 'GET') {
-          reply(res, 200, { ai: Boolean(keys.mistral), ocr: existsSync(python) });
+          reply(res, 200, { ai: Boolean(keys.mistral || keys.gemini), ocr: existsSync(python) });
           return;
         }
         if (req.method !== 'POST' || (route !== '/ocr' && route !== '/')) {
@@ -77,11 +77,11 @@ export function latchAssist(root: string, keys: Keys): Plugin {
           return;
         }
         if (origin !== `http://${host}` || req.headers['x-latch'] !== '1') {
-          reply(res, 403, { error: 'Ask from the Latch page.' });
+          reply(res, 403, { error: 'Ask from the Klərvoians page.' });
           return;
         }
         if (processing) {
-          reply(res, 409, { error: 'Latch is still answering the last question.' });
+          reply(res, 409, { error: 'Klərvoians is still answering the last question.' });
           return;
         }
         processing = true;
@@ -95,7 +95,8 @@ export function latchAssist(root: string, keys: Keys): Plugin {
               if (e instanceof AssistError) throw e;
               throw new AssistError(400, 'The question could not be read.');
             }
-            reply(res, 200, await router.answer(router.parseAsk(data), keys));
+            const speak = (data as { task?: unknown } | null)?.task === 'speak';
+            reply(res, 200, speak ? await router.speak(router.parseSpeech(data), keys) : await router.answer(router.parseAsk(data), keys));
             return;
           }
           if (!existsSync(python)) throw new AssistError(503, 'Image reading is not set up on this computer.');

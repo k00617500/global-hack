@@ -7,7 +7,11 @@ import { INK_NAMES, money, productOf, STAGE_NAMES } from '../shop/catalog.ts';
 import { frameOf, inkNow, runOf, stageOf, type FrameNow } from '../shop/run.ts';
 import { settleLate } from '../shop/chat.ts';
 import { ARM, armedLeft, gateOf } from '../shop/plan.ts';
-import { advance, approve, arm, assign, disarm, change, instruct, nextStep, pressEvent, resend, swapDesign, useNow, type Change as JobChange } from '../shop/store.ts';
+import { Advisor } from './Advisor.tsx';
+import { ContactCard } from './ContactCard.tsx';
+import { PrinterStatus } from '../ui/PrinterStatus.tsx';
+import { Artwork } from './Artwork.tsx';
+import { advance, approve, arm, assign, disarm, change, instruct, nextStep, pressEvent, resend, useNow, type Change as JobChange } from '../shop/store.ts';
 import type { Order, Stage } from '../shop/types.ts';
 import { Ring } from '../ui/charts.tsx';
 import { cue } from '../ui/Sound.tsx';
@@ -45,7 +49,7 @@ function Hero({ order, frame, left, duration, start }: { readonly order: Order; 
       {frame.jobs.some((j) => j.state === 'started') && <Ping title="Press has started">This batch can no longer be changed or replaced.</Ping>}
       <h1 aria-live="polite">{frame.decision.reason}</h1>
       <Timeline frame={frame} at={duration - left} duration={duration} start={start} />
-      {odds !== undefined && left > 0 && <p className="odds">Going by past orders, {Math.round(odds * 100)}% have started by now. Latch never acts on a guess.</p>}
+      {odds !== undefined && left > 0 && <p className="odds">Going by past orders, {Math.round(odds * 100)}% have started by now. Klərvoians never acts on a guess.</p>}
       </div>
     </section>
   );
@@ -92,7 +96,7 @@ function Change({ order, frame }: { readonly order: Order; readonly frame: Frame
       <div className="row">{first && <button type="button" className="primary" onClick={() => send({ text: `Switch to ${ink} if safe`, goal: 'switch', artwork: ink, cancel: config.cancel })}>Switch to {ink}</button>}
         {first && <button type="button" onClick={() => send({ text: 'Keep the original', goal: 'keep' })}>Keep {config.initial}</button>}<button type="button" onClick={() => send({ text: 'Stop', goal: 'stop', cancel: config.cancel })}>Stop printing</button></div>
       <form className="composer" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void understand(); }}><input aria-label="Or say it your way" placeholder="Or say it your way" value={text} maxLength={280} readOnly={busy} onChange={(e) => { setText(e.target.value); setRead(null); }} /><button className="icon-button primary" aria-label="Read my message" disabled={busy || !text.trim()}>{busy ? <Mark size={18} state="wait" flat /> : <Icon name="up" />}</button></form>
-      <small className="muted">{me.prefs.ai ? 'Your words may go to Mistral to be understood. New orders wait until you answer.' : 'Read on this device. New orders wait until you answer.'}</small>
+      <small className="muted">{me.prefs.ai ? 'Your words may go to Google or Mistral to be understood. New orders wait until you answer.' : 'Read on this device. New orders wait until you answer.'}</small>
       {read && <Reading read={read} frame={frame} config={config} onSend={send} onDrop={() => setRead(null)} />}
     </section>
   );
@@ -111,8 +115,8 @@ function PressDesk({ order, frame, truth }: { readonly order: Order; readonly fr
   ];
   return (
     <section className="panel press-desk" data-in>
-      <h2>You are the press</h2><p className="muted">{job.cancelAt !== undefined && state !== 'started' ? 'Latch asked you to cancel this one.' : `${order.quantity} in ${job.artwork}. What happened?`}</p>
-      <div className="press-keys">{moves.map(([status, label]) => <button key={status} type="button" data-status={status} onClick={() => pressEvent(order.id, target, status, drop)}>{label}</button>)}{lost && <button type="button" onClick={() => resend(order.id, target)}><Icon name="reset" /> Send the last reply again</button>}{!moves.length && <p>{lost ? 'You finished this one, but Latch never heard.' : 'This one is settled.'}</p>}</div>
+      <h2>You are the press</h2><p className="muted">{job.cancelAt !== undefined && state !== 'started' ? 'Klərvoians asked you to cancel this one.' : `${order.quantity} in ${job.artwork}. What happened?`}</p>
+      <div className="press-keys">{moves.map(([status, label]) => <button key={status} type="button" data-status={status} onClick={() => pressEvent(order.id, target, status, drop)}>{label}</button>)}{lost && <button type="button" onClick={() => resend(order.id, target)}><Icon name="reset" /> Send the last reply again</button>}{!moves.length && <p>{lost ? 'You finished this one, but Klərvoians never heard.' : 'This one is settled.'}</p>}</div>
       <Toggle label="Lose the reply" note="It happens on the press, but the message never arrives." on={drop} onChange={setDrop} />
     </section>
   );
@@ -160,6 +164,7 @@ export function OrderPage() {
   const { db, me, place, go } = useDesk();
   const now = useNow();
   const [invoice, setInvoice] = useState(0);
+  const [watching, setWatching] = useState(false);
   const [opened] = useState(now);
   const order = db.orders.find((o) => o.id === place.arg);
   if (!order || !canSee(me, order)) return <Empty icon="box" title="That order is not here"><button type="button" onClick={() => go('orders')}>See orders</button></Empty>;
@@ -171,7 +176,6 @@ export function OrderPage() {
   const live = order.stage === 'live' && run && frame;
   const left = run ? run.config.duration - run.now : 0;
   const step = nextStep(stage);
-  const mine = db.designs.filter((d) => d.owner === order.customer && (!d.retired || d.id === order.design));
   const team = db.people.filter((p) => p.role === 'staff');
   const canAdvance = step && (step === 'collected' ? me.role !== 'staff' : me.role !== 'customer');
   const link = linkFor(order, opened);
@@ -179,21 +183,24 @@ export function OrderPage() {
   return (
     <div className="order">
       <header className="page-head" data-in><button type="button" className="icon-button" aria-label="Back to orders" onClick={() => go('orders')}><Icon name="back" /></button><div><h1>{order.label}</h1><p className="muted">{order.id}, {nameOf(db, order.customer)}</p></div>
-        <div className="row">{canAdvance && <button type="button" className="primary" disabled={!clear || armedLeft(order, now) !== undefined} onClick={once(() => { if (step === 'printing') arm(order.id, me.name); else { advance(order.id, stage, me.name); if (step === 'ready') cue('done'); } })}>{{ printing: 'Start the press', ready: 'Printed and checked', collected: 'Hand it over' }[step as 'printing' | 'ready' | 'collected']}</button>}<button type="button" onClick={() => setInvoice(now)}><Icon name="file" /> Invoice</button></div></header>
+        <div className="row">{(stage === 'printing' || armedLeft(order, now) !== undefined) && <button type="button" onClick={() => setWatching(true)}><Icon name="press" /> Printer status</button>}{canAdvance && <button type="button" className="primary" disabled={!clear || armedLeft(order, now) !== undefined} onClick={once(() => { if (step === 'printing') { if (arm(order.id, me.name)) setWatching(true); } else { advance(order.id, stage, me.name); if (step === 'ready') cue('done'); } })}>{{ printing: 'Start the press', ready: 'Printed and checked', collected: 'Hand it over' }[step as 'printing' | 'ready' | 'collected']}</button>}<button type="button" onClick={() => setInvoice(now)}><Icon name="file" /> Invoice</button></div></header>
+      {watching && <PrinterStatus order={order} now={now} onClose={() => setWatching(false)} onCancel={me.role === 'customer' ? undefined : () => disarm(order.id, me.name)} onChecked={me.role === 'customer' || stage !== 'printing' ? undefined : () => { advance(order.id, 'printing', me.name); cue('done'); }} />}
       <div className="order-main">
+        <Advisor order={order} stage={stage} now={now} />
         {live ? <><Hero order={order} frame={frame} left={left} duration={run.config.duration} start={run.config.start} />
           {me.role === 'customer' && stage === 'live' && left > 0 && <Change order={order} frame={frame} />}
           {me.role !== 'customer' && run.config.provider === 'manual' && <PressDesk order={order} frame={frame} truth={run.truth} />}
           <section className="panel" data-in><h2>What was sent</h2><Attempts frame={frame} /></section>
-          <section className="panel" data-in><h2>Evidence</h2><ol className="evidence" role="list">{[...frame.log].reverse().filter((e) => e.source !== 'Tester' || e.note === 'Quarantined').map((e) => <li key={e.id} data-from={e.source}><time>{time(run.config, e.at)}</time><div><b>{{ Requester: 'Customer', Latch: 'Latch', Shop: 'Press', Tester: 'Press desk', Staff: 'Staff' }[e.source]}</b> {e.text}{e.note && e.source !== 'Requester' && <small>{e.note}</small>}</div></li>)}</ol></section></>
+          <section className="panel" data-in><h2>Evidence</h2><ol className="evidence" role="list">{[...frame.log].reverse().filter((e) => e.source !== 'Tester' || e.note === 'Quarantined').map((e) => <li key={e.id} data-from={e.source}><time>{time(run.config, e.at)}</time><div><b>{{ Requester: 'Customer', Klərvoians: 'Klərvoians', Shop: 'Press', Tester: 'Press desk', Staff: 'Staff' }[e.source]}</b> {e.text}{e.note && e.source !== 'Requester' && <small>{e.note}</small>}</div></li>)}</ol></section></>
           : <><Late order={order} />{stage === 'queued' && <Waiting key={order.ink} order={order} />}<section className="panel track" data-in><ol role="list">{FLOW.map((s) => <li key={s} data-done={FLOW.indexOf(s) <= FLOW.indexOf(stage) || undefined} aria-current={s === stage ? 'step' : undefined}><i aria-hidden="true" />{STAGE_NAMES[s]}</li>)}</ol></section>
             <section className="panel" data-in><h2>History</h2><ol className="evidence" role="list">{[...order.notes].reverse().map((n) => <li key={n.at + n.text}><time>{timeOf(n.at)}</time><div>{n.text}</div></li>)}</ol></section></>}
         {order.customer !== 'walk-in' && <section className="panel" data-in><h2>Messages</h2><Thread id={order.id} /><Composer thread={order.id} hint="Write a message" /></section>}
       </div>
       <aside className="order-side">
+        <ContactCard id={order.customer} />
         <div className="side-view" data-in><InkField /><Viewer shape={productOf(order.product).shape} ink={ink} label={order.label} image={image} /></div>
         <section className="panel facts" data-in><div><span>Quantity</span><b>{order.quantity}</b><small>{productOf(order.product).note}</small></div><div><span>Ink</span><b><Swatch ink={ink} /> {ink}</b></div><div><span>Needed</span><b>{when(order.due, now)}</b></div><div><span>Total</span><b>{money(order.total)}</b><small>{order.paid ? 'Paid (simulated)' : 'Due on collection'}</small></div></section>
-        {stage === 'queued' && me.role !== 'staff' && mine.length > 0 && <div data-in className="panel"><Select label="Artwork" value={order.design ?? 'house'} options={[{ value: 'house', label: 'House artwork' }, ...mine.map((d) => ({ value: d.id, label: d.name }))]} onChange={(d) => swapDesign(order.id, d === 'house' ? undefined : d)} /></div>}
+        <Artwork order={order} stage={stage} />
         {me.role === 'shop' && <div data-in className="panel"><Select label="Printed by" value={order.staff ?? ''} options={[...(order.staff ? [] : [{ value: '', label: 'Nobody yet' }]), ...team.map((p) => ({ value: p.id, label: p.name, note: `${db.orders.filter((o) => o.staff === p.id && ['queued', 'printing'].includes(stageOf(o, now))).length} open` }))]} onChange={(id) => id && assign(order.id, id, nameOf(db, id))} /></div>}
         <section className="panel qr-card" data-in><Qr text={link} label={`Code for ${order.id}`} /><div><b>{order.id}</b><p className="muted small">Scan to see this order on a phone, as it was when this page opened.</p></div></section>
       </aside>

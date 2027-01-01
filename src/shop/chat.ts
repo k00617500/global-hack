@@ -1,4 +1,5 @@
 import { dead, defaults, type Config, type Edit, type Intent } from '../engine/operation.ts';
+import { readRequest } from './advise.ts';
 import { answer, topicOf } from './answer.ts';
 import { readLocally } from './ask.ts';
 import { nameOf } from './access.ts';
@@ -35,7 +36,7 @@ const smallTalk = (words: string) => words.split(/[.!?,;]+/).map((p) => p.trim()
  * A whole message that can only mean "make it this ink", such as "could you switch it to navy please?".
  * It is matched from end to end, so a "not", a second ink or a doubt anywhere leaves it unmatched.
  */
-const OPEN = "(?:(?:hi|hey|hello|ok|okay|actually|sorry|please|pls|latch)[\\s,!.]+)*";
+const OPEN = "(?:(?:hi|hey|hello|ok|okay|actually|sorry|please|pls|klervoians|klərvoians)[\\s,!.]+)*";
 const THING = "(?:it|this|that|them|(?:the|my) (?:ink|colou?r|print|job|order|design)(?: colou?r)?)";
 const ASK = "(?:(?:(?:can|could) (?:you|we)|let'?s|i(?:'d| would) like(?: you)? to|i (?:want|need)(?: you)? to) )?(?:please )?";
 const REQUEST = new RegExp(`^\\s*${OPEN}(?:${ASK}(?:(?:switch|change|make|turn|swap|print) ${THING} (?:(?:to|in|into|for) )?|(?:switch|change|go) (?:to|with|for) )|i(?:(?:'d| would) (?:like|prefer)| want| prefer)(?: ${THING})? (?:(?:to be )?in )?)(?:the )?(${INK_NAMES.join('|').toLowerCase()})(?:[\\s,]+(?:instead|please|pls|now|thanks|thank you|if possible|if you can))*[\\s.!?]*$`);
@@ -83,7 +84,7 @@ export function hear(text: string, config: Config, last: Intent, waiting = last.
   return other ? { text, goal: 'switch', artwork: other, cancel: false, sure: false } : { text, goal: 'keep', sure: false };
 }
 
-/** What Latch can honestly say it did, read from the order after the change. */
+/** What Klərvoians can honestly say it did, read from the order after the change. */
 export function outcome(frame: FrameNow, edit: Edit): string {
   const job = frame.jobs.at(-1)!;
   const first = frame.jobs[0]!;
@@ -151,16 +152,23 @@ function hearWaiting(o: Order, from: string, text: string): Heard | null {
   if ((requested(words) ?? requested(text.toLowerCase())) === o.ink) { act(o.id, from, { text, goal: 'keep' }); return null; }
   const config = asConfig(o);
   const heard = hear(text, config, { goal: 'keep', preferred: o.ink, cancel: true, revision: 1, text: '' }, o.hold === 'question');
-  if (!heard) return null;
-  if (heard.sure) return act(o.id, from, heard) ? null : heard;
+  if (!heard) {
+    // The fixed readers do not know shades or "show me first", and the job must not print while that is open.
+    const asked = readRequest(text);
+    if (asked && (asked.preview || (asked.ink && asked.ink !== o.ink)) && change(o.id, { kind: 'pause', why: 'question' }, from))
+      say(o.id, 'latch', 'I paused this job until you answer, so it cannot print the wrong way. The preview and your choices are at the top of the order.');
+    return null;
+  }
+  // Someone who asks to see it first has not yet said to print it.
+  if (heard.sure && !/\b(preview|mock ?-?up|proof|sample|show me)\b/.test(words)) return act(o.id, from, heard) ? null : heard;
   // Pause first, then ask. The press cannot start it while the question is open.
   if (!change(o.id, { kind: 'pause', why: 'question' }, from)) return heard;
   say(o.id, 'latch', heard.goal === 'clarify' ? `I paused this job because I am not sure what you want. Say “switch to” and an ink we have (${INK_NAMES.join(', ')}), “keep the original”, or “stop”.`
-    : 'I paused this job until you answer, so it cannot print the wrong way.');
+    : 'I paused this job until you answer, so it cannot print the wrong way. The preview and your choices are at the top of the order.');
   return heard.goal === 'clarify' ? null : heard;
 }
 
-/** Applies a change that was asked for in chat, and has Latch answer in the same thread. */
+/** Applies a change that was asked for in chat, and has Klərvoians answer in the same thread. */
 export function act(orderId: string, from: string, edit: Edit): boolean {
   const still = waiting(orderId, from);
   if (still) return actWaiting(still, from, edit);
@@ -177,7 +185,7 @@ export function act(orderId: string, from: string, edit: Edit): boolean {
 }
 
 const START_OF = (o: Order): Intent => ({ goal: 'keep', preferred: o.ink, cancel: true, revision: 1, text: '' });
-/** The press answers a late request, and Latch tells the customer what that means. */
+/** The press answers a late request, and Klərvoians tells the customer what that means. */
 export function settleLate(id: string, moved: boolean, by: string): boolean {
   const order = orderOf(id);
   if (!order?.late || !answerLate(id, moved, by)) return false;
@@ -210,19 +218,34 @@ function declined(thread: string, from: string, text: string) {
   }
 }
 
+/** Messages that were not there before. The shop keeps only the latest, so a count cannot be compared. */
+const since = (had: ReadonlySet<string>) => current().messages.filter((m) => !had.has(m.id));
+
+/** No follow-up goes unanswered, whatever state the order is in. Plain thanks needs no reply. */
+function receipt(id: string, from: string, had: ReadonlySet<string>, text: string) {
+  const order = orderOf(id);
+  if (!order || since(had).some((m) => m.thread === id && m.from === 'latch')) return;
+  if (smallTalk(text.toLowerCase().replace(/’/g, "'")) || !since(had).some((m) => m.thread === id && m.from === from)) return;
+  const stage = stageOf(order, Date.now());
+  const state = stage === 'printing' ? 'It is on the press, so nothing new was ordered.' : stage === 'ready' ? 'It is already printed, so nothing changed.'
+    : stage === 'collected' ? 'It has been handed over, so nothing changed.' : stage === 'cancelled' ? 'It was cancelled, so nothing changed.' : 'Nothing on the order changed.';
+  say(id, 'latch', `I have your message, and the shop can see it here. ${state}`);
+}
+
 /**
- * Posts a message and listens to it. Returns a reading only when Latch needs a yes before acting.
+ * Posts a message and listens to it. Returns a reading only when Klərvoians needs a yes before acting.
  * Whenever it has to ask, it first holds back new orders, so an older instruction cannot run meanwhile.
  */
 export function send(thread: string, from: string, text: string): Heard | null {
-  const before = current().messages.length;
+  const had = new Set(current().messages.map((m) => m.id));
   const heard = listen(thread, from, text);
   const order = orderOf(thread);
-  // Latch answers a question at once from the record, unless it has already spoken or is waiting for a yes.
-  if (!heard && order?.customer === from && !current().messages.slice(before).some((m) => m.thread === thread && m.from === 'latch')) {
+  // Klərvoians answers a question at once from the record, unless it has already spoken or is waiting for a yes.
+  if (!heard && order?.customer === from && !since(had).some((m) => m.thread === thread && m.from === 'latch')) {
     const reply = answer(current(), order, text, Date.now());
     if (reply) say(thread, 'latch', reply);
   }
+  if (!heard && order?.customer === from) receipt(order.id, from, had, text);
   return heard;
 }
 function listen(thread: string, from: string, text: string): Heard | null {
@@ -231,7 +254,7 @@ function listen(thread: string, from: string, text: string): Heard | null {
   if (still) return hearWaiting(still, from, text);
   const live = changeable(thread, from);
   if (!live) { declined(thread, from, text); return null; }
-  // Waiting means the next report from the press could make Latch order again.
+  // Waiting means the next report from the press could make Klərvoians order again.
   const { intent, jobs } = live.frame;
   const open = jobs.length === 1 && (intent.goal === 'switch' || (intent.goal === 'keep' && (jobs[0]!.cancelAt !== undefined || dead(jobs[0]!))));
   const heard = hear(text, live.config, intent, open);

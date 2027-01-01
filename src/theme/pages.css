@@ -1,7 +1,9 @@
 .landing { position: relative; }
 /* A pane of glass that floats over the page. The thin line along it fills as the page is read. */
-.site-nav { position: sticky; top: 12px; z-index: 30; margin: 12px auto -72px; width: min(1180px, calc(100% - 24px)); overflow: clip; border: 1px solid #ffffff2b; border-radius: 12px; background: #0a0f0c8c; backdrop-filter: blur(22px) saturate(1.7); }
-.site-nav::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: #ffffff3d; }
+.site-nav { position: sticky; top: 12px; z-index: 30; margin: 12px auto -72px; width: min(1180px, calc(100% - 24px)); overflow: clip; border: 1px solid #ffffff30; border-radius: 16px; background: linear-gradient(180deg, #ffffff1f, #ffffff08 55%, #5fe0d014), #07100b4d; -webkit-backdrop-filter: blur(20px) saturate(2.1) brightness(1.12); backdrop-filter: blur(20px) saturate(2.1) brightness(1.12); }
+.site-nav::before { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; box-shadow: inset 0 1px #ffffff66, inset 0 -1px #ffffff14, inset 1px 0 #ffffff1f, inset -1px 0 #ffffff1f; }
+/* With system transparency turned off, the glass stays but carries a much heavier tint. */
+@media (prefers-reduced-transparency: reduce) { .site-nav { background: linear-gradient(180deg, #ffffff1f, #ffffff08 55%, #5fe0d014), #07100bb8; } }
 .site-nav::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; }
 @supports (animation-timeline: scroll()) { @media (prefers-reduced-motion: no-preference) { .site-nav::after { animation: read linear both; animation-timeline: scroll(root); } } }
 @keyframes read { to { transform: scaleX(1); } }
@@ -50,10 +52,10 @@
 /* Each number sits on one smooth run of colour: deep where the figure is read, light at the far edge. */
 .numbers article::after { content: ''; position: absolute; inset: 0; z-index: -1; background: url('./grain.png'); opacity: .1; pointer-events: none; }
 .numbers article[data-tone] { border-color: #ffffff1f; }
-.numbers article[data-tone='leaf'] { background: linear-gradient(165deg, #03231a 0%, #0a5a3c 40%, #14955f 72%, #5fd394 100%); }
-.numbers article[data-tone='dusk'] { background: var(--grad-night); }
-.numbers article[data-tone='berry'] { background: var(--grad-rose); }
-.numbers article[data-tone='ember'] { background: var(--grad-flame); }
+.numbers article[data-tone='leaf'] { background: var(--grad-green); }
+.numbers article[data-tone='dusk'] { background: var(--grad-blue); }
+.numbers article[data-tone='lagoon'] { background: var(--grad-teal); }
+.numbers article[data-tone='sea'] { background: var(--grad-sea); }
 .numbers article > p { max-width: none !important; padding: 12px 14px; background: #050809e8; color: var(--text) !important; border-radius: var(--r); }
 .numbers strong { font: 780 clamp(52px, 6vw, 92px)/.9 var(--head); letter-spacing: -.07em; }
 .numbers [data-big] strong { font-size: clamp(130px, 20vw, 300px); }
@@ -78,6 +80,8 @@
 .text-link { display: inline-flex; align-items: center; gap: 7px; width: fit-content; margin-top: 16px; }
 .site-footer { max-width: 1440px; margin: auto; padding: 26px var(--pad) 34px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
 
+/* The ink keeps its hue; only the light across it changes. The inline fill is a shorthand, hence !important. */
+.strategy-lane span { background-image: linear-gradient(165deg, #ffffff52 0%, #ffffff0f 45%, #00000052 100%) !important; }
 .proof { display: grid; gap: 16px; }
 .proof header p { margin-top: 4px; }
 .proof-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
@@ -95,8 +99,6 @@
 .strategy-lane .closes { width: 1px; background: var(--warn); }
 .verdict strong { font: 500 30px/1.1 var(--head); letter-spacing: -.04em; }
 .verdict[data-bad], .verdict[data-bad] small { color: var(--bad); }
-.proof-say { min-height: 3em; }
-.proof-say b { color: var(--accent); margin-right: 6px; }
 
 /* Sign-in and setup: one narrow column on black, a hairline header and nothing else. */
 .gate-page { min-height: 100svh; display: grid; grid-template-rows: auto 1fr; }
@@ -195,3 +197,36 @@
 .lab .site-nav { margin-bottom: 0; }
 
 .site-nav .button { white-space: nowrap; }
+
+.numbers article > .ink-field { z-index: -2; }
+
+/* Scenario keys, the narrator, and the build-your-own form. */
+.proof-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.proof-picks button[aria-pressed='true'], .builder .chips button[aria-pressed='true'] { border-color: #5fe0d0; background: var(--grad-soft); }
+.proof-picks [data-own] { border-style: dashed; }
+.builder { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--grad-panel); }
+.builder-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; align-items: start; }
+.builder .field { display: grid; gap: 6px; min-width: 0; }
+.builder .field > span { color: var(--muted); font-size: 14px; }
+.builder .field input { width: 100%; }
+.builder .chips { justify-content: flex-start; }
+.builder > .primary { justify-self: start; }
+.narrator { display: flex; gap: 14px; padding: 18px; border: 1px solid #5fe0d055; border-radius: var(--r-l); background: var(--grad-panel); }
+.narrator > div { display: grid; gap: 8px; min-width: 0; }
+.narrator ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.narrator li { color: var(--muted); padding: 4px 8px; margin-inline: -8px; border-radius: 6px; transition: color .25s, background-color .25s; }
+.narrator li[data-now] { color: var(--text); background: #5fe0d01f; }
+/* The mark stays in sight all through setup. On a phone only the mark itself fits beside the progress. */
+.gate-top > div[data-bar] { max-width: 760px; }
+.gate-brand { flex: none; display: flex; }
+@media (max-width: 560px) { .gate-brand span, .gate-brand b { display: none; } }
+.press-test { max-width: 1120px; margin: 56px auto; padding: 0 20px; display: grid; gap: 14px; scroll-margin-top: 90px; }
+.press-test h2, .press-test > p { margin: 0; text-align: center; }
+.press-test ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.press-test li { display: grid; align-content: start; justify-items: start; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.press-test li[data-now] { border-color: #5fe0d0; background: var(--grad-soft); }
+.press-test li h3, .press-test li p { margin: 0; }
+.press-test li small { color: var(--muted); }
+.press-test-now { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; }
+.press-test-now div { display: grid; gap: 2px; }
+@media (max-width: 760px) { .press-test ol { grid-template-columns: minmax(0, 1fr); } }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Stop } from '../data/tour.ts';
 import type { View } from '../shop/assist.ts';
+import { Banner } from './Banner.tsx';
 import { Icon } from './Icon.tsx';
 
 interface Box { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
@@ -75,6 +76,7 @@ function Guide({ stops, scope, onView, onClose }: { readonly stops: readonly Sto
     <div className="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title" onKeyDown={key}>
       <div className="tour-hole" data-empty={!box || undefined} style={box ? { left: box.x, top: box.y, width: box.w, height: box.h } : undefined} />
       <div className="tour-card" ref={card} data-list={at < 0 || undefined} style={spot}>
+        <Banner icon="compass" />
         <header><small>{stop ? `${at + 1} of ${stops.length}` : 'Guide'}</small><button type="button" className="icon-button" aria-label="Close the guide" onClick={onClose}><Icon name="close" /></button></header>
         {stop ? <div aria-live="polite"><h2 id="tour-title">{stop.title}</h2><p>{stop.text}</p></div>
           : <><h2 id="tour-title">Don’t know your way?</h2><p>Take the whole tour, or jump to one part.</p><ol role="list">{stops.map((s, i) => <li key={s.title}><button type="button" onClick={() => setAt(i)}><i>{i + 1}</i>{s.title}</button></li>)}</ol></>}

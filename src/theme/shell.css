@@ -52,7 +52,6 @@
 [data-framed] .stage { overscroll-behavior: auto; }
 .page { width: 100%; padding: 24px clamp(4px, 1.6cqw, 26px) 44px; max-width: 1480px; margin-inline: auto; }
 .page[data-view='latch'] { padding: 0; flex: 1; min-height: 0; max-width: none; }
-.page[data-view='studio'] { padding: 8px 0 0; flex: 1; min-height: 0; max-width: none; }
 .trouble { display: flex; gap: 10px; align-items: center; margin: 12px var(--pad) 0 12px; padding: 12px 16px; background: var(--bad-soft); border-radius: var(--r); }
 .page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 22px; }
 .page-head > :last-child:not(:first-child) { margin-left: auto; }
@@ -86,7 +85,6 @@
   .topbar .tour-button span { display: none; }
   .page { padding: 16px 2px 92px; }
   .page[data-view='latch'] { padding: 0 0 76px; }
-  .page[data-view='studio'] { padding: 6px 0 76px; }
 }
 
 .panel { background: var(--grad-panel); }

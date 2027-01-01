@@ -4,7 +4,7 @@ import { MODEL, SCORES } from '../data/reader.ts';
 /**
  * Two small readers, trained by training/train.py and run here on the device. One counts letter groups, the
  * other is a convolutional network over letters. Together they say how likely a message is a request about
- * the job, in any language they learned. They can only make Latch stop and ask. They never change an order.
+ * the job, in any language they learned. They can only make Klərvoians stop and ask. They never change an order.
  */
 export const MEANINGS = ['change', 'keep', 'stop', 'pause', 'go', 'problem', 'talk'] as const;
 export type Meaning = (typeof MEANINGS)[number];

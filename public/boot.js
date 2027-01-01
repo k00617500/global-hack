@@ -25,16 +25,16 @@
   function retry() {
     if (busy || (document.body && !loader())) return;
     busy = true;
-    if (tries >= LIMIT) { tell('Latch could not load. Check the connection or the server.', true); return; }
+    if (tries >= LIMIT) { tell('Klərvoians could not load. Check the connection or the server.', true); return; }
     tell('Reconnecting');
     var checks = 0;
     (function check() {
       fetch(location.pathname, { cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(function (r) {
         if (!r.ok) throw new Error();
         if (!loader()) return;
-        if (save(tries + 1)) location.reload(); else tell('Latch could not load. Check the connection or the server.', true);
+        if (save(tries + 1)) location.reload(); else tell('Klərvoians could not load. Check the connection or the server.', true);
       }).catch(function () {
-        if (++checks < 40) setTimeout(check, 1500); else tell('Latch could not load. Check the connection or the server.', true);
+        if (++checks < 40) setTimeout(check, 1500); else tell('Klərvoians could not load. Check the connection or the server.', true);
       });
     })();
   }

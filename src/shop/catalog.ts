@@ -12,12 +12,12 @@ const START: readonly (Omit<Product, 'shape' | 'setup'> & { readonly id: Shape }
   { id: 'box', name: 'Gift box', note: 'Folding carton', price: 4.6, min: 20, step: 20, pace: 26, stock: 'carton', yield: 1, inches: 8 },
 ];
 export const PRODUCTS: readonly (Product & { readonly id: Shape })[] = START.map((p) => ({ ...p, shape: p.id, setup: 12 }));
-/** The printable area of each product, in drawing units. The studio and the 3D preview share it. */
+/** The printable area of each product, in drawing units. The mockups draw their artwork at this shape. */
 export const AREAS: Readonly<Record<Shape, readonly [number, number]>> = {
   poster: [724, 1024], tee: [700, 800], tote: [700, 700], mug: [1280, 500], sticker: [724, 1024], cards: [1050, 600], banner: [1400, 520], box: [800, 800],
 };
 export const SHAPES = Object.keys(AREAS) as Shape[];
-export const SHOP: ShopInfo = { name: 'Latch Print Shop', address: '', auto: true };
+export const SHOP: ShopInfo = { name: 'Klərvoians Print Shop', address: '', auto: true };
 
 // What this shop sells now. The store keeps it in step with the saved shop.
 let shelf: readonly Product[] = PRODUCTS;
@@ -48,7 +48,7 @@ export const inkOf = (name: string): readonly [string, string, string] =>
   INKS[INK_NAMES.find((n) => n.toLowerCase() === name.toLowerCase()) ?? ''] ?? INKS.Graphite!;
 
 export const STAGE_NAMES: Readonly<Record<Stage, string>> = {
-  live: 'Latch is watching', queued: 'In the queue', printing: 'On the press', ready: 'Ready to collect',
+  live: 'Klərvoians is watching', queued: 'In the queue', printing: 'On the press', ready: 'Ready to collect',
   collected: 'Collected', cancelled: 'Cancelled',
 };
 

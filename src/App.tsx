@@ -11,7 +11,7 @@ import { Toasts } from './ui/Overlay.tsx';
 
 const Lab = lazy(() => import('./pages/Lab.tsx').then((m) => ({ default: m.Lab })));
 const LAB = /^#(lab|started|queued|lost-race|rejected|silent)$/;
-const VIEWS: readonly View[] = ['home', 'new', 'orders', 'order', 'designs', 'messages', 'till', 'stock', 'plan', 'products', 'progress', 'inbox', 'flow', 'decide', 'learning', 'research', 'studio', 'settings', 'latch'];
+const VIEWS: readonly View[] = ['home', 'new', 'orders', 'order', 'messages', 'till', 'stock', 'plan', 'team', 'products', 'progress', 'inbox', 'flow', 'decide', 'learning', 'research', 'settings', 'latch'];
 
 function placeOf(hash: string): Place {
   const [, view, ...rest] = hash.slice(1).split('/');

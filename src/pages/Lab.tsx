@@ -16,6 +16,7 @@ import { optionsFor } from '../engine/score.ts';
 import { END_AT, simulate, START_AT, type World } from '../engine/simulate.ts';
 import { DEFAULT_TIMING, type LogEntry } from '../engine/types.ts';
 import { usePlayback } from '../hooks/usePlayback.ts';
+import { ResultScreen } from '../ui/ResultScreen.tsx';
 import { Segments } from '../ui/fields.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Brand } from '../ui/Mark.tsx';
@@ -67,6 +68,17 @@ export function Lab({ hash }: { readonly hash: string }) {
     [run],
   );
 
+  const printed = run.pressJobs.filter((j) => j.cancelledAt === null && j.pressStartsAt <= END_AT);
+  const inks = printed.map((j) => j.colour).join(' and ');
+  // Green when what the producer last clearly asked for is what came out.
+  const wish = decision.mandate.clear;
+  const outcome = {
+    good: wish === 'stop' ? printed.length === 0 : printed.length === 1 && printed[0]!.colour === (wish === 'switch' ? 'navy' : 'red'),
+    title: printed.length === 0 ? 'Nothing printed.' : printed.length > 1 ? 'Printed twice.' : `Printed once, in ${inks}.`,
+    reason: decision.headline,
+    figures: [[String(printed.length), 'batches printed'], [String(Math.max(0, printed.length - 1)), 'duplicates']] as const,
+  };
+
   const rewind = () => {
     setFollowUps([]);
     setLateReplies([]);
@@ -84,6 +96,7 @@ export function Lab({ hash }: { readonly hash: string }) {
           <ScenarioPicker worlds={WORLDS} selected={world} onSelect={(next) => { rewind(); onSelect(next); }} />
           <Playback now={now} start={START_AT} end={END_AT} closeAt={DEFAULT_TIMING.closeAt} running={running} eventTimes={eventTimes} onToggle={toggle} onSeek={seek} />
         </div>
+        <ResultScreen show={now >= END_AT && !running} outcome={outcome} onAgain={toggle} />
         <div className="workbench">
           <div className="stack"><Segments label="Point of view" value={role} options={ROLES} onChange={setRole} />
             {role === 'agent' && <DecisionPanel decision={decision} orders={viewOrders(seen)} />}

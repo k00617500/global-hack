@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Banner } from './Banner.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 
 /** Where toasts go: the open dialog if there is one, because everything outside it is inert. */
@@ -10,7 +11,7 @@ const watch = (f: () => void) => { watchers.add(f); return () => { watchers.dele
 const host = () => sheets.at(-1) ?? document.body;
 
 /** A native dialog: focus stays inside, Escape closes it, and it returns focus where it came from. */
-export function Sheet({ title, onClose, children, wide, note }: { readonly title: string; readonly onClose: () => void; readonly children: ReactNode; readonly wide?: boolean; readonly note?: string }) {
+export function Sheet({ title, onClose, children, wide, note, icon = 'spark' }: { readonly icon?: IconName; readonly title: string; readonly onClose: () => void; readonly children: ReactNode; readonly wide?: boolean; readonly note?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   // Before paint, so a closing dialog gives its toasts back before anything tries to show them.
   useLayoutEffect(() => {
@@ -22,7 +23,7 @@ export function Sheet({ title, onClose, children, wide, note }: { readonly title
   }, []);
   return (
     <dialog ref={ref} className="sheet" data-wide={wide || undefined} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onPointerDown={(e) => { if (e.target === ref.current) onClose(); }}>
-      <div className="sheet-body"><header><h2>{title}</h2><button type="button" className="icon-button" aria-label="Close" onClick={onClose}><Icon name="close" /></button></header>{note && <p className="sheet-note">{note}</p>}{children}</div>
+      <div className="sheet-body"><Banner icon={icon} /><header><h2>{title}</h2><button type="button" className="icon-button" aria-label="Close" onClick={onClose}><Icon name="close" /></button></header>{note && <p className="sheet-note">{note}</p>}{children}</div>
     </dialog>
   );
 }

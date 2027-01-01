@@ -3,7 +3,7 @@ import type { Config, Input } from '../engine/operation.ts';
 export type Role = 'customer' | 'shop' | 'staff';
 export const ROLES: readonly Role[] = ['customer', 'shop', 'staff'];
 
-/** What someone answered during setup. It decides which modules come first and how Latch talks. */
+/** What someone answered during setup. It decides which modules come first and how Klərvoians talks. */
 export interface Prefs {
   readonly focus: string;
   readonly pace: 'ask' | 'act';
@@ -13,19 +13,21 @@ export interface Prefs {
   /** Notifications up to this moment have been read. */
   readonly seen?: number;
 }
+export interface Contact { readonly language?: string; readonly phone?: string; readonly email?: string; readonly address?: string }
 export interface Person {
   readonly id: string;
   readonly name: string;
   readonly role: Role;
   readonly tint: number;
   readonly demo?: boolean;
+  readonly contact?: Contact;
   readonly prefs: Prefs;
 }
 
 export type Shape = 'poster' | 'tee' | 'tote' | 'mug' | 'sticker' | 'cards' | 'banner' | 'box';
 export interface Product {
   readonly id: string;
-  /** What it is made from: the 3D model, the print area and the icon. */
+  /** What it is made from: the mockup, the print area and the icon. */
   readonly shape: Shape;
   readonly name: string;
   readonly note: string;
@@ -95,8 +97,6 @@ export interface Design {
   readonly at: number;
   /** Replaced or deleted, but an order still shows it. */
   readonly retired?: boolean;
-  /** The layers it was made from, so the studio can open it again. */
-  readonly scene?: string;
 }
 export interface Stock {
   readonly id: string;
@@ -122,7 +122,7 @@ export interface Move { readonly at: number; readonly stock: string; readonly ch
 export interface ShopInfo {
   readonly name: string;
   readonly address: string;
-  /** Latch starts the next clear job when the press is free. */
+  /** Klərvoians starts the next clear job when the press is free. */
   readonly auto: boolean;
 }
 export interface Message {
@@ -132,6 +132,20 @@ export interface Message {
   readonly from: string;
   readonly text: string;
   readonly at: number;
+  /** A picture sent with it, by its id in `designs`. */
+  readonly image?: string;
+  /** The order whose invoice is attached. The PDF is drawn when it is opened, so no file is stored. */
+  readonly invoice?: string;
+}
+/** An operator's shift (weekdays, 0 is Sunday, and whole hours) and the hours they clocked. */
+export interface Duty {
+  readonly days: readonly number[];
+  readonly from: number;
+  readonly to: number;
+  readonly leave?: boolean;
+  /** When they clocked in, while they are in. */
+  readonly since?: number;
+  readonly worked: readonly { readonly from: number; readonly to: number }[];
 }
 export interface Db {
   readonly version: 1;
@@ -146,4 +160,5 @@ export interface Db {
   readonly purchases?: readonly Purchase[];
   readonly moves?: readonly Move[];
   readonly shop?: ShopInfo;
+  readonly duty?: Readonly<Record<string, Duty>>;
 }

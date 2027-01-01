@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 
 /**
  * Two hooks that only close around each other in the right order: the order and the change. At rest
- * they are latched. While Latch is waiting they ease apart, and they shut when it is sure.
+ * they are latched. While Klərvoians is waiting they ease apart, and they shut when it is sure.
  */
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.calm !== undefined;
 
@@ -40,5 +40,5 @@ export function Mark({ size = 28, state = 'rest', flat = false }: { readonly siz
   );
 }
 export const Brand = ({ href = '#', size = 26 }: { readonly href?: string; readonly size?: number }) => (
-  <a className="brand" href={href} aria-label="Latch home"><Mark size={size} /><span>Latch</span></a>
+  <a className="brand" href={href} aria-label="Klərvoians home"><Mark size={size} /><span>Klərvoians</span></a>
 );

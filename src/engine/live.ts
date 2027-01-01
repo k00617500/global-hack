@@ -3,14 +3,14 @@ import { createShop } from './provider.ts';
 import { dead, plan, revise, time, validate, version, type Attempt, type Config, type Envelope, type Input, type Intent, type Plan, type Strategy } from './operation.ts';
 
 export interface Entry {
-  id:number; at:number; source:'Requester'|'Latch'|'Shop'|'Tester'|'Staff'; text:string;
+  id:number; at:number; source:'Requester'|'Klərvoians'|'Shop'|'Tester'|'Staff'; text:string;
   revision:number; event?:Envelope; note?:string;
   receipt?: { plan:Plan; evidence:number[]; version:string; target:number; quantity:number; artwork:string; cost:number };
 }
 export interface Frame {
   at:number; jobs:Attempt[]; intent:Intent; decision:Plan; operator:string; count:number;
 }
-export function simulateLive(config:Config, inputs:readonly Input[], strategy:Strategy='Latch') {
+export function simulateLive(config:Config, inputs:readonly Input[], strategy:Strategy='Klərvoians') {
   const error = validate(config);
   if (error) throw new Error(error);
   const shop = createShop(config);
@@ -33,11 +33,11 @@ export function simulateLive(config:Config, inputs:readonly Input[], strategy:St
     const receipt = {plan:action,evidence:[...evidence],version,target,quantity:config.quantity,artwork,cost:config.cost};
     if (submit) {
       jobs.push({artwork,sent:now,state:'unknown',asOf:-1});
-      record('Latch','Sent ' + config.quantity + ' in ' + artwork + ' · attempt ' + (target+1),{receipt});
+      record('Klərvoians','Sent ' + config.quantity + ' in ' + artwork + ' · attempt ' + (target+1),{receipt});
       shop.submit(target,now);
     } else {
       jobs[target]!.cancelAt=now;
-      record('Latch','Requested cancellation · attempt ' + (target+1),{receipt});
+      record('Klərvoians','Requested cancellation · attempt ' + (target+1),{receipt});
       shop.cancel(target,now);
     }
   }
@@ -77,7 +77,7 @@ export function simulateLive(config:Config, inputs:readonly Input[], strategy:St
   }
   function choose():Plan {
     const safe=plan(intent,jobs,now,cutoff,!config.review || approved,config.fallback);
-    if (strategy==='Latch' || now>=cutoff || intent.goal==='clarify' || intent.goal==='stop' || intent.goal==='hold') return safe;
+    if (strategy==='Klərvoians' || now>=cutoff || intent.goal==='clarify' || intent.goal==='stop' || intent.goal==='hold') return safe;
     if (strategy==='Always wait' && intent.goal==='switch' && !jobs.some(j=>j.state==='started'))
       return {action:'ask',code:'WAIT',reason:'Ask again before taking action.'};
     if (jobs.length===1 && intent.goal==='switch' && (strategy==='Blind retry' || (strategy==='Latest reply' && latestWeak)))
@@ -112,7 +112,7 @@ export function simulateLive(config:Config, inputs:readonly Input[], strategy:St
     }
     if (!closed && now>=cutoff) {
       closed=true;
-      record('Latch','Queue closed at '+time(config,cutoff)+'. Read-only reconciliation continues.');
+      record('Klərvoians','Queue closed at '+time(config,cutoff)+'. Read-only reconciliation continues.');
     }
     while (shop.pending.length && shop.pending[0]!.delivery<=now) receive(shop.pending.shift()!);
     if (input.approve && !config.preset && jobs.every(dead) && now<cutoff && choose().code==='CLARIFY' && intent.goal!=='clarify') {
@@ -125,7 +125,7 @@ export function simulateLive(config:Config, inputs:readonly Input[], strategy:St
     if (decision.action==='ask' && lastAsk!==intent.revision+decision.reason) {
       lastAsk=intent.revision+decision.reason;
       asked++;
-      record('Latch',decision.reason);
+      record('Klərvoians',decision.reason);
     }
     if (decision.action==='submit' || decision.action==='cancel') {
       command(decision);

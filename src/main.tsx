@@ -7,7 +7,6 @@ import './theme/base.css';
 import './theme/controls.css';
 import './theme/shell.css';
 import './theme/modules.css';
-import './theme/studio.css';
 import './theme/pages.css';
 import './theme/lab.css';
 import { App, Guard } from './App.tsx';

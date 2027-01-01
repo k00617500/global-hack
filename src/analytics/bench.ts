@@ -32,7 +32,7 @@ export function benchStrategies(n: number, seed: number): readonly Score[] {
   });
 }
 export interface Read { readonly text: string; readonly want: string; readonly got: string; readonly right: boolean; readonly acted: boolean }
-/** How well Latch reads people. `wrong` is the one that matters: acting alone on something nobody meant. */
+/** How well Klərvoians reads people. `wrong` is the one that matters: acting alone on something nobody meant. */
 export function benchReading() {
   const config: Config = { ...defaults, goal: 'keep' };
   const last: Intent = { goal: 'keep', preferred: 'Red', cancel: true, revision: 1, text: '' };

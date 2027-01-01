@@ -146,7 +146,7 @@ input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
 .tints label { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r); cursor: pointer; }
 .tints input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .tints label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (max-width: 440px) { .site-nav .tour-button span { display: none; } }
+@media (max-width: 520px) { .site-nav .tour-button span { display: none; } }
 /* The red notice: a dot that keeps calling until the reader has seen it. */
 .ping { display: flex; align-items: center; gap: 14px; padding: 12px 16px; margin: 0 0 12px; text-align: left; border: 1px solid #ff5a4d80; border-radius: var(--r); background: #3a0f0cd9; color: #ffe7e4; animation: ping-in .45s var(--ease); }
 .ping i { position: relative; flex: none; width: 12px; height: 12px; border-radius: 50%; background: #ff4a3d; }
@@ -159,3 +159,61 @@ input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
 /* Same-hue gradients. They come last so they win over the flat colours. */
 .primary, .primary:hover:not(:disabled), .icon-button.primary { background: var(--grad-accent); }
 button[aria-pressed='true'], .icon-button[aria-pressed='true'] { background: var(--grad-soft); }
+
+/* Dialog banners: soft light, grain, a little pixel dither at the corners, and one glass tile. */
+.banner { position: relative; isolation: isolate; display: grid; place-items: center; height: 148px; overflow: hidden;
+  background: radial-gradient(60% 90% at 18% 10%, #5fe0d0 0%, transparent 70%), radial-gradient(55% 90% at 88% 0%, #4d8df5 0%, transparent 68%), radial-gradient(70% 100% at 78% 100%, #a8e063 0%, transparent 66%), linear-gradient(135deg, #0d5c46, #0b6b6b); }
+.banner::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"); mix-blend-mode: overlay; }
+.banner::after { content: ''; position: absolute; inset: 0; z-index: -1; background: repeating-conic-gradient(#ffffff45 0 25%, transparent 0 50%) 0 0 / 8px 8px; -webkit-mask: radial-gradient(45% 80% at 0 0, #000, transparent), radial-gradient(45% 80% at 100% 100%, #000, transparent); mask: radial-gradient(45% 80% at 0 0, #000, transparent), radial-gradient(45% 80% at 100% 100%, #000, transparent); }
+.banner > span { display: grid; place-items: center; width: 76px; height: 76px; border: 1px solid #ffffff55; border-radius: 16px; background: #ffffff26; backdrop-filter: blur(10px); color: #fff; }
+.sheet-body > .banner { margin: 0 -24px; }
+.tour-card > .banner { margin: -18px -18px 0; flex: none; height: 128px; }
+@media (max-height: 620px) { .sheet-body > .banner, .tour-card > .banner { display: none; } }
+.contact-fields { display: grid; gap: 10px; }
+.contact-card dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; }
+.contact-card dt { color: var(--muted); }
+.contact-card dd { margin: 0; overflow-wrap: anywhere; }
+/* The result of a replay: pure black, green when the last wish was met and white when it could not be. */
+.result { --tone: #f4f7f5; position: fixed; inset: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 24px; border: 0; background: #000; color: #f4f7f5; overflow: auto; }
+.result[data-good] { --tone: #8fe05a; }
+.result[open] { display: grid; animation: fade .45s; }
+.result > div { margin: auto; display: grid; justify-items: center; gap: 18px; max-width: 760px; text-align: center; }
+.result small { color: var(--tone); text-transform: uppercase; letter-spacing: .14em; font-size: 12.5px; }
+.result h2 { color: #fff; font-size: clamp(36px, 7vw, 72px); line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; text-decoration: underline; text-decoration-color: var(--tone); text-decoration-thickness: 3px; text-underline-offset: .18em; }
+.result p { color: #b7c2bb; font-size: 18px; max-width: 520px; }
+.result dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 36px; margin: 14px 0; }
+.result dl div { display: flex; flex-direction: column-reverse; gap: 2px; }
+.result dd { margin: 0; color: var(--tone); font-size: 46px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.result dt { color: #93a099; font-size: 14px; }
+.result .row { flex-wrap: wrap; justify-content: center; }
+/* The printer window: a small machine, a timer, sheets and cartridges. */
+.printer { display: grid; gap: 14px; }
+.printer-art { display: grid; justify-items: center; }
+.printer-in { width: 120px; height: 26px; background: #e9efec; border-radius: 4px 4px 0 0; opacity: .55; }
+.printer-body { position: relative; width: 220px; height: 64px; border-radius: 12px; background: linear-gradient(#2a3330, #151b19); border: 1px solid var(--line); }
+.printer-body b { position: absolute; left: 14px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: #8fe05a; }
+.printer-body span { position: absolute; left: 30px; right: 30px; bottom: 10px; height: 5px; border-radius: 3px; background: #000; }
+.printer-out { width: 150px; height: 64px; margin-top: -12px; overflow: hidden; z-index: 1; }
+.printer-out i { display: block; width: 100%; height: 100%; border: 6px solid #f4f7f5; border-top: 0; border-radius: 0 0 4px 4px; }
+.printer[data-moving] .printer-out i { animation: feed 1.4s linear infinite; }
+.printer[data-moving] .printer-body b { animation: blink .7s steps(2, start) infinite; }
+@keyframes feed { from { transform: translateY(-100%); } to { transform: none; } }
+@keyframes blink { to { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .printer * { animation: none !important; } }
+.printer-read { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.printer-read b { font-size: 20px; }
+.printer-read span { font-size: 24px; font-variant-numeric: tabular-nums; }
+.printer progress { width: 100%; height: 8px; accent-color: #8fe05a; }
+.printer-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.printer-facts dt { color: var(--muted); font-size: 12.5px; }
+.printer-facts dd { margin: 0; font-weight: 550; }
+.tanks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.tanks li { display: grid; justify-items: center; gap: 2px; }
+.tanks span { display: flex; align-items: flex-end; width: 34px; height: 54px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.tanks i { display: block; width: 100%; transition: height .6s linear; }
+.tanks small { color: var(--muted); font-size: 12px; }
+.attached { display: flex; align-items: center; gap: 10px; height: auto; padding: 10px 12px; text-align: left; margin-top: 6px; }
+.attached span { display: grid; }
+.attached small { color: var(--muted); font-weight: 400; }
+.language-pick { display: grid; gap: 6px; }
+.language-pick select { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; color-scheme: dark light; }

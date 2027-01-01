@@ -6,7 +6,7 @@ import type { Db, Order } from './types.ts';
 
 /**
  * Questions a customer may ask in an order's chat, answered at once from that order's own record.
- * Each line is filled in from a stored fact. What the shop has not recorded is never guessed: Latch says so
+ * Each line is filled in from a stored fact. What the shop has not recorded is never guessed: Klərvoians says so
  * and names the person who can tell.
  */
 type Topic = 'state' | 'when' | 'price' | 'ink' | 'amount' | 'where' | 'who' | 'inks' | 'deliver' | 'hours' | 'proof';

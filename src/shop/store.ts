@@ -1,10 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { cleanContact } from './contact.ts';
+import { dutyOf } from './team.ts';
 import { validate, type Edit, type Envelope, type Input } from '../engine/operation.ts';
 import { productOf, quote, products, setProducts, SHOP } from './catalog.ts';
 import { DONE, gateOf, nextAuto, RESUMED } from './plan.ts';
 import { frameOf, inkNow, liveConfig, runOf, stageOf, type Press } from './run.ts';
 import { DAY, seed } from './seed.ts';
-import type { Db, Design, Move, Order, Person, Product, ShopInfo, Stage, Stock } from './types.ts';
+import type { Contact, Db, Design, Duty, Move, Order, Person, Product, ShopInfo, Stage, Stock } from './types.ts';
 
 const KEY = 'latch.shop.v2';
 const ME = 'latch.me';
@@ -19,10 +21,12 @@ const isDb = (v: unknown): v is Db => {
 function load(): Db {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (isDb(saved)) return saved;
+    if (isDb(saved)) return slim(saved);
   } catch { /* Blocked or damaged storage: start from the demo shop. */ }
   return seed(Date.now());
 }
+/** The studio kept its layers with each picture. Nothing reads them now, and they take up room. */
+const slim = (d: Db): Db => (d.designs.some((x) => 'scene' in x) ? { ...d, designs: d.designs.map((x) => { const { scene: _, ...rest } = x as Design & { scene?: unknown }; return rest; }) } : d);
 let db: Db | undefined;
 let trouble = '';
 const listeners = new Set<() => void>();
@@ -31,7 +35,7 @@ const emit = () => listeners.forEach((f) => f());
 const adopt = (next: Db): Db => { setProducts(next.products); return next; };
 export const current = (): Db => (db ??= adopt(load()));
 
-const FULL = 'This browser is out of space, so that was not saved. Delete a design to make room, then try again.';
+const FULL = 'This browser is out of space, so that was not saved. Reset the demo in Settings, or delete a profile, then try again.';
 /**
  * Every change starts from what is on disk, because another tab may have written since. A change that
  * does not fit is dropped whole and said so: keeping it aside could later apply it to someone else's order.
@@ -41,7 +45,7 @@ function mutate(change: (db: Db) => Db): boolean {
   let disk = true;
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (isDb(saved)) base = saved;
+    if (isDb(saved)) base = slim(saved);
   } catch (e) { disk = e instanceof SyntaxError; /* Damaged: write a good copy. Blocked: this tab only. */ }
   adopt(base);
   const next = change(base);
@@ -102,13 +106,16 @@ export function addPerson(p: Omit<Person, 'id' | 'tint'>): Person {
   const name = p.name.trim().slice(0, 32);
   if (!name) throw new Error('Enter a name.');
   if (RESERVED.includes(name.toLowerCase()) || current().people.some((x) => x.name.toLowerCase() === name.toLowerCase())) throw new Error('That name is taken on this device.');
-  const made: Person = { ...p, name, id: crypto.randomUUID(), tint: current().people.length % 12 };
+  const contact = cleanContact(p.contact);
+  const made: Person = { name, role: p.role, prefs: p.prefs, ...(contact ? { contact } : {}), id: crypto.randomUUID(), tint: current().people.length % 12 };
   mustSave((d) => ({ ...d, people: [...d.people, made] }));
   return made;
 }
 export const updatePerson = (id: string, change: Partial<Person['prefs']>) =>
   mutate((d) => ({ ...d, people: d.people.map((p) => (p.id === id ? { ...p, prefs: { ...p.prefs, ...change } } : p)) }));
-const RESERVED = ['latch', 'walk-in', 'someone'];
+export const saveContact = (id: string, value: Contact) =>
+  mutate((d) => ({ ...d, people: d.people.map((p) => (p.id === id ? { ...p, contact: cleanContact(value) ?? {} } : p)) }));
+const RESERVED = ['latch', 'klərvoians', 'klervoians', 'walk-in', 'someone'];
 export function renamePerson(id: string, raw: string, tint: number) {
   const name = raw.trim().slice(0, 32);
   if (!name) throw new Error('Enter a name.');
@@ -118,7 +125,7 @@ export function renamePerson(id: string, raw: string, tint: number) {
   });
 }
 /** Removes a profile. Orders stay in the shop's books without a name. */
-export const removePerson = (id: string) => mutate((d) => ({ ...d, people: d.people.filter((p) => p.id !== id || p.demo), designs: d.designs.filter((x) => x.owner !== id || d.orders.some((o) => o.design === x.id)) }));
+export const removePerson = (id: string) => mutate((d) => ({ ...d, people: d.people.filter((p) => p.id !== id || p.demo), duty: Object.fromEntries(Object.entries(d.duty ?? {}).filter(([k]) => k !== id || d.people.some((p) => p.id === id && p.demo))), designs: d.designs.filter((x) => x.owner !== id || d.orders.some((o) => o.design === x.id)) }));
 
 export interface Draft {
   readonly customer: string; readonly product: string; readonly label: string; readonly quantity: number; readonly ink: string;
@@ -149,7 +156,7 @@ export function placeOrder(d: Draft): string {
   return id;
 }
 type SaleLine = { readonly quantity: number; readonly ink: string } & ({ readonly product: string; readonly shape?: string } | { readonly shape: string; readonly product?: string });
-/** A counter sale is handed over in person, so there is no lost reply for Latch to recover. Every line is saved, or none. */
+/** A counter sale is handed over in person, so there is no lost reply for Klərvoians to recover. Every line is saved, or none. */
 export function sell(lines: readonly SaleLine[], cashier: string): readonly string[] {
   const now = Date.now();
   let ids: readonly string[] = [];
@@ -168,13 +175,26 @@ export function sell(lines: readonly SaleLine[], cashier: string): readonly stri
   });
   return ids;
 }
+const TEST_LABEL = 'Test poster run';
+export const isTest = (o: Order) => o.label === TEST_LABEL && o.customer === 'demo-mara' && !o.live;
+/** The landing page's walk-through order. It is an ordinary waiting job: no lost reply is simulated, so a person starts the press. */
+export function sendTestOrder() {
+  const now = Date.now();
+  mustSave((base) => {
+    if (base.orders.some((o) => isTest(o) && ['queued', 'printing', 'ready'].includes(o.stage))) return base;
+    const { total, unit, setup, off } = quote(productOf('poster'), 20);
+    const order: Order = { id: `LT-${base.next}`, customer: 'demo-mara', product: 'poster', label: TEST_LABEL, quantity: 20, ink: 'Coral', total, terms: { unit, setup, off }, paid: true, created: now,
+      due: now + 6 * 3_600_000, stage: 'queued', notes: [{ at: now, text: 'Order sent to the shop' }] };
+    return { ...base, next: base.next + 1, orders: [order, ...base.orders] };
+  });
+}
 function input(id: string, data: Omit<Input, 'at'>): boolean {
   const now = Date.now();
   return patch(id, (o) => (o.live && o.stage === 'live' ? { ...o, live: { ...o.live, inputs: [...o.live.inputs, { at: at(o, now), ...data }] } } : o));
 }
 export const instruct = (id: string, edit: Edit) => input(id, { edit: { ...edit, text: edit.text.slice(0, 280) } });
 export const approve = (id: string) => input(id, { approve: true });
-/** What the press really did. `drop` means the shop did it but the reply never reached Latch. */
+/** What the press really did. `drop` means the shop did it but the reply never reached Klərvoians. */
 export function pressEvent(id: string, target: number, status: Envelope['status'], drop = false) {
   const now = Date.now();
   patch(id, (o) => {
@@ -197,12 +217,40 @@ export function resend(id: string, target: number) {
 }
 export const assign = (id: string, staff: string, name: string) => patch(id, (o) => note({ ...o, staff }, `Assigned to ${name}`));
 
-/** Artwork can change until the press takes the job. After that the paper is already moving. */
-export const swapDesign = (id: string, design: string | undefined) => patch(id, (o) => {
-  if (o.stage !== 'queued') return o;
-  const { design: _, ...rest } = o;
-  return note(design ? { ...rest, design } : rest, 'Artwork changed');
+export const saveDuty = (id: string, change: Partial<Duty>) => mutate((d) => {
+  const next = { ...dutyOf(d, id), ...change };
+  // Going on leave ends a running shift, so nobody on leave is offered a job.
+  const { since, ...out } = next;
+  return { ...d, duty: { ...d.duty, [id]: change.leave && since !== undefined ? { ...out, worked: [...next.worked, { from: since, to: Date.now() }].slice(-60) } : next } };
 });
+export const clockIn = (id: string) => mutate((d) => (dutyOf(d, id).since !== undefined || dutyOf(d, id).leave ? d : { ...d, duty: { ...d.duty, [id]: { ...dutyOf(d, id), since: Date.now() } } }));
+export const clockOut = (id: string) => mutate((d) => {
+  const { since, ...duty } = dutyOf(d, id);
+  return since === undefined ? d : { ...d, duty: { ...d.duty, [id]: { ...duty, worked: [...duty.worked, { from: since, to: Date.now() }].slice(-60) } } };
+});
+/** Takes an operator off the team. Their open jobs go back to nobody, so they can be given to someone else. */
+export const removeOperator = (id: string) => mutate((d) => {
+  if (!d.people.some((p) => p.id === id && p.role === 'staff' && !p.demo)) return d;
+  const { [id]: _, ...duty } = d.duty ?? {};
+  return {
+    ...d, duty, people: d.people.filter((p) => p.id !== id),
+    orders: d.orders.map((o) => { if (o.staff !== id || !['live', 'queued', 'printing'].includes(o.stage)) return o; const { staff: __, ...rest } = o; return note(rest, 'Operator left the team'); }),
+  };
+});
+
+/** Artwork can change until the press takes the job. After that the paper is already moving. */
+export const swapDesign = (id: string, design: string | undefined): boolean => {
+  // The copy on disk decides: another tab may have started the press since this one last looked.
+  let changed = false;
+  const saved = current().orders.some((o) => o.id === id) && patch(id, (o) => {
+    if (o.stage !== 'queued') return o;
+    changed = true;
+    // A countdown that was running for the old picture stops.
+    const { design: _, ...rest } = unarm(o);
+    return note(design ? { ...rest, design } : rest, 'Artwork changed');
+  });
+  return saved && changed;
+};
 
 const STEP: Partial<Record<Stage, readonly [Stage, string]>> = {
   queued: ['printing', 'Press started'], printing: ['ready', DONE], ready: ['collected', 'Collected'],
@@ -226,13 +274,16 @@ function stepped(d: Db, id: string, from: Stage, by: string, now: number): Db {
     const ink = run ? frameOf(run).jobs.find((j) => j.state === 'started')?.artwork ?? order.ink : order.ink;
     const product = productOf(order.product);
     const used = Math.ceil(order.quantity / product.yield);
+    // A finished job sends its invoice into the order's chat, once. A counter sale is paid in person.
+    const bill = step[1] === DONE && order.customer !== 'walk-in' && !d.messages.some((m) => m.invoice === id);
     return {
       ...d,
+      ...(bill ? { messages: [...d.messages, { id: crypto.randomUUID(), thread: id, from: 'latch', text: `Printed and checked. Your invoice INV-${id.slice(3)} is attached.`, at: now, invoice: id }].slice(-400) } : {}),
       orders: d.orders.map((o) => (o.id === id ? note({ ...unarm(o), stage: step[0], ink }, by ? `${step[1]} by ${by}` : step[1]) : o)),
       ...(uses ? shelve(d, product.stock, -used, `${order.label}, ${id}`) : {}),
     };
 }
-/** Latch starts the next clear job by itself once the press has been free for a moment. Returns what it started. */
+/** Klərvoians starts the next clear job by itself once the press has been free for a moment. Returns what it started. */
 export function autoStart(): Order | undefined {
   const now = Date.now();
   let started: Order | undefined;
@@ -240,7 +291,7 @@ export function autoStart(): Order | undefined {
     // Decided again from what is saved at this moment: a message in another tab may have paused it.
     const due = nextAuto(d, now);
     if (!due || due.inSeconds > 0) return d;
-    const next = stepped(d, due.order.id, 'queued', due.by ?? 'Latch', now);
+    const next = stepped(d, due.order.id, 'queued', due.by ?? 'Klərvoians', now);
     started = next === d ? undefined : due.order;
     return next;
   });
@@ -316,7 +367,7 @@ export function change(id: string, c: Change, by?: string): boolean {
       const { also: _, ...shops } = o;
       if (c.kind === 'ink') return note({ ...(o.hold === 'person' && o.heldBy && o.heldBy !== who ? shops : release(o, who)), ink: c.ink }, `Ink changed from ${o.ink} to ${c.ink}`);
       // An open question outlasts an ordinary pause: resuming must still answer it.
-      if (c.kind === 'pause' && c.why === 'question') return o.hold === 'question' ? o : note({ ...o, hold: 'question' }, 'Paused by Latch until the customer answers');
+      if (c.kind === 'pause' && c.why === 'question') return o.hold === 'question' ? o : note({ ...o, hold: 'question' }, 'Paused by Klərvoians until the customer answers');
       if (c.kind === 'pause') return o.hold ? heldAlso(o, who) : note({ ...o, hold: 'person', heldBy: who }, 'Paused');
       if (c.kind === 'resume') return o.hold ? lifted(o, who) : o;
       return note({ ...release(o, o.heldBy ?? who), stage: 'cancelled' }, 'Cancelled before printing');
@@ -334,7 +385,7 @@ function shelve(d: Db, id: string, change: number, why: string): Pick<Db, 'stock
   return { stock: d.stock.map((s) => (s === item ? { ...s, on: left } : s)), moves: [line, ...(d.moves ?? [])].slice(0, 300) };
 }
 const whole = (n: number, what: string, max = 99_999) => { if (!Number.isInteger(n) || n < 1 || n > max) throw new Error(`${what} must be a whole number from 1 to ${max}.`); return n; };
-/** One open order per material, for the same reason Latch prints once: the first may still arrive. */
+/** One open order per material, for the same reason Klərvoians prints once: the first may still arrive. */
 export function buy(id: string, amount: number, by: string): string {
   whole(amount, 'The amount');
   let made = '';
@@ -398,36 +449,46 @@ export function say(thread: string, from: string, text: string) {
   const clean = text.trim().slice(0, 500);
   if (clean) mutate((d) => ({ ...d, messages: [...d.messages, { id: crypto.randomUUID(), thread, from, text: clean, at: Date.now() }].slice(-400) }));
 }
-export const renameDesign = (id: string, name: string) => { const clean = name.trim().slice(0, 40); return !!clean && mutate((d) => ({ ...d, designs: d.designs.map((x) => (x.id === id ? { ...x, name: clean } : x)) })); };
-export function saveDesign(design: Omit<Design, 'id' | 'at'>, replace?: string): string {
+/** Keeps every picture an order or a message still shows, and each person's newest few. Used only when storage is full. */
+function tidy(d: Db, designs: readonly Design[]): readonly Design[] {
+  const used = new Set([...d.orders.map((o) => o.design), ...d.messages.map((m) => m.image)]);
+  const seen = new Map<string, number>();
+  return designs.filter((x) => { const n = (seen.get(x.owner) ?? 0) + 1; seen.set(x.owner, n); return used.has(x.id) || n <= 6; });
+}
+/** Saves with everything kept. Only if that does not fit are unused old pictures let go. */
+function keepPicture(change: (d: Db, spare: typeof tidy) => Db) {
+  if (!mutate((d) => change(d, (_, all) => all))) mustSave((d) => change(d, tidy));
+}
+export function saveDesign(design: Omit<Design, 'id' | 'at'>): string {
   const id = crypto.randomUUID();
-  const now = Date.now();
-  mustSave((d) => {
-    // A job already sent or printed keeps the artwork it was made with. Only waiting jobs get the new one.
-    const orders = replace ? d.orders.map((o) => (o.design === replace && o.stage === 'queued' ? { ...o, design: id } : o)) : d.orders;
-    return { ...d, orders, designs: [{ ...design, id, at: now }, ...retire(d.designs, replace, orders)] };
-  });
+  keepPicture((d, spare) => ({ ...d, designs: spare(d, [{ ...design, id, at: Date.now() }, ...d.designs]) }));
   return id;
 }
-/** Takes a design out of the gallery. The picture stays only while one of these orders still shows it. */
-const retire = (designs: readonly Design[], id: string | undefined, orders: readonly Order[]) => designs
-  .map((x) => (x.id === id ? { ...x, retired: true } : x)).filter((x) => !x.retired || orders.some((o) => o.design === x.id));
-export const openWith = (orders: readonly Order[], design: string, now: number) => orders.filter((o) => o.design === design && !['collected', 'cancelled'].includes(stageOf(o, now)));
-export function removeDesign(id: string) {
-  const now = Date.now();
-  mutate((d) => ({ ...d, designs: retire(d.designs, id, d.orders.filter((o) => o.design !== id || openWith([o], id, now).length)) }));
+/** A picture in a thread is only a message. It changes no order until someone chooses it. */
+export function sendPicture(thread: string, from: string, picture: Omit<Design, 'id' | 'at' | 'owner'>): string {
+  const id = crypto.randomUUID();
+  const at = Date.now();
+  keepPicture((d, spare) => {
+    const next = { ...d, messages: [...d.messages, { id: crypto.randomUUID(), thread, from, text: 'Sent a picture', image: id, at }].slice(-400) };
+    return { ...next, designs: spare(next, [{ ...picture, owner: from, id, at }, ...d.designs]) };
+  });
+  return id;
 }
 /** Resets what the invented people did. Orders, designs and order messages of real customer profiles are kept, unless `all` is asked for. */
 export const resetShop = (all = false) => mutate((d) => {
   const fresh = seed(Date.now());
   const own = d.people.filter((p) => p && !p.demo);
   const people = [...fresh.people, ...own];
+  // Real operators keep their shifts and hours.
+  const duty = Object.fromEntries(Object.entries(d.duty ?? {}).filter(([id]) => own.some((p) => p.id === id)));
   // What the owner set up is theirs: products, shop details and materials they added stay.
   const shop = { ...(d.products ? { products: d.products } : {}), ...(d.shop ? { shop: d.shop } : {}), stock: [...fresh.stock, ...d.stock.filter((s) => !fresh.stock.some((f) => f.id === s.id))] };
-  if (all) return { ...fresh, people };
+  if (all) return { ...fresh, people, duty };
   const real = new Set(own.map((p) => p.id));
   const orders = d.orders.filter((o) => real.has(o.customer));
   const kept = new Set(orders.map((o) => o.id));
-  return { ...fresh, ...shop, people, next: Math.max(fresh.next, d.next), orders: [...orders, ...fresh.orders],
-    designs: d.designs.filter((x) => real.has(x.owner)), messages: [...fresh.messages, ...d.messages.filter((m) => kept.has(m.thread))] };
+  const messages = d.messages.filter((m) => kept.has(m.thread));
+  const shown = new Set([...orders.map((o) => o.design), ...messages.map((m) => m.image)]);
+  return { ...fresh, ...shop, people, duty, next: Math.max(fresh.next, d.next), orders: [...orders, ...fresh.orders],
+    designs: d.designs.filter((x) => real.has(x.owner) || shown.has(x.id)), messages: [...fresh.messages, ...messages] };
 });

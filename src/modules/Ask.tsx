@@ -20,14 +20,15 @@ const update = (id: string, change: (t: readonly Turn[]) => readonly Turn[]) => 
 // A question typed in the app is asked at once. One that only came in a link waits for the person to send it.
 let typed = '';
 export function LatchBar() {
-  const { go, me } = useDesk();
+  const { go, db, me } = useDesk();
+  const now = useNow();
   const [text, setText] = useState('');
   const ask = (q: string) => { typed = q.trim().slice(0, 400); if (typed) go('latch', typed); };
   return (
     <section className="latch-bar" data-in>
       <InkField />
-      <form className="composer" onSubmit={(e) => { e.preventDefault(); ask(text); }}><input aria-label="Ask Latch" placeholder="Ask Latch anything about your orders" value={text} maxLength={400} onChange={(e) => setText(e.target.value)} /><button className="primary icon-button" aria-label="Ask" disabled={!text.trim()}><Icon name="up" /></button></form>
-      <div className="chips">{starters(me).slice(0, 3).map((s) => <button key={s} type="button" onClick={() => ask(s)}>{s}</button>)}</div>
+      <form className="composer" onSubmit={(e) => { e.preventDefault(); ask(text); }}><input aria-label="Ask Klərvoians" placeholder="Ask Klərvoians anything about your orders" value={text} maxLength={400} onChange={(e) => setText(e.target.value)} /><button className="primary icon-button" aria-label="Ask" disabled={!text.trim()}><Icon name="up" /></button></form>
+      <div className="chips">{starters(db, me, now).slice(0, 3).map((s) => <button key={s} type="button" onClick={() => ask(s)}>{s}</button>)}</div>
     </section>
   );
 }
@@ -58,7 +59,7 @@ export function Ask() {
     try {
       const r = await askModel(q, facts(db, me, at));
       finish({ text: r.text, from: r.model, why: r.why, steps: [] });
-    } catch (e) { const f = fallback(db, me, at, q); finish(f.from === 'Latch' ? f : { ...f, text: `${e instanceof Error ? e.message : 'Latch could not reach a model.'} ${f.text}` }); }
+    } catch (e) { finish(fallback(db, me, at, q, e instanceof Error ? e.message : 'Klərvoians could not reach a model.')); }
   };
   useEffect(() => {
     if (!place.arg || asked.current === place.arg) return;
@@ -79,15 +80,15 @@ export function Ask() {
     <div className="ask">
       
       <div className="ask-body">
-        <div className="ask-list" ref={list} role="log" aria-label="Conversation with Latch">
+        <div className="ask-list" ref={list} role="log" aria-label="Conversation with Klərvoians">
           {!turns.length && <div className="ask-hello" data-in><Mark size={84} state="intro" /><h1>What do you need, {me.name.split(' ')[0]}?</h1>{alerts.length > 0 && <ul role="list">{alerts.map((a) => <li key={a.id}><button type="button" onClick={() => (a.order ? go('order', a.order) : go('stock'))}><Icon name={a.hot ? 'alert' : 'clock'} size={16} />{a.text}</button></li>)}</ul>}</div>}
           {turns.map((t) => <div className="turn" key={t.id}><p className="asked">{t.ask}</p>{t.reply ? <div className="reply"><Mark size={22} /><div><p>{t.reply.text}</p>{t.reply.steps.length > 0 && <div className="row">{t.reply.steps.map((s) => <button key={s.label} type="button" onClick={() => go(s.view, s.arg)}>{s.label} <Icon name="arrow" size={15} /></button>)}</div>}<small title={t.reply.why}>{t.reply.why === undefined ? t.reply.from : `${t.reply.from}. It can be wrong, and it cannot change an order.`}</small></div></div> : <div className="reply"><Mark size={22} state="wait" /><p className="muted">Looking</p></div>}</div>)}
         </div>
-        <div className="chips">{starters(me).map((s) => <button key={s} type="button" disabled={waiting} onClick={() => void ask(s)}>{s}</button>)}</div>
+        <div className="chips">{starters(db, me, now).map((s) => <button key={s} type="button" disabled={waiting} onClick={() => void ask(s)}>{s}</button>)}</div>
         <form className="composer big" onSubmit={(e: FormEvent) => { e.preventDefault(); void ask(text); }}>
           {can.ocr && <><button type="button" className="icon-button" aria-label="Read text from a photo" onClick={() => file.current?.click()}><Icon name="image" /></button><input ref={file} type="file" hidden accept="image/png,image/jpeg" onChange={(e) => { void scan(e.target.files?.[0]); e.target.value = ''; }} /></>}
-          <input aria-label="Ask Latch" placeholder="Ask Latch" value={text} maxLength={400} onChange={(e) => setText(e.target.value)} autoFocus /><button className="primary icon-button" aria-label="Ask" disabled={waiting || !text.trim()}><Icon name="up" /></button></form>
-        <p className="ask-note">{can.ai && me.prefs.ai ? 'Exact lookups stay on this device. Other questions go to Mistral with your order facts and job titles, not people’s names.' : 'Answers come from this device only.'}</p>
+          <input aria-label="Ask Klərvoians" placeholder="Ask Klərvoians" value={text} maxLength={400} onChange={(e) => setText(e.target.value)} autoFocus /><button className="primary icon-button" aria-label="Ask" disabled={waiting || !text.trim()}><Icon name="up" /></button></form>
+        <p className="ask-note">{can.ai && me.prefs.ai ? 'Exact lookups stay on this device. Other questions go to Google Gemini or Mistral with your order facts and job titles, not people’s names.' : 'Answers come from this device only.'}</p>
       </div>
     </div>
   );

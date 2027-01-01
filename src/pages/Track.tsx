@@ -9,7 +9,7 @@ import { Viewer } from '../ui/Product.tsx';
 /** What a scanned code opens. Everything shown comes from the link itself. */
 export function Track({ code }: { readonly code: string }) {
   const t = decodeTicket(code);
-  if (!t) return <main id="main" tabIndex={-1} className="lost"><Brand /><h1>This code is not complete</h1><p className="muted">Scan it again, or ask for a new link.</p><a className="button primary" href="#">Go to Latch</a></main>;
+  if (!t) return <main id="main" tabIndex={-1} className="lost"><Brand /><h1>This code is not complete</h1><p className="muted">Scan it again, or ask for a new link.</p><a className="button primary" href="#">Go to Klərvoians</a></main>;
   return (
     <main id="main" tabIndex={-1} className="ticket"><InkField /><Brand /><Viewer shape={basicOf(t.product).shape} ink={t.ink} label={t.label} />
       <section><p className="muted">{t.id}</p><h1>{t.label}</h1><strong>{STAGE_NAMES[t.stage]}</strong>

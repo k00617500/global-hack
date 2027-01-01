@@ -23,7 +23,7 @@ export const ARM = 10;
 const armedAt = (o: Order, now: number) => o.stage === 'queued' && !!o.armed && now - o.armed.at < 300_000;
 export const armedLeft = (o: Order, now: number) => (armedAt(o, now) ? Math.max(0, Math.ceil(ARM - (now - o.armed!.at) / 1000)) : undefined);
 export const REST = 20;
-/** The job Latch would start by itself, and in how many seconds. The pause after a finished job lets a person step in. */
+/** The job Klərvoians would start by itself, and in how many seconds. The pause after a finished job lets a person step in. */
 export function nextAuto(db: Db, now: number): { readonly order: Order; readonly inSeconds: number; readonly by?: string } | undefined {
   const armed = db.orders.find((o) => armedAt(o, now));
   if (armed) return gateOf(db, armed, now).verdict === 'start' ? { order: armed, inSeconds: armedLeft(armed, now)!, by: armed.armed!.by } : undefined;
@@ -66,14 +66,19 @@ export function alertsFor(db: Db, me: Person, now: number): readonly Alert[] {
     if (stage === 'live' && run) {
       const left = run.config.duration - run.now;
       const { decision } = frameOf(run);
-      if (decision.action === 'ask') out.push({ id: `${o.id}ask`, order: o.id, hot: true, rank: 0, text: `${o.label}: Latch needs an answer` });
+      if (decision.action === 'ask') out.push({ id: `${o.id}ask`, order: o.id, hot: true, rank: 0, text: `${o.label}: Klərvoians needs an answer` });
       else if (left > 0 && left <= 60) out.push({ id: `${o.id}close`, order: o.id, hot: true, rank: 1, text: `${o.label}: changes close in under a minute` });
       else if (left > 0) out.push({ id: `${o.id}open`, order: o.id, hot: false, rank: 4, text: `${o.label}: open to changes for ${clockText(left)}` });
       else out.push({ id: `${o.id}lost`, order: o.id, hot: true, rank: 2, text: `${o.label}: no final word from the press` });
     } else if (stage === 'ready' && me.role === 'customer') out.push({ id: `${o.id}ready`, order: o.id, hot: false, rank: 3, text: `${o.label}: ready to collect` });
-    else if (stage === 'queued' && o.hold === 'question') out.push({ id: `${o.id}hold`, order: o.id, hot: true, rank: 0, text: `${o.label}: paused, ${me.role === 'customer' ? 'Latch has a question' : 'waiting for the customer'}` });
+    else if (stage === 'queued' && o.hold === 'question') out.push({ id: `${o.id}hold`, order: o.id, hot: true, rank: 0, text: `${o.label}: paused, ${me.role === 'customer' ? 'Klərvoians has a question' : 'waiting for the customer'}` });
     else if ((stage === 'queued' || stage === 'printing') && me.role !== 'customer' && o.due - now < 4 * 3_600_000)
       out.push({ id: `${o.id}due`, order: o.id, hot: o.due - now < 2 * 3_600_000, rank: 2, text: `${o.label}: due ${when(o.due, now)}` });
+  }
+  // A follow-up stays on the team's list until a person answers it.
+  if (me.role !== 'customer') for (const o of ordersFor(db, me)) {
+    const last = db.messages.findLast((m) => m.thread === o.id && m.from !== 'latch');
+    if (last?.from === o.customer && now - last.at < 24 * 3_600_000) out.push({ id: `${o.id}said${last.id}`, order: o.id, hot: false, rank: 1, text: `${o.label}: the customer sent a follow-up` });
   }
   if (me.role !== 'customer') for (const s of stockPlans(db, now)) if (s.status === 'low' && !s.coming) out.push({ id: `${s.id}low`, view: 'stock', hot: s.daysLeft < s.lead, rank: 3, text: `${s.name}: ${Math.floor(s.daysLeft)} days left` });
   return out.sort((a, b) => a.rank - b.rank);

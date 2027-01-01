@@ -34,7 +34,7 @@ function Change({ job, item, onClose }: { readonly job: Job; readonly item: Plan
     return item ? 'Material saved' : 'Material added. Count the shelf to set how many you have.';
   });
   return (
-    <Sheet title={item && job.kind !== 'edit' ? `${TITLE[job.kind]}: ${item.name.toLowerCase()}` : item ? item.name : 'New material'} onClose={onClose}
+    <Sheet icon="layers" title={item && job.kind !== 'edit' ? `${TITLE[job.kind]}: ${item.name.toLowerCase()}` : item ? item.name : 'New material'} onClose={onClose}
       {...(job.kind === 'order' ? { note: `${item!.supplier || 'The supplier'} delivers in about ${item!.lead} days. Simulated, so nothing is bought.` } : {})}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
         {job.kind === 'edit' ? <>
@@ -94,7 +94,7 @@ export function Stock() {
         </section>
         <div data-in data-span="4"><Figure title="Days until empty" note="The notch is how long a delivery takes. A bar short of its notch runs out first." head={['Material', 'Days left', 'Delivery']} rows={known.map((s) => ({ name: s.name, cells: [String(Math.floor(s.daysLeft)), String(s.lead)] }))}>
           <Bars rows={known.map((s) => ({ name: s.name, value: Math.min(60, s.daysLeft), was: s.lead, b: s.daysLeft < s.lead }))} format={(n) => (n >= 60 ? '60+' : String(Math.floor(n)))} notch="days to deliver" /></Figure></div>
-        <section className="panel" data-in data-span="6"><h3>Orders to suppliers</h3>{db.purchases?.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Orders to suppliers"><table><tbody>{db.purchases.map((p) => <tr key={p.id}><th scope="row">{p.id}<br /><small>{dayOf(p.at)}</small></th><td>{p.amount} {db.stock.find((s) => s.id === p.stock)?.name.toLowerCase()}</td><td>{money(p.cost)}</td><td>{p.state === 'sent' ? `Due ${when(p.eta, now)}` : p.state === 'received' ? 'Received' : 'Cancelled'}</td></tr>)}</tbody></table></div> : <p className="muted">No orders yet. Latch allows one open order per material, so nothing is bought twice.</p>}</section>
+        <section className="panel" data-in data-span="6"><h3>Orders to suppliers</h3>{db.purchases?.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Orders to suppliers"><table><tbody>{db.purchases.map((p) => <tr key={p.id}><th scope="row">{p.id}<br /><small>{dayOf(p.at)}</small></th><td>{p.amount} {db.stock.find((s) => s.id === p.stock)?.name.toLowerCase()}</td><td>{money(p.cost)}</td><td>{p.state === 'sent' ? `Due ${when(p.eta, now)}` : p.state === 'received' ? 'Received' : 'Cancelled'}</td></tr>)}</tbody></table></div> : <p className="muted">No orders yet. Klərvoians allows one open order per material, so nothing is bought twice.</p>}</section>
         <section className="panel" data-in data-span="6"><h3>Stock book</h3>{db.moves?.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Stock book"><table><tbody>{db.moves.slice(0, 60).map((m, i) => <tr key={`${m.at}${i}`}><th scope="row">{dayOf(m.at)}, {timeOf(m.at)}</th><td>{db.stock.find((s) => s.id === m.stock)?.name}<br /><small className="muted">{m.why}</small></td><td>{m.change > 0 ? '+' : ''}{m.change}</td><td>{m.left} left</td></tr>)}</tbody></table></div> : <p className="muted">Every delivery, print and correction is written here.</p>}</section>
       </div>
       {menu && <Menu at={menu} onClose={() => setMenu(null)} />}

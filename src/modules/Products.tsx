@@ -30,7 +30,7 @@ function Editor({ product, from, onClose }: { readonly product: Product | undefi
   const item = db.stock.find((s) => s.id === f.stock);
   const save = () => { try { saveProduct({ ...draft, id: product?.id }); say(product ? `${draft.name.trim()} updated` : `${draft.name.trim()} is on sale`); onClose(); } catch (e) { setError(e instanceof Error ? e.message : 'That was not saved.'); } };
   return (
-    <Sheet title={product ? product.name : 'New product'} onClose={onClose} wide note="Orders already placed keep the price they were made at.">
+    <Sheet icon="layers" title={product ? product.name : 'New product'} onClose={onClose} wide note="Orders already placed keep the price they were made at.">
       <form className="check" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="stack"><div className="check-view"><InkField /><Viewer shape={f.shape} ink="Teal" label={f.name || 'New product'} image={undefined} /></div>
           <Figure title="What a customer pays" note={item ? `About ${Math.round(margin(draft.price, item.cost, draft.yield || 1) * 100)}% is left after material.` : 'Choose a material.'} head={['Pieces', 'Total', 'Each']} rows={sizes.map((n) => ({ name: String(n), cells: [money(quote({ ...draft, id: '' }, n).total), money(quote({ ...draft, id: '' }, n).total / n)] }))}>

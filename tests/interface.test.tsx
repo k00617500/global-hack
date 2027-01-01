@@ -20,7 +20,7 @@ it('keeps the actions, lab, sound and shop demo while removing the product picke
     expect(hero).not.toMatch(/viewer|hero-shape|hero-tools|ink-picker|Night Market/);
     expect(html).toContain('Mute sound effects');
     expect(html).toContain('href="#lab"');
-    expect(html).toContain('Ask Latch');
+    expect(html).toContain('Ask Klərvoians');
   } finally { vi.unstubAllGlobals(); }
 });
 

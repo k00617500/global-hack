@@ -195,7 +195,7 @@ describe('figures', () => {
     expect(punctual([done(1, 2), done(3, 2), { due: 1, notes: [] } as unknown as Order])).toEqual({ done: 2, share: 0.5 });
     expect(punctual([]).share).toBeUndefined();
   });
-  it('times the answer, and tells people from Latch', () => {
+  it('times the answer, and tells people from Klərvoians', () => {
     const o = queued();
     const m = (from: string, min: number) => ({ id: `${min}`, thread: o.id, from, text: 'x', at: NOW + min * 60_000 });
     expect(replyTime([m('demo-mara', 0), m('demo-ines', 10), m('demo-mara', 20), m('latch', 21)], db().orders)).toEqual({ people: 10, latch: 1, byLatch: 1, answered: 2 });
@@ -209,7 +209,7 @@ describe('figures', () => {
 describe('benchmarks', () => {
   it('never prints twice or misses a change that could be made, on shops it has not seen', () => {
     for (const seed of [7, 99, 2027]) {
-      const [latch, blind] = ['Latch', 'Blind retry'].map((n) => benchStrategies(60, seed).find((s) => s.strategy === n)!);
+      const [latch, blind] = ['Klərvoians', 'Blind retry'].map((n) => benchStrategies(60, seed).find((s) => s.strategy === n)!);
       expect(latch).toMatchObject({ twice: 0, missed: 0 });
       expect(blind!.twice).toBeGreaterThan(0);
     }

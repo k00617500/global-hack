@@ -22,7 +22,7 @@ function ComparisonTables({ world, allWorlds, briefWorlds, options }: Props) {
       <h2 id="compare-title">Outcome analytics</h2>
       <p className="small muted">End of run · {world.label} · Results include scheduled events after the replay cursor.</p>
       {recovery && (
-        <dl className="summary-metrics" aria-label="Latch outcome">
+        <dl className="summary-metrics" aria-label="Klərvoians outcome">
           <div><dt>Batches printed</dt><dd>{recovery.batches}</dd></div>
           <div><dt>Poster colour</dt><dd>{recovery.colours.join(' + ') || 'None'}</dd></div>
           <div><dt>Questions asked</dt><dd>{recovery.interruptions}</dd></div>
@@ -64,7 +64,7 @@ function ComparisonTables({ world, allWorlds, briefWorlds, options }: Props) {
       </div>
       {worse && (
         <p className="warning">
-          Latch ends with no posters in this scenario. A comparison agent still prints one batch.
+          Klərvoians ends with no posters in this scenario. A comparison agent still prints one batch.
         </p>
       )}
 

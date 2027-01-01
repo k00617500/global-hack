@@ -20,7 +20,7 @@ export function startTheme() {
   look = read();
   show();
 }
-/** How this browser shows Latch. It belongs to the device, not to a person. */
+/** How this browser shows Klərvoians. It belongs to the device, not to a person. */
 export function useLook() {
   const [value, set] = useState(look);
   const change = (next: Partial<Look>) => {

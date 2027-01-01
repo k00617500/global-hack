@@ -45,7 +45,7 @@ export function Why({ order, now }: { readonly order: Order; readonly now: numbe
   const p = price(f, curve);
   return (
     <details className="panel why" data-in>
-      <summary><Icon name="idea" /><span><b>Why Latch does this</b><small>{p.best.name} loses the least of what is allowed</small></span><Icon name="down" /></summary>
+      <summary><Icon name="idea" /><span><b>Why Klərvoians does this</b><small>{p.best.name} loses the least of what is allowed</small></span><Icon name="down" /></summary>
       <Variables f={f} p={p} />
       <Choices p={p} />
       <p className="muted small">These prices explain. They never decide: the rules lock a choice before its price is looked at.</p>
@@ -72,7 +72,7 @@ export function Decide() {
     <>
       <header className="page-head" data-in><div><h1>Decisions</h1><p className="muted">Red posters are at the press. The customer now wants navy. What should happen?</p></div></header>
       <Kpis>
-        <Kpi name="Latch would" value={p.best.name} note={p.best.why} help="The cheapest choice among those the safety rules allow." />
+        <Kpi name="Klərvoians would" value={p.best.name} note={p.best.why} help="The cheapest choice among those the safety rules allow." />
         <Kpi name="Chance it has started" value={pct(p.started)} note={`${elapsed} s after it was sent`} help="Read from how long past orders waited for the press. Cancelled orders are counted too, so the press does not look faster than it is." />
         <Kpi name="Loss if sent again at once" value={money(again.cost)} note={again.allowed ? 'Safe now, the first is dead' : 'Locked by the rules'} tone={again.allowed ? undefined : 'bad'} help="What ordering navy without waiting for proof would lose on average." />
       </Kpis>

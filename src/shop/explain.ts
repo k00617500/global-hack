@@ -2,7 +2,7 @@ import { ordersFor } from './access.ts';
 import { alertsFor, pressPlan, stockPlans } from './plan.ts';
 import type { Db, Person } from './types.ts';
 
-/** The questions Latch itself suggests, answered from the records when there is no model to ask. */
+/** The questions Klərvoians itself suggests, answered from the records when there is no model to ask. */
 export function explain(question: string, db: Db, me: Person, now: number): string | undefined {
   const q = question.toLowerCase();
   const team = me.role !== 'customer';

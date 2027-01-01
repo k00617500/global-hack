@@ -6,13 +6,13 @@ import { cue } from '../ui/Sound.tsx';
 
 /** The whole process on one page. Lanes say who acts. A diamond is a question with more than one way out. */
 const STEPS = {
-  order: { col: 0, lane: 0, kind: 'task', name: 'Places the order', more: 'The customer picks the product, the ink and a second choice, and says whether Latch may cancel.' },
+  order: { col: 0, lane: 0, kind: 'task', name: 'Places the order', more: 'The customer picks the product, the ink and a second choice, and says whether Klərvoians may cancel.' },
   check: { col: 1, lane: 1, kind: 'task', name: 'Checks and reserves', more: 'Stock and artwork are checked. The order gets one print slot, and nothing else can take it.' },
   print: { col: 2, lane: 2, kind: 'task', name: 'Clicks Print', more: 'A ten second countdown starts. Anyone can call it off, and a message from the customer stops it by itself.' },
   ask: { col: 3, lane: 0, kind: 'event', name: 'Asks for navy', more: 'The customer writes in the order’s chat, in their own words and language.' },
   read: { col: 3, lane: 1, kind: 'task', name: 'Reads the message', more: 'Plain rules go first. A small trained reader looks at what the rules do not recognise. It can only raise a question.' },
   clear: { col: 4, lane: 1, kind: 'gate', name: 'Clear?', more: 'If the words could mean two things, nothing changes and the customer is asked.' },
-  clarify: { col: 4, lane: 0, kind: 'task', name: 'Answers a question', more: 'The job is on hold while Latch waits. Only the person who asked, or the owner, can lift it.' },
+  clarify: { col: 4, lane: 0, kind: 'task', name: 'Answers a question', more: 'The job is on hold while Klərvoians waits. Only the person who asked, or the owner, can lift it.' },
   tell: { col: 5, lane: 2, kind: 'task', name: 'Is told at once', more: 'The press operator gets a sound and a notice, and answers one question: has any paper moved?' },
   started: { col: 5, lane: 1, kind: 'gate', name: 'Started?', more: 'Decided by the newest thing the press said by its own clock, never by which message arrived last.' },
   cancel: { col: 6, lane: 1, kind: 'task', name: 'Cancels the first', more: 'Only if there is time for the cancel to become final and for one new order to be accepted.' },
@@ -23,7 +23,7 @@ const STEPS = {
   batch: { col: 9, lane: 2, kind: 'event', name: 'One batch prints', more: 'Every way through this map ends here, with one batch at most.' },
 } as const;
 type Step = keyof typeof STEPS;
-const LANES = ['Customer', 'Latch', 'Press'] as const;
+const LANES = ['Customer', 'Klərvoians', 'Press'] as const;
 const PATHS = {
   late: { name: 'Just after Print', path: ['order', 'check', 'print', 'ask', 'read', 'clear', 'tell', 'started', 'cancel', 'final', 'proof', 'navy', 'batch'] },
   early: { name: 'Before Print', path: ['order', 'check', 'ask', 'read', 'clear', 'started', 'navy', 'batch'] },

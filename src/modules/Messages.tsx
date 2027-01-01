@@ -1,13 +1,15 @@
+import { InvoiceAttachment } from './Invoice.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { replyTime } from '../analytics/kpis.ts';
 import type { Edit } from '../engine/operation.ts';
 import { dayOf, nameOf, ordersFor, threadsFor, timeOf } from '../shop/access.ts';
 import { act, changeable, send, waiting } from '../shop/chat.ts';
-import { useNow } from '../shop/store.ts';
+import { sendPicture, swapDesign, useNow } from '../shop/store.ts';
+import { PictureButton } from '../ui/Upload.tsx';
 import { Bars, Figure, Kpi, Kpis } from '../ui/charts.tsx';
 import { Empty } from '../ui/fields.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { useToast } from '../ui/Overlay.tsx';
+import { Sheet, useToast } from '../ui/Overlay.tsx';
 import { Mark } from '../ui/Mark.tsx';
 import { ROLE_NAMES, useDesk } from './nav.tsx';
 import { Reading, SAY } from './Reading.tsx';
@@ -26,16 +28,19 @@ export function Composer({ thread, hint }: { readonly thread: string; readonly h
   const confirm = (edit: Edit) => { if (!act(thread, me.id, edit)) toast('Nothing changed. The press may have started, or this browser is out of space.', 'alert'); setHeard(null); };
   return <>
     {read && live && <Reading read={read} frame={live.frame} config={live.config} onSend={confirm} onDrop={() => setHeard(null)} />}
-    {read && still && <div className="reading" role="status"><p>Latch read that as</p><b>{SAY[read.goal ?? 'clarify']!(read.artwork ?? '')}</b><small>The job is paused until you answer. It stays one order either way.</small>
+    {read && still && <div className="reading" role="status"><p>Klərvoians read that as</p><b>{SAY[read.goal ?? 'clarify']!(read.artwork ?? '')}</b><small>The job is paused until you answer. It stays one order either way.</small>
       <div className="row"><button type="button" className="primary" onClick={() => confirm(read)}>That’s right</button><button type="button" onClick={() => confirm({ text: 'Keep it as it was', goal: 'keep' })}>No, keep {still.ink}</button></div></div>}
-    {(live || still) && !read && <small className="muted">Latch acts on “switch to navy”, “keep the original” and “stop”. Anything looser, it asks you first.</small>}
-    <form className="composer" onSubmit={(e) => { e.preventDefault(); const next = send(thread, me.id, text); setHeard(next ? { thread, read: next } : null); setText(''); }}><input aria-label={hint} placeholder={hint} value={text} maxLength={280} onChange={(e) => setText(e.target.value)} /><button className="primary icon-button" aria-label="Send" disabled={!text.trim()}><Icon name="up" /></button></form>
+    {(live || still) && !read && <small className="muted">Klərvoians acts on “switch to navy”, “keep the original” and “stop”. Anything looser, it asks you first.</small>}
+    <form className="composer" onSubmit={(e) => { e.preventDefault(); const next = send(thread, me.id, text); setHeard(next ? { thread, read: next } : null); setText(''); }}><PictureButton onPicture={(p) => { try { sendPicture(thread, me.id, p); } catch (e) { toast(e instanceof Error ? e.message : 'That picture could not be sent.', 'alert'); } }} /><input aria-label={hint} placeholder={hint} value={text} maxLength={280} onChange={(e) => setText(e.target.value)} /><button className="primary icon-button" aria-label="Send" disabled={!text.trim()}><Icon name="up" /></button></form>
   </>;
 }
 export function Thread({ id }: { readonly id: string }) {
   const { db, me } = useDesk();
   const end = useRef<HTMLOListElement>(null);
   const list = db.messages.filter((m) => m.thread === id);
+  const toast = useToast();
+  // In a thread, only the customer is offered the choice, and only while the job still waits.
+  const order = db.orders.find((o) => o.id === id && o.stage === 'queued' && o.customer === me.id);
   useEffect(() => { end.current?.scrollTo({ top: end.current.scrollHeight }); }, [list.length, id]);
   return (
     <ol className="thread" role="log" ref={end} aria-label="Messages">
@@ -48,11 +53,20 @@ export function Thread({ id }: { readonly id: string }) {
         return <li key={m.id} data-mine={m.from === me.id || undefined} data-latch={m.from === 'latch' || undefined} data-joined={joined || undefined}>
           {day && <span className="thread-day">{dayOf(m.at)}</span>}
           <div className="said">{m.from === 'latch' ? <span className="face latch-face" aria-hidden="true"><Mark size={17} /></span> : <Face person={person ?? { name: nameOf(db, m.from), tint: 8 }} size={32} />}
-            <div><header><b>{nameOf(db, m.from)}</b><span>{m.from === 'latch' ? 'Order agent' : person ? ROLE_NAMES[person.role] : 'Customer'}</span><time>{timeOf(m.at)}</time></header><p>{m.text}</p></div></div></li>;
+            <div><header><b>{nameOf(db, m.from)}</b><span>{m.from === 'latch' ? 'Order agent' : person ? ROLE_NAMES[person.role] : 'Customer'}</span><time>{timeOf(m.at)}</time></header><p>{m.text}</p>{m.image && <Sent id={m.image} />}{m.invoice && <InvoiceAttachment id={m.invoice} />}
+            {order && m.image && order.design !== m.image && db.designs.some((d) => d.id === m.image) && <button type="button" className="quiet" onClick={() => toast(swapDesign(order.id, m.image) ? 'This picture will be printed' : 'The artwork could not be changed.')}>Print this picture</button>}</div></div></li>;
       })}
       {!list.length && <li className="muted">No messages yet.</li>}
     </ol>
   );
+}
+function Sent({ id }: { readonly id: string }) {
+  const { db } = useDesk();
+  const [open, setOpen] = useState(false);
+  const picture = db.designs.find((d) => d.id === id);
+  if (!picture) return <small className="muted">That picture is no longer kept.</small>;
+  return <><button type="button" className="sent-picture" onClick={() => setOpen(true)}><img src={picture.image} alt={picture.name} /></button>
+    {open && <Sheet icon="image" title={picture.name} onClose={() => setOpen(false)} wide><img className="artwork-full" src={picture.image} alt={picture.name} /></Sheet>}</>;
 }
 const span = (m: number | undefined) => (m === undefined ? 'None yet' : m < 1 ? 'Under 1 min' : m < 90 ? `${Math.round(m)} min` : `${Math.round(m / 60)} h`);
 export function Messages() {
@@ -73,7 +87,7 @@ export function Messages() {
       <Kpis>
         <Kpi name="Conversations" value={String(threads.filter((t) => last(t)).length)} note={`${mine.length} messages`} />
         <Kpi name="A person answers in" value={span(times.people)} note="The middle wait" />
-        <Kpi name="Latch answers in" value={span(times.latch)} note={`${times.byLatch} of ${times.answered} answers came from Latch`} />
+        <Kpi name="Klərvoians answers in" value={span(times.latch)} note={`${times.byLatch} of ${times.answered} answers came from Klərvoians`} />
         <Kpi name="Waiting for a yes or no" value={String(held)} note={held ? 'Those jobs are paused' : 'No open questions'} tone={held ? 'bad' : undefined} />
       </Kpis>
       <div className="talk" data-open={open ? true : undefined}>

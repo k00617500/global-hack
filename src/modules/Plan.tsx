@@ -27,11 +27,11 @@ export function Plan() {
   const paused = ordersFor(db, me).filter((o) => stageOf(o, now) === 'queued').map((o) => ({ o, gate: gateOf(db, o, now) })).filter((x) => x.gate.verdict === 'pause');
   const inks = [...new Set(both.smart.slots.map((s) => s.ink))].map((i) => ({ name: i, value: both.smart.slots.filter((s) => s.ink === i).reduce((n, s) => n + s.minutes, 0) })).sort((a, b) => b.value - a.value);
   const pct = (p: typeof shown) => Math.round(planEfficiency(p) * 100);
-  const against = mode === 'smart' ? 'in arrival order' : 'in Latch’s order';
+  const against = mode === 'smart' ? 'in arrival order' : 'in Klərvoians’s order';
   const other = mode === 'smart' ? both.fifo : both.smart;
   return (
     <>
-      <header className="page-head" data-in><h1>Press plan</h1><Segments label="Order of work" value={mode} options={[{ value: 'smart', label: 'Latch’s order' }, { value: 'fifo', label: 'As they arrived' }]} onChange={setMode} /></header>
+      <header className="page-head" data-in><h1>Press plan</h1><Segments label="Order of work" value={mode} options={[{ value: 'smart', label: 'Klərvoians’s order' }, { value: 'fifo', label: 'As they arrived' }]} onChange={setMode} /></header>
       <Kpis>
         <Kpi name="Press efficiency" value={`${pct(shown)}%`} note={`${pct(other)}% ${against}`} />
         <Kpi name="Ink washes" value={`${Math.round(shown.wash)} min`} note={`${Math.round(other.wash)} ${against}`} />
@@ -54,7 +54,7 @@ export function Plan() {
           <div data-in data-span="6"><Figure title="Press minutes by ink" head={['Ink', 'Minutes']} rows={inks.map((i) => ({ name: i.name, cells: [String(i.value)] }))}><Bars rows={inks} format={(n) => `${n} min`} /></Figure></div>
         </div>
         <section className="panel stack" data-in>
-          <Toggle label="Let Latch start the next job" note="When the press has been free for 20 seconds, Latch starts the next clear job. Paused jobs and jobs short of material never start." on={(db.shop ?? SHOP).auto} onChange={(auto) => saveShop({ auto })} />
+          <Toggle label="Let Klərvoians start the next job" note="When the press has been free for 20 seconds, Klərvoians starts the next clear job. Paused jobs and jobs short of material never start." on={(db.shop ?? SHOP).auto} onChange={(auto) => saveShop({ auto })} />
           {me.role === 'staff' && first && <div><button type="button" className="primary" disabled={may!.verdict !== 'start' || armedLeft(first, now) !== undefined} onClick={once(() => { arm(first.id, me.name); go('order', first.id); })}><Icon name="play" /> Start {first.label} now</button></div>}
           <p className="muted small">Lateness counts ten times more than washing. Times assume one press and a 12 minute wash between inks.</p>
         </section>

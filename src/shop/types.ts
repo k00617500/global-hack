@@ -74,6 +74,8 @@ export interface Order {
   readonly design?: string;
   readonly live?: Live;
   readonly notes: readonly Note[];
+  /** Pieces counted at the counter before the hand-over. */
+  readonly counted?: number;
   readonly terms?: Terms;
   /** A waiting job that must not start yet. */
   readonly hold?: 'question' | 'person';

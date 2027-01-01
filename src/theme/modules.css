@@ -508,3 +508,11 @@ kbd { padding: 2px 8px; border-radius: 7px; background: var(--raised); font: 12.
 .eta h2 small { font-size: 14px; font-weight: 500; color: var(--muted); }
 .eta ul { list-style: none; padding: 0; margin: 0 0 8px; }
 .eta li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.suite { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.suite button { display: flex; align-items: center; gap: 12px; height: auto; min-height: 64px; padding: 12px 14px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.suite span { display: grid; flex: 1; min-width: 0; }
+.suite small { color: var(--muted); font-weight: 400; }
+.suite i { min-width: 22px; padding: 1px 6px; border-radius: 99px; background: #ff4d4f; color: #fff; font: 600 12px/20px inherit; font-style: normal; text-align: center; }
+.hand-over { display: grid; gap: 10px; width: 100%; }
+.hand-over .row { align-items: center; flex-wrap: wrap; }
+.hand-over p { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

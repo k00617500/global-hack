@@ -271,6 +271,10 @@ const STEP: Partial<Record<Stage, readonly [Stage, string]>> = {
 };
 export const nextStep = (stage: Stage) => STEP[stage]?.[0];
 /** Moves a job along once, from the stage the person was looking at. Material leaves the shelf when it has really been used. */
+/** What the counter found in the box. Kept on the order, right or wrong, so the history shows it. */
+export function countCheck(id: string, counted: number, by: string) {
+  mustSave((d) => ({ ...d, orders: d.orders.map((o) => (o.id === id ? note({ ...o, counted }, `Quantity check: ${counted} of ${o.quantity} by ${by}`) : o)) }));
+}
 export function advance(id: string, from: Stage, by = '') {
   const now = Date.now();
   mutate((d) => stepped(d, id, from, by, now));

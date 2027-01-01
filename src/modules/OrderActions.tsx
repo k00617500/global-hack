@@ -33,7 +33,7 @@ export function OrderActions({ order, stage, step, canReorder, onReorder, onPrin
         <button type="button" onClick={() => onAsk('Add matte lamination please')}>Add matte lamination</button>
         <button type="button" onClick={message}>Change size or colour</button>
       </div>}
-      {stage !== 'cancelled' && <InvoiceAttachment id={order.id} />}
+      {stage !== 'cancelled' && (stage !== 'ready' || canReorder) && <InvoiceAttachment id={order.id} />}
       <p className="muted small" role="status">{copied}</p>
     </section>
   );

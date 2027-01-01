@@ -20,7 +20,7 @@ export function downloadPdf(file: File) {
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 /** The invoice as it rides in the chat: one press saves the PDF. */
-export function InvoiceAttachment({ id }: { readonly id: string }) {
+export function InvoiceAttachment({ id, onSaved }: { readonly id: string; readonly onSaved?: () => void }) {
   const { db } = useDesk();
   const order = db.orders.find((o) => o.id === id);
   if (!order) return null;
@@ -29,6 +29,7 @@ export function InvoiceAttachment({ id }: { readonly id: string }) {
     const printed = { ...order, ink: inkNow(order, now) };
     const name = `${invoiceLines(printed).number}.pdf`;
     downloadPdf(new File([invoicePdf(printed, nameOf(db, order.customer), linkFor(order, now), db.shop ?? SHOP)], name, { type: 'application/pdf' }));
+    onSaved?.();
   };
   return <button type="button" className="attached" onClick={save}><Icon name="file" /> <span><b>INV-{id.slice(3)}.pdf</b><small>{money(order.total)}, press to save</small></span> <Icon name="save" /></button>;
 }

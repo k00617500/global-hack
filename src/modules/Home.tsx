@@ -14,6 +14,7 @@ import { InkField } from '../ui/InkField.tsx';
 import { Photo } from '../ui/Product.tsx';
 import { LatchBar } from './Ask.tsx';
 import { useDesk } from './nav.tsx';
+import { Suite } from './Suite.tsx';
 import { OrderRow } from './Orders.tsx';
 
 const usd = (n: number) => money(n, false);
@@ -127,6 +128,7 @@ function Dashboard() {
   return (
     <>
       <header className="page-head" data-in><div><h1>Shop today</h1><p className="muted">Sales before today are demo history.</p></div></header>
+      <Suite now={now} />
       <Kpis>
         <Kpi name="Last 7 days" value={usd(total)} note={`${moved >= 0 ? 'Up' : 'Down'} ${Math.abs(moved)}% on the week before`}><Spark label="Revenue by day" values={month.map((d) => d.revenue)} names={month.map((d) => dayOf(d.at))} format={usd} /></Kpi>
         <Kpi name="Today so far" value={usd(today.revenue)} note={`${today.count} orders in this browser`}><Spark label="Orders by hour today" values={hours} names={hours.map((_, h) => `${h}:00`)} format={(n) => `${n} orders`} /></Kpi>

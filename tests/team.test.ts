@@ -44,3 +44,14 @@ describe('operators who share a name', () => {
     expect(() => addOperator('Other', first.code)).toThrow('already');
   });
 });
+
+describe('the counter check', () => {
+  it('keeps what was counted on the order and in its history', async () => {
+    const { countCheck, current } = await import('../src/shop/store.ts');
+    const order = current().orders[0]!;
+    countCheck(order.id, order.quantity - 2, 'Ines');
+    const after = current().orders.find((o) => o.id === order.id)!;
+    expect(after.counted).toBe(order.quantity - 2);
+    expect(after.notes.at(-1)!.text).toContain(`${order.quantity - 2} of ${order.quantity}`);
+  });
+});

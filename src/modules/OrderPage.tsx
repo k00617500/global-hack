@@ -9,6 +9,7 @@ import { send, settleLate } from '../shop/chat.ts';
 import { EtaCard } from './EtaCard.tsx';
 import { RevisionCard } from './Revision.tsx';
 import { ARM, armedLeft, gateOf } from '../shop/plan.ts';
+import { HandOver } from './HandOver.tsx';
 import { OrderActions } from './OrderActions.tsx';
 import { Advisor } from './Advisor.tsx';
 import { ContactCard } from './ContactCard.tsx';
@@ -180,16 +181,18 @@ export function OrderPage() {
   const left = run ? run.config.duration - run.now : 0;
   const step = nextStep(stage);
   const team = db.people.filter((p) => p.role === 'staff');
-  const canAdvance = step && (step === 'collected' ? me.role !== 'staff' : me.role !== 'customer');
+  const canAdvance = step && (step === 'collected' ? me.role === 'shop' : me.role !== 'customer');
   const link = linkFor(order, opened);
   const clear = stage !== 'queued' || gateOf(db, order, now).verdict === 'start';
-  const stepButton = canAdvance && <button type="button" className="primary" disabled={!clear || armedLeft(order, now) !== undefined} onClick={once(() => { if (step === 'printing') { if (arm(order.id, me.name)) setWatching(true); } else { advance(order.id, stage, me.name); if (step === 'ready') cue('done'); } })}>{{ printing: 'Start the press', ready: 'Printed and checked', collected: 'Hand it over' }[step as 'printing' | 'ready' | 'collected']}</button>;
+  const handing = step === 'collected' && me.role === 'shop';
+  const stepButton = canAdvance && (handing ? <HandOver order={order} /> : <button type="button" className="primary" disabled={!clear || armedLeft(order, now) !== undefined} onClick={once(() => { if (step === 'printing') { if (arm(order.id, me.name)) setWatching(true); } else { advance(order.id, stage, me.name); if (step === 'ready') cue('done'); } })}>{{ printing: 'Start the press', ready: 'Printed and checked', collected: 'Hand it over' }[step as 'printing' | 'ready' | 'collected']}</button>);
   return (
     <div className="order">
       <header className="page-head" data-in><button type="button" className="icon-button" aria-label="Back to orders" onClick={() => go('orders')}><Icon name="back" /></button><div><h1>{order.label}</h1><p className="muted">{order.id}, {nameOf(db, order.customer)}</p></div>
-        <div className="row">{(live ? stage === 'printing' : armedLeft(order, now) !== undefined) && <button type="button" onClick={() => setWatching(true)}><Icon name="press" /> Printer status</button>}{live && stepButton}<button type="button" onClick={() => setInvoice(now)}><Icon name="file" /> Invoice</button></div></header>
+        <div className="row">{(live ? stage === 'printing' : armedLeft(order, now) !== undefined) && <button type="button" onClick={() => setWatching(true)}><Icon name="press" /> Printer status</button>}{live && !handing && stepButton}<button type="button" onClick={() => setInvoice(now)}><Icon name="file" /> Invoice</button></div></header>
       {watching && <PrinterStatus order={order} now={now} onClose={() => setWatching(false)} onCancel={me.role === 'customer' ? undefined : () => disarm(order.id, me.name)} onChecked={me.role === 'customer' || stage !== 'printing' ? undefined : () => { advance(order.id, 'printing', me.name); cue('done'); }} />}
       <div className="order-main">
+        {live && handing && canAdvance && <section className="panel" data-in>{stepButton}</section>}
         <RevisionCard order={order} stage={stage} />
         <EtaCard order={order} now={now} />
         <Advisor order={order} stage={stage} now={now} />

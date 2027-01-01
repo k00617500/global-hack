@@ -21,6 +21,8 @@
 - A banner at the top of every dialog.
 - Every follow-up from a customer is acknowledged and listed for the team, whatever state the order is in.
 - Two profiles on one device may use the same PIN.
+- Handing over takes three steps: count the pieces against the order, download the invoice, then hand it over.
+- The owner's Today page links inbox, planner, insights, catalogue, inventory and team, each with what is waiting.
 - A bar at the top of every page says what is printing now.
 - Operators have a unique staff ID, so a shared name is never mistaken.
 - Lists have filters and search, remembered for each person.

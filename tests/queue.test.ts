@@ -237,3 +237,23 @@ describe('a pause the shop set', () => {
     expect(store.change(id, { kind: 'resume' }, 'demo-juno')).toBe(true);
   });
 });
+
+describe('both sides pause', () => {
+  it('each lifts only its own, with or without an open question', () => {
+    for (const asked of [false, true]) {
+      const id = db().orders.find((o) => o.customer === 'demo-mara' && o.stage === 'queued' && !o.hold)!.id;
+      const order = () => db().orders.find((o) => o.id === id)!;
+      store.change(id, { kind: 'pause', why: 'person' }, 'demo-theo');
+      if (asked) store.change(id, { kind: 'pause', why: 'question' });
+      store.change(id, { kind: 'pause', why: 'person' }, 'demo-mara');
+      store.change(id, { kind: 'resume' }, 'demo-mara');
+      expect(order()).toMatchObject({ hold: 'person', heldBy: 'demo-theo' });
+      store.change(id, { kind: 'pause', why: 'person' }, 'demo-mara');
+      store.change(id, { kind: 'resume' }, 'demo-theo');
+      expect(order()).toMatchObject({ hold: 'person', heldBy: 'demo-mara' });
+      expect(store.change(id, { kind: 'resume' }, 'demo-juno')).toBe(false);
+      expect(store.change(id, { kind: 'resume' }, 'demo-mara')).toBe(true);
+      expect(order().hold).toBeUndefined();
+    }
+  });
+});

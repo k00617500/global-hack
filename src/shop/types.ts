@@ -75,6 +75,8 @@ export interface Order {
   readonly hold?: 'question' | 'person';
   /** Who paused it. Their pause outlasts any question, and a customer can only lift their own. */
   readonly heldBy?: string;
+  /** The customer has paused it too, over a pause the shop set. Each side lifts only its own. */
+  readonly also?: boolean;
   /** Someone pressed Start. The press waits a few seconds, and any word from the customer in that time stops it. */
   readonly armed?: { readonly at: number; readonly by: string };
   /** What the customer asked after the press had it. The press has to say whether paper has moved. */

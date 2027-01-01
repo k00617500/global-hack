@@ -226,3 +226,14 @@ describe('benchmarks', () => {
     expect(b.lateSmart).toBeLessThan(b.lateFifo);
   });
 });
+
+describe('a pause the shop set', () => {
+  it('survives the customer changing the ink or pressing resume', () => {
+    const id = db().orders.find((o) => o.customer === 'demo-mara' && o.stage === 'queued' && !o.hold)!.id;
+    store.change(id, { kind: 'pause', why: 'person' }, 'demo-theo');
+    store.change(id, { kind: 'ink', ink: 'Navy' });
+    expect(db().orders.find((o) => o.id === id)).toMatchObject({ ink: 'Navy', hold: 'person', heldBy: 'demo-theo' });
+    expect(store.change(id, { kind: 'resume' }, 'demo-mara')).toBe(false);
+    expect(store.change(id, { kind: 'resume' }, 'demo-juno')).toBe(true);
+  });
+});

@@ -2,7 +2,7 @@
 .shell[data-small] { grid-template-columns: 64px minmax(0, 1fr); }
 .shell[data-small] .side { display: none; }
 /* Quiet light and a print grain behind the panes, so the glass has something to bend. */
-.shell::before { content: ''; position: absolute; inset: 0; z-index: -2; background: radial-gradient(60% 50% at 0 0, #0f3a24 0, #0000 70%), radial-gradient(50% 60% at 100% 100%, #0b2a3a 0, #0000 70%); opacity: .7; }
+.shell::before { content: ''; position: absolute; inset: 0; z-index: -2; background: radial-gradient(60% 50% at 0 0, #0f3a24 0, #0000 70%), radial-gradient(50% 60% at 100% 100%, #0b2f1c 0, #0000 70%); opacity: .7; }
 .shell::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url('./grain.png'); opacity: .08; }
 .shell[data-framed] { height: 100%; }
 .dock, .side { border: 1px solid var(--line); border-radius: var(--r-l); background: var(--glass); backdrop-filter: blur(26px) saturate(1.6); }
@@ -88,3 +88,9 @@
   .page[data-view='latch'] { padding: 0 0 76px; }
   .page[data-view='studio'] { padding: 6px 0 76px; }
 }
+
+.panel { background: var(--grad-panel); }
+.dock button[aria-current], .side nav button[aria-current] { background: var(--grad-soft); }
+.side b:not([data-hot]) { background: var(--grad-soft); }
+h2.page-title, .page-head h1 { width: fit-content; background: linear-gradient(180deg, #fff 35%, #a9d8b6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.topbar::after { background: linear-gradient(90deg, #4f9e3a, #b6ee7f); }

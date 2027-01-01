@@ -50,10 +50,10 @@
 /* Each number sits on one smooth run of colour: deep where the figure is read, light at the far edge. */
 .numbers article::after { content: ''; position: absolute; inset: 0; z-index: -1; background: url('./grain.png'); opacity: .1; pointer-events: none; }
 .numbers article[data-tone] { border-color: #ffffff1f; }
-.numbers article[data-tone='leaf'] { background: linear-gradient(165deg, #04261d 0%, #0a5a41 38%, #12996a 68%, #6fd585 88%, #cdf37c 108%); }
-.numbers article[data-tone='dusk'] { background: linear-gradient(165deg, #080047 0%, #3d0a62 34%, #b3005e 66%, #ea0065 84%, #ff5fa0 108%); }
-.numbers article[data-tone='berry'] { background: linear-gradient(165deg, #5b0d45 0%, #9c1562 34%, #e0124c 66%, #ff5a58 86%, #ff97bf 108%); }
-.numbers article[data-tone='ember'] { background: linear-gradient(165deg, #5e0303 0%, #b80404 32%, #db005b 60%, #f7942a 84%, #ffe56b 108%); }
+.numbers article[data-tone='leaf'] { background: linear-gradient(165deg, #03231a 0%, #0a5a3c 40%, #14955f 72%, #5fd394 100%); }
+.numbers article[data-tone='dusk'] { background: var(--grad-night); }
+.numbers article[data-tone='berry'] { background: var(--grad-rose); }
+.numbers article[data-tone='ember'] { background: var(--grad-flame); }
 .numbers article > p { max-width: none !important; padding: 12px 14px; background: #050809e8; color: var(--text) !important; border-radius: var(--r); }
 .numbers strong { font: 780 clamp(52px, 6vw, 92px)/.9 var(--head); letter-spacing: -.07em; }
 .numbers [data-big] strong { font-size: clamp(130px, 20vw, 300px); }

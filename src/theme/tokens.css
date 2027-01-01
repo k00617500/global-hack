@@ -24,7 +24,15 @@
   --bad: #ff9a8a;
   --bad-soft: #35160f;
   --warn: #f5c46b;
-  --glow: linear-gradient(110deg, var(--apple), var(--teal) 62%, var(--blue));
+  --glow: linear-gradient(110deg, #c3f291, var(--apple) 45%, #4f9e3a);
+  /* Each gradient stays in one hue and only changes lightness. */
+  /* The three palettes, dark to light. */
+  --grad-flame: linear-gradient(165deg, #5e0303 0%, #b80404 34%, #db005b 60%, #f7942a 84%, #ffe56b 100%);
+  --grad-night: linear-gradient(165deg, #080047 0%, #080047 26%, #b3005e 58%, #ea0065 78%, #ff5fa0 100%);
+  --grad-rose: linear-gradient(165deg, #5b0d45 0%, #9c1562 34%, #e0124c 62%, #ff5a58 82%, #ff97bf 100%);
+  --grad-accent: linear-gradient(165deg, #b6ee7f 0%, #8bd450 48%, #66b23c 100%);
+  --grad-panel: linear-gradient(160deg, #15221b 0%, #0c110e 55%, #080c0a 100%);
+  --grad-soft: linear-gradient(135deg, #1e3d27 0%, #122217 100%);
   --on-glow: #07130a;
   --series-a: var(--teal);
   --series-b: var(--blue);

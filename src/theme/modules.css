@@ -455,3 +455,16 @@ kbd { padding: 2px 8px; border-radius: 7px; background: var(--raised); font: 12.
 .news button[data-hot] > .icon { background: #3a2a0c; }
 .news button { grid-template-columns: 32px minmax(0, 1fr) auto; }
 .paper > span { justify-self: start; padding: 5px 12px; background: var(--soft); }
+
+.kpi { background: var(--grad-panel); }
+.kpi strong { width: fit-content; max-width: 100%; background: linear-gradient(180deg, #fff 30%, #b4e0bf); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.bar-fill { fill: url(#latch-bar); }
+
+/* Cards take turns through the palettes. The deep end sits under the words so white stays readable. */
+.kpi:nth-child(4n+2) { background: linear-gradient(160deg, #080047 0%, #2a0552 45%, #8a0452 80%, #c70a66 100%); }
+.kpi:nth-child(4n+3) { background: linear-gradient(160deg, #3a0730 0%, #6d0f4a 45%, #9c1562 72%, #c81348 100%); }
+.kpi:nth-child(4n+4) { background: linear-gradient(160deg, #350202 0%, #6e0505 45%, #a50909 72%, #b8440f 100%); }
+.kpi:not(:nth-child(4n+1)) > span, .kpi:not(:nth-child(4n+1)) > small { color: #ffffffe0; }
+.kpi:not(:nth-child(4n+1)) strong { background-image: linear-gradient(180deg, #fff 40%, #ffd9e6); }
+.kpi:not(:nth-child(4n+1)) .line { stroke: #ffc3d8; }
+.kpi:not(:nth-child(4n+1)) .band { fill: #ffffff1f; }

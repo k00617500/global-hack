@@ -155,3 +155,7 @@ input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
 @keyframes ping { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
 @keyframes ping-in { from { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .ping, .ping i::after { animation: none; } }
+
+/* Same-hue gradients. They come last so they win over the flat colours. */
+.primary, .primary:hover:not(:disabled), .icon-button.primary { background: var(--grad-accent); }
+button[aria-pressed='true'], .icon-button[aria-pressed='true'] { background: var(--grad-soft); }

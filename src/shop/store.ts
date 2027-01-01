@@ -286,7 +286,7 @@ export function answerLate(id: string, moved: boolean, by: string): boolean {
 export type Change = { readonly kind: 'ink'; readonly ink: string } | { readonly kind: 'pause'; readonly why: 'question' | 'person' } | { readonly kind: 'resume' } | { readonly kind: 'cancel' };
 /** Lifts a question or the person's own pause. A pause somebody else set comes back once the question is settled. */
 const release = ({ hold, heldBy, ...rest }: Order, by: string): Order => (hold === 'question' && heldBy && heldBy !== by ? { ...rest, hold: 'person', heldBy } : rest);
-const mayLift = (o: Order, by: string) => (o.hold === 'question' ? by === o.customer : o.heldBy !== o.customer || by === o.customer);
+const mayLift = (o: Order, by: string) => (o.hold === 'question' ? by === o.customer : by === o.customer ? !o.heldBy || o.heldBy === by : o.heldBy !== o.customer);
 /**
  * Changes a job that is still waiting. It is one record with one batch, so changing it can never add a
  * second print. The stage is checked against what is saved at that moment: once the press has it, nothing happens.
@@ -303,7 +303,8 @@ export function change(id: string, c: Change, by?: string): boolean {
       if (c.kind === 'resume' && o.hold && !mayLift(o, who)) return o;
       done = true;
       o = unarm(o);
-      if (c.kind === 'ink') return note({ ...release(o, who), ink: c.ink }, `Ink changed from ${o.ink} to ${c.ink}`);
+      // A new ink answers a question or the customer's own pause, never one the shop set.
+      if (c.kind === 'ink') return note({ ...(o.hold === 'person' && o.heldBy && o.heldBy !== who ? o : release(o, who)), ink: c.ink }, `Ink changed from ${o.ink} to ${c.ink}`);
       // An open question outlasts an ordinary pause: resuming must still answer it.
       if (c.kind === 'pause') return c.why === 'person' && o.heldBy && who !== o.customer ? o : o.hold === 'question' ? (c.why === 'person' ? { ...o, heldBy: who } : o) : note({ ...o, hold: c.why, ...(c.why === 'person' ? { heldBy: who } : {}) }, c.why === 'question' ? 'Paused by Latch until the customer answers' : 'Paused');
       if (c.kind === 'resume') return o.hold ? note(release(o, who), RESUMED) : o;

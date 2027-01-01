@@ -50,6 +50,7 @@ export function Outlook({ past, next, label, format }: {
   return (
     <div className="plot" ref={ref} role="group" aria-label={label} {...props}>
       <svg viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="latch-bar" x1="0" y1="0" x2="0" y2="240" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#7af0cf" /><stop offset="1" stopColor="#0b6b59" /></linearGradient></defs>
         {[0.25, 0.5, 0.75].map((f) => <line key={f} className="grid-line" x1="0" x2="1000" y1={240 * f} y2={240 * f} />)}
         {past.map((p, i) => <rect key={p.name} x={x(i) - 1000 / n * 0.34} width={1000 / n * 0.68} y={y(p.value)} height={Math.max(1, 240 - y(p.value))} className="bar-fill" opacity={tip && tip.i !== i ? 0.5 : 1} />)}
         {next.length > 0 && <><path d={band} className="band" /><path d={line} className="line" vectorEffect="non-scaling-stroke" /></>}

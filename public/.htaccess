@@ -1,0 +1,2 @@
+# The only folder Apache may serve. Never put keys or private files in here.
+Require all granted

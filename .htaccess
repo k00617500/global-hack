@@ -1,0 +1,5 @@
+# XAMPP can serve this folder to your network. Deny everything here and open only
+# public/ (see public/.htaccess). Blocking by name is not enough on Windows: short
+# names such as ENV~1.LOC reach the same file as .env.local.
+Options -Indexes
+Require all denied

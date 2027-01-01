@@ -2,10 +2,10 @@
 import { readFileSync } from 'node:fs';
 
 const env = Object.fromEntries(readFileSync('.env.local', 'utf8').split(/\r?\n/).flatMap((line) => {
-  const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
+  const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/);
   return m ? [[m[1], m[2].replace(/^["']|["']$/g, '')]] : [];
 }));
-const gemini = (env.GEMINI_API_KEY ?? '').split(/[\s,]+/).filter(Boolean);
+const gemini = [env.GEMINI_API_KEY, env.GEMINI_API_KEY1, env.GEMINI_API_KEY2, env.GEMINI_API_KEY3, env.GEMINI_API_KEY4].filter(Boolean).join(',').split(/[\s,]+/).filter(Boolean);
 const MEANING = { 200: 'works', 400: 'rejected: the key or request is not valid', 401: 'rejected: wrong key', 402: 'no credit left', 403: 'rejected: no access', 404: 'model not available to this key', 429: 'out of quota for now' };
 async function check(name, url, init) {
   try {

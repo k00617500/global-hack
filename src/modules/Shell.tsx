@@ -1,3 +1,5 @@
+import { Alarm } from './Alarm.tsx';
+import type { Alert } from '../shop/plan.ts';
 import { NowPrinting } from './NowPrinting.tsx';
 import { contactOf } from '../shop/contact.ts';
 import { words } from '../shop/languages.ts';
@@ -52,14 +54,26 @@ function Watcher() {
   const say = useToast();
   const { me, go, db, place } = useDesk();
   const known = useRef<ReadonlySet<string> | null>(null);
+  const [alarm, setAlarm] = useState<readonly Alert[]>([]);
   const list = alertsFor(db, me, now);
   const key = list.filter((a) => a.hot).map((a) => a.id).join();
   useEffect(() => {
     const hot = list.filter((a) => a.hot);
     const before = known.current;
     known.current = new Set(hot.map((a) => a.id));
-    // The first look only learns what is already going on.
-    if (before && !me.prefs.quiet) for (const a of hot) if (!before.has(a.id)) { cue('alert'); say(a.text, 'alert', () => (a.order ? go('order', a.order) : go('stock'))); }
+    // On the first look of a visit, what is already urgent rings once; after that, only what is new.
+    const seen = `latch.alarm.${me.id}`;
+    let first = false;
+    if (!before) try { first = !sessionStorage.getItem(seen); sessionStorage.setItem(seen, '1'); } catch { /* no storage, no greeting */ }
+    const fresh = before ? hot.filter((a) => !before.has(a.id)) : first ? hot : [];
+    if (!fresh.length || me.prefs.quiet) return;
+    // The screen is for what this person can act on and is not already looking at. The rest is a notice.
+    const loud = fresh.filter((a) => !(place.view === 'order' && place.arg === a.order) && (me.role !== 'customer' || a.id.endsWith('ask') || a.id.endsWith('hold')));
+    const soft = fresh.filter((a) => !loud.includes(a));
+    if (soft.length) cue('alert');
+    for (const a of soft) say(a.text, 'alert', () => (a.order ? go('order', a.order) : go('stock')));
+    // Added to what is already up, never instead of it.
+    if (loud.length) setAlarm((old) => [...old.filter((a) => !loud.some((f) => f.id === a.id)), ...loud]);
   }, [key]);
   const news = newsFor(db, me);
   const top = news[0]?.at ?? 0;
@@ -79,7 +93,10 @@ function Watcher() {
     const order = autoStart();
     if (order && me.role !== 'customer' && !me.prefs.quiet) say(`${order.armed?.by ?? 'Klərvoians'} started ${order.label}`, 'play', () => go('order', order.id));
   }, [due]);
-  return null;
+  // Only what is still urgent stays on the screen.
+  const live = list.filter((a) => alarm.some((x) => x.id === a.id));
+  if (!live.length) return null;
+  return <Alarm alerts={live} onClose={() => setAlarm([])} onOpen={(a) => { setAlarm([]); if (a.order) go('order', a.order); else go('stock'); }} />;
 }
 /** Two panels, as in any desk app: areas on the rail, and the pages of the open area beside it. */
 const useWords = () => words(contactOf(useDesk().me)?.language);
@@ -153,7 +170,7 @@ export function Shell({ me, place, onGo, onLeave, framed = false }: {
   }, [framed]);
   return (
     <DeskContext value={desk}>
-      <Watcher />
+      <Watcher key={me.id} />
       <div className="shell" ref={shell} data-framed={framed || undefined} data-small={small || undefined}>
         <Rail view={view} onGo={onGo} />
         <Side view={view} onGo={onGo} onSearch={() => setSearch(true)} onHide={() => setSmall(true)} fresh={fresh} />

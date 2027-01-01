@@ -67,12 +67,6 @@ export function drawArt(c: CanvasRenderingContext2D, w: number, h: number, ink: 
     }
     c.restore();
   }
-  const words = label.split(' ').slice(0, 2);
-  const size = Math.min(unit * 0.15, (w * 1.5) / Math.max(...words.map((x) => x.length), 4));
-  c.font = `800 ${size}px "Manrope Variable", sans-serif`;
-  c.textBaseline = 'alphabetic';
-  c.fillStyle = ['Cream', 'Lime', 'Gold', 'Sky'].includes(ink) && kind !== 1 ? deep : '#fff';
-  words.forEach((word, i) => c.fillText(word, unit * 0.07, h - unit * 0.08 - (words.length - 1 - i) * size * 0.95, w * 0.88));
 }
 const images = new Map<string, Promise<HTMLImageElement | undefined>>();
 export function loadImage(src: string | undefined): Promise<HTMLImageElement | undefined> {

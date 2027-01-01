@@ -72,6 +72,9 @@ const REASONS: Readonly<Record<string, string>> = {
   'HTTP 429': 'The AI service has reached its limit for now.',
   'HTTP 402': 'The AI service account needs payment before it can answer.',
 };
+/** The Gemini keys, whether set as one list or as GEMINI_API_KEY1 to GEMINI_API_KEY4. */
+export const geminiKeys = (env: Readonly<Record<string, string | undefined>>) =>
+  [env.GEMINI_API_KEY, env.GEMINI_API_KEY1, env.GEMINI_API_KEY2, env.GEMINI_API_KEY3, env.GEMINI_API_KEY4].filter(Boolean).join(',') || undefined;
 /** Every way of asking, best first. GEMINI_API_KEY may hold several keys, separated by commas. */
 function tries(ask: Ask, models: readonly string[], keys: Keys) {
   const gemini = (keys.gemini ?? '').split(/[\s,]+/).filter(Boolean).slice(0, 4);
@@ -126,7 +129,8 @@ export async function speak(text: string, keys: Keys, fetcher: typeof fetch = fe
   if (!gemini.length) throw new RouterError(503, 'No voice key is set on this server.');
   const until = Date.now() + ALL;
   let asked = 0;
-  voices: for (const model of VOICES) for (const key of gemini.slice(0, GEMINI_TRIES / VOICES.length)) {
+  // Each voice gets its own two keys where there are enough, so all of them are used and both voices get a turn.
+  voices: for (const [turn, model] of VOICES.entries()) for (const key of gemini.length > 2 ? gemini.slice(turn * 2, turn * 2 + 2) : gemini) {
     const left = until - Date.now();
     if (left <= 0 || asked >= GEMINI_TRIES) break;
     asked++;

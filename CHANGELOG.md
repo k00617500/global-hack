@@ -21,6 +21,12 @@
 - A banner at the top of every dialog.
 - Every follow-up from a customer is acknowledged and listed for the team, whatever state the order is in.
 - Two profiles on one device may use the same PIN.
+- Every scenario on the front page is told as its own story.
+- The printing bar says when the run finishes.
+- Product pictures drop the printed-on names and have a paper surface.
+- Stricter security headers on the live site.
+- Urgent things open an alarm screen with a ring, shown once on arrival and again for anything new.
+- Gemini keys can be numbered GEMINI_API_KEY1 to 4.
 - Handing over takes three steps: count the pieces against the order, download the invoice, then hand it over.
 - The owner's Today page links inbox, planner, insights, catalogue, inventory and team, each with what is waiting.
 - A bar at the top of every page says what is printing now.

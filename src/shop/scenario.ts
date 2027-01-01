@@ -64,22 +64,42 @@ export function narrate(s: Scenario, at: number): readonly string[] {
 
 /** A sentence of the read-aloud story, and how far the replay has got when it ends. */
 export interface Line { readonly text: string; readonly until: number }
+/** What is particular to one story: how it opens, what happens, and what to take from it. */
+interface Tale { readonly open: string; readonly turn: string; readonly twist: string; readonly lesson: string }
+const TALES: Readonly<Record<Fixture, Tale>> = {
+  started: { open: 'This one is about old news.', turn: 'While the change was being handled, a reply turned up saying the job was still waiting in line.',
+    twist: 'But that reply was written earlier. By the shop’s own clock, paper was already moving.', lesson: 'Read a message by when it was written, not by when it lands.' },
+  queued: { open: 'Here’s the good day.', turn: 'The job was still waiting its turn, so there was time to pull it.',
+    twist: 'The shop came back and confirmed the first order was cancelled. Only that opens the door to a new one.', lesson: 'Wait for the confirmed cancel, then order again.' },
+  rejected: { open: 'In this one, the shop says no before anyone prints.', turn: 'The customer wanted something different while the first order was still out.',
+    twist: 'Then the news arrived: the shop had rejected the first order. It took a while to get here.', lesson: 'A rejected order is finished, so it can be safely replaced.' },
+  race: { open: 'This is a photo finish.', turn: 'A cancel was on its way to the shop while the press was getting ready.',
+    twist: 'The two crossed, and the press got there first. Paper moved before the cancel could land.', lesson: 'Sending a cancel is not the same as stopping a press.' },
+  refused: { open: 'Sometimes the answer is simply no.', turn: 'The cancel reached the shop, and the shop would not pull the job.',
+    twist: 'A refused cancel does not mean the order is gone. It means it is very much alive.', lesson: 'While the first order lives, nothing else gets ordered.' },
+  pending: { open: 'This one sounds reassuring, and that is the trap.', turn: 'The shop wrote back: we got your request.',
+    twist: 'And then nothing. Getting a request is not the same as acting on it.', lesson: 'A polite receipt proves nothing about the order.' },
+  silent: { open: 'Now for the quietest one.', turn: 'The change went out, and nothing at all came back.',
+    twist: 'No yes, no no, no update. Silence can hide a job that is already printing.', lesson: 'When nobody answers, do not guess.' },
+};
+const OWN: Tale = { open: 'This is your own story.', turn: 'The change arrived with the first order already on its way.',
+  twist: 'Every reply from the press was weighed by when it was written.', lesson: 'Order again only when the first is proven dead.' };
 /** The same story as a person would say it: no clock readings, short sentences, easy joins. What is read is what is shown. */
 export function script(s: Scenario): readonly Line[] {
   const { config } = s;
+  const tale = config.preset ? TALES[config.preset] : OWN;
   const ours = batches(s.lanes[0]!.run);
   const theirs = batches(s.lanes[1]!.run);
   const end = s.lanes[0]!.run.frames.at(-1)!.decision.reason;
-  const silent = s.lanes[0]!.run.frames.find((f) => f.at >= s.askedAt)?.jobs[0]?.state === 'unknown';
   const count = (n: number) => (n === 0 ? 'nothing' : n === 1 ? 'one batch' : `${n} batches`);
   const later = (seconds: number) => Math.min(END, s.askedAt + seconds);
   return [
-    { text: `Okay, so here’s what happened. An order for ${config.quantity} ${s.what}, in ${config.initial.toLowerCase()}, went off to the press.`, until: s.askedAt },
-    { text: `Then, ${s.askedAt} seconds later, the customer came back and said, “${s.said.slice(0, 200).replace(/[.!?]+$/, '')}.”`, until: later(3) },
-    { text: silent ? 'Now, the tricky part: nobody had heard back from the press yet.' : 'Now, the first order was already out at the press.', until: later(30) },
-    { text: `Here’s where Klərvoians landed. ${end}`, until: Math.max(later(30), 120) },
-    { text: theirs > ours
-      ? `So in the end, Klərvoians printed ${count(ours)}. Just sending it again would have printed ${count(theirs)}, and someone pays for that.`
-      : `So in the end, Klərvoians printed ${count(ours)}. This time, sending again got lucky. It won’t always.`, until: END },
+    { text: `${tale.open} An order for ${config.quantity} ${s.what}, in ${config.initial.toLowerCase()}, went off to the press.`, until: s.askedAt },
+    { text: `${s.askedAt} seconds in, the customer said, “${s.said.slice(0, 200).replace(/[.!?]+$/, '')}.” ${tale.turn}`, until: later(3) },
+    { text: tale.twist, until: later(30) },
+    { text: `So Klərvoians made the call. ${end}`, until: Math.max(later(30), 120) },
+    { text: `${theirs > ours
+      ? `It printed ${count(ours)}. Just sending again would have printed ${count(theirs)}, and someone pays for that.`
+      : `It printed ${count(ours)}, and this time sending again got lucky.`} ${tale.lesson}`, until: END },
   ];
 }

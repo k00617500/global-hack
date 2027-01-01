@@ -58,6 +58,22 @@ function weave() {
   grain.repeat.set(6, 6);
   return grain;
 }
+let tooth: CanvasTexture | undefined;
+/** The fine, uneven surface of uncoated paper and card, so that flat print still catches the light. */
+function paper() {
+  if (tooth) return tooth;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const c = canvas.getContext('2d')!;
+  const data = c.createImageData(256, 256);
+  let seed = 11;
+  for (let i = 0; i < 256 * 256; i++) { seed = (seed * 16807) % 2147483647; const v = 100 + (seed % 70); data.data.set([v, v, v, 255], i * 4); }
+  c.putImageData(data, 0, 0);
+  tooth = new CanvasTexture(canvas);
+  tooth.wrapS = tooth.wrapT = RepeatWrapping;
+  tooth.repeat.set(3, 3);
+  return tooth;
+}
 /** Cotton and canvas: matte, with the soft glow at grazing angles that fibres give. */
 const cloth = (color: string, roughness = 0.85) => new MeshPhysicalMaterial({ color, roughness, side: DoubleSide, bumpMap: weave(), bumpScale: 0.6, sheen: 0.5, sheenRoughness: 0.7, sheenColor: '#ffffff' });
 /** A soft patch of shade under the piece, so that it sits in a room and not on a flat backdrop. */
@@ -87,7 +103,7 @@ function build(look: Look, map: CanvasTexture): Group {
   const g = new Group();
   // Ink on cloth keeps the weave showing through. Ink on paper and card has a low silk shine.
   const fabric = look.shape === 'tee' || look.shape === 'tote';
-  const print = new MeshPhysicalMaterial({ map, side: DoubleSide, ...(fabric ? { roughness: 0.82, bumpMap: weave(), bumpScale: 0.6, sheen: 0.3, sheenRoughness: 0.8 } : { roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.35 }) });
+  const print = new MeshPhysicalMaterial({ map, side: DoubleSide, ...(fabric ? { roughness: 0.82, bumpMap: weave(), bumpScale: 0.6, sheen: 0.3, sheenRoughness: 0.8 } : { roughness: 0.62, bumpMap: paper(), bumpScale: 0.35, clearcoat: 0.08, clearcoatRoughness: 0.35 }) });
   const [deep] = inkOf(look.ink);
   if (look.shape === 'poster' || look.shape === 'sticker') {
     g.add(new Mesh(bend(new PlaneGeometry(1.55, 2.19, 40, 1), (x) => 0.16 * Math.cos(x * 1.9)), print));

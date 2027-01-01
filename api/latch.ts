@@ -1,6 +1,6 @@
-import { answer, parseAsk, parseSpeech, RouterError, speak, type Keys } from '../server/router.js';
+import { answer, geminiKeys, parseAsk, parseSpeech, RouterError, speak, type Keys } from '../server/router.js';
 
-const keys = (): Keys => ({ mistral: process.env.MISTRAL_API_KEY, gemini: process.env.GEMINI_API_KEY });
+const keys = (): Keys => ({ mistral: process.env.MISTRAL_API_KEY, gemini: geminiKeys(process.env) });
 const json = (status: number, body: object) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 // Best effort only: each warm copy of this function counts for itself. Set a spending limit at each provider too.

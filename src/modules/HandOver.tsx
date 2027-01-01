@@ -4,6 +4,7 @@ import { advance, countCheck } from '../shop/store.ts';
 import type { Order } from '../shop/types.ts';
 import { TextField } from '../ui/fields.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { cue } from '../ui/Sound.tsx';
 import { InvoiceAttachment } from './Invoice.tsx';
 import { useDesk } from './nav.tsx';
 
@@ -21,6 +22,7 @@ export function HandOver({ order }: { readonly order: Order }) {
     if (n === undefined) { setWrong('Enter the number of pieces you counted.'); return; }
     try { countCheck(order.id, n, me.name); } catch (e) { setWrong((e as Error).message); return; }
     const gap = order.quantity - n;
+    cue(gap === 0 ? 'done' : 'alert');
     setWrong(gap === 0 ? '' : gap > 0 ? `${gap} short. Find or reprint them before handing over.` : `${-gap} too many. Take the extras out and count again.`);
   };
   return (
@@ -37,7 +39,7 @@ export function HandOver({ order }: { readonly order: Order }) {
       {counted && <p role="status"><Icon name="check" size={16} /> Count matches: {order.quantity} of {order.quantity}</p>}
       {counted && <div className="row">
         <InvoiceAttachment id={order.id} onSaved={() => setSaved(true)} />
-        <button type="button" className="primary" disabled={!saved} onClick={() => advance(order.id, 'ready', me.name)}>Hand it over</button>
+        <button type="button" className="primary" disabled={!saved} onClick={() => { advance(order.id, 'ready', me.name); cue('done'); }}>Hand it over</button>
       </div>}
       {counted && !saved && <p className="muted small">Download the invoice to unlock the hand-over.</p>}
     </div>

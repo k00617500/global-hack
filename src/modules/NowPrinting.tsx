@@ -1,5 +1,6 @@
-import { canSee } from '../shop/access.ts';
+import { canSee, timeOf } from '../shop/access.ts';
 import { productOf } from '../shop/catalog.ts';
+import { etaOf } from '../shop/eta.ts';
 import { inkNow, stageOf } from '../shop/run.ts';
 import { useNow } from '../shop/store.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -11,10 +12,13 @@ export function NowPrinting() {
   const now = useNow();
   const order = db.orders.find((o) => stageOf(o, now) === 'printing');
   if (!order) return null;
-  if (!canSee(me, order)) return <p className="now-printing" role="status"><i aria-hidden="true" /> The press is busy with another job.</p>;
+  const at = etaOf(db, order, now)?.at;
+  const left = at === undefined ? 0 : Math.max(1, Math.ceil((at - now) / 60_000));
+  const finish = at === undefined ? '' : `Finishes about ${timeOf(at)}, in ${left} min`;
+  if (!canSee(me, order)) return <p className="now-printing" role="status"><i aria-hidden="true" /> <span>The press is busy with another job. {finish}</span></p>;
   return (
     <button type="button" className="now-printing" onClick={() => go('order', order.id)}>
-      <i aria-hidden="true" /><span role="status"><b>Printing now:</b> {order.quantity} × {productOf(order.product).name.toLowerCase()}, {inkNow(order, now)}, {order.label} ({order.id})</span><Icon name="arrow" size={16} />
+      <i aria-hidden="true" /><span role="status"><b>Printing now:</b> {order.quantity} × {productOf(order.product).name.toLowerCase()}, {inkNow(order, now)}, {order.label} ({order.id}){finish && <small>{finish}</small>}</span><Icon name="arrow" size={16} />
     </button>
   );
 }

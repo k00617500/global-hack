@@ -28,11 +28,14 @@ const cues = {
   select: [580, 920, .062, .035],
   done: [520, 1040, .11, .036],
   alert: [370, 175, .12, .04],
+  alarm: [880, 660, .16, .07],
 } as const;
 export function cue(name: keyof typeof cues) {
   if (!enabled || !audio || audio.state === 'closed' || document.hidden) return;
   const [from, to, duration, peak] = cues[name];
-  const start = audio.currentTime;
+  // An alarm rings three times; everything else is heard once.
+  for (let i = 0; i < (name === 'alarm' ? 3 : 1); i++) {
+  const start = audio.currentTime + i * .26;
   const voice = audio.createOscillator();
   const envelope = audio.createGain();
   voice.type = 'sine';
@@ -44,6 +47,7 @@ export function cue(name: keyof typeof cues) {
   voice.connect(envelope).connect(audio.destination);
   voice.start(start);
   voice.stop(start + duration + .005);
+  }
 }
 
 export function useInterfaceSounds() {

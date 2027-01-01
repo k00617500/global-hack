@@ -516,3 +516,14 @@ kbd { padding: 2px 8px; border-radius: 7px; background: var(--raised); font: 12.
 .hand-over { display: grid; gap: 10px; width: 100%; }
 .hand-over .row { align-items: center; flex-wrap: wrap; }
 .hand-over p { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.alarm { display: grid; gap: 14px; justify-items: center; }
+.alarm ul { width: 100%; display: grid; gap: 8px; margin: 0; padding: 0; }
+.alarm li button { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; min-height: 48px; padding: 10px 12px; text-align: left; border: 1px solid #ff4d4f66; border-radius: 12px; }
+.alarm li span { flex: 1; }
+.alarm-rings { position: relative; display: grid; place-items: center; width: 130px; height: 130px; color: #fff; }
+.alarm-rings i { position: absolute; inset: 25px; border: 2px solid #ff4d4f; border-radius: 50%; animation: alarm-ring 1.8s ease-out infinite; }
+.alarm-rings i:nth-child(2) { animation-delay: .6s; }
+.alarm-rings i:nth-child(3) { animation-delay: 1.2s; }
+.alarm-rings span { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: #d9363e; }
+@keyframes alarm-ring { from { transform: scale(1); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .alarm-rings i { animation: none; opacity: 0; } }

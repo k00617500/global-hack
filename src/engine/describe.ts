@@ -1,7 +1,6 @@
 // Turns the agent's log into lines a person can read, saying how each message was treated.
 import { formatClock } from './clock.ts';
-import { interpret } from './interpret.ts';
-import { latestInstruction } from './mandate.ts';
+import { historyFromLog } from './mandate.ts';
 import { viewOrders } from './orders.ts';
 import type { LogEntry } from './types.ts';
 
@@ -35,7 +34,8 @@ function describeStatus(log: readonly LogEntry[], index: number, entry: Extract<
 }
 
 export function describeLog(log: readonly LogEntry[]): readonly LogLine[] {
-  const latest = latestInstruction(log);
+  const read = historyFromLog(log);
+  const deciding = read.filter((item) => item.changed).at(-1);
 
   return log.map((entry, index) => {
     switch (entry.kind) {
@@ -56,11 +56,16 @@ export function describeLog(log: readonly LogEntry[]): readonly LogLine[] {
           'ignored',
         );
       }
-      case 'instruction':
-        if (entry !== latest) return line(entry.at, 'Producer', `“${entry.text}”`, 'Replaced by a later message', 'ignored');
-        return interpret(entry.text).goal === 'unclear'
-          ? line(entry.at, 'Producer', `“${entry.text}”`, 'Unclear: ask, change nothing', 'alert')
-          : line(entry.at, 'Producer', `“${entry.text}”`, 'Sets the goal', 'used');
+      case 'instruction': {
+        const said = `“${entry.text}”`;
+        if (!read.find((item) => item.message === entry)?.changed) {
+          return line(entry.at, 'Producer', said, 'Not an instruction: changes nothing', 'ignored');
+        }
+        if (entry !== deciding?.message) return line(entry.at, 'Producer', said, 'Replaced by a later message', 'ignored');
+        return deciding.standing.mandate.goal === 'unclear'
+          ? line(entry.at, 'Producer', said, 'Unclear: ask, change nothing', 'alert')
+          : line(entry.at, 'Producer', said, 'Sets the goal', 'used');
+      }
       case 'shop_status':
         return describeStatus(log, index, entry);
       case 'cancel_ack':

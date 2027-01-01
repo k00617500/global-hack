@@ -49,7 +49,8 @@ const cases: ReadonlyArray<readonly [string, Goal]> = [
   ['Switch to navy. Actually no.', 'unclear'],
   ['Stop. Never mind.', 'unclear'],
   ['Huwag na navy', 'keep'],
-  ['Navy na lang', 'unclear'],
+  // Filipino: "just make it navy".
+  ['Navy na lang', 'switch'],
   ["If red hasn't started switch to navy", 'switch'],
   ['No, switch to navy.', 'switch'],
   ['Not red, navy.', 'switch'],

@@ -27,7 +27,7 @@ export const WORLDS: readonly World[] = [
   {
     id: 'queued',
     label: 'Red queued',
-    summary: 'Red is waiting. The cancel is acknowledged, and the final reply comes late.',
+    summary: 'Red is waiting. A cancel would be acknowledged, and the final reply comes late.',
     received: true,
     pressStartsAt: 170,
     cancelCanWin: true,
@@ -60,7 +60,7 @@ export const WORLDS: readonly World[] = [
   {
     id: 'silent',
     label: 'Shop silent',
-    summary: 'No reply ever arrives. In this run the cancel reached the shop and worked.',
+    summary: 'No reply ever arrives. A cancel would work, but the shop never says so.',
     received: true,
     pressStartsAt: 170,
     cancelCanWin: true,

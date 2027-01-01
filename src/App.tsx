@@ -86,6 +86,8 @@ export function App() {
     window.history.replaceState(null, '', `#${next.id}`);
     setWorld(next);
     clearDisturbances();
+    // Each scenario is shown from the moment the message arrives.
+    seek(INSTRUCTION_AT);
   };
 
   const reset = () => {
@@ -139,16 +141,23 @@ export function App() {
           now={now}
           sentAt={INSTRUCTION_AT}
           message={message}
+          standing={decision.mandate.conditions}
           followUps={followUps.length + lateReplies.length}
           lateReplyDisabled={!world.received || now <= STALE_QUEUED_AS_OF}
           onChange={setMessage}
-          onFollowUp={(text) => setFollowUps((list) => [...list, { sentAt: now, text }])}
-          onLateReply={() => setLateReplies((list) => [...list, now])}
+          onFollowUp={(text) => {
+            setFollowUps((list) => [...list, { sentAt: now + 1, text }]);
+            seek(now + 1);
+          }}
+          onLateReply={() => {
+            setLateReplies((list) => [...list, now + 1]);
+            seek(now + 1);
+          }}
         />
       </div>
 
       <MessageLog lines={describeLog(seen)} />
-      <Comparison world={disturbed} briefWorlds={BRIEF_WORLDS} options={options} />
+      <Comparison world={disturbed} allWorlds={WORLDS} briefWorlds={BRIEF_WORLDS} options={options} />
       <Rules timing={DEFAULT_TIMING} />
 
       <footer className="small muted">

@@ -27,7 +27,7 @@ index lookups ────┘                                   │
 | Path | Responsibility |
 |---|---|
 | `src/engine/orders.ts` | What the log proves about each order. Does not depend on arrival order. |
-| `src/engine/interpret.ts` | Reads the producer's message with fixed rules. It acts only if every part of the message is a listed phrase; anything else is "unclear" and leads to a question. |
+| `src/engine/interpret.ts` | Reads each message with fixed rules against what was already agreed. It acts only if every part is a listed phrase; anything else is "unclear" and leads to a question. Thanks and status questions change nothing. |
 | `src/engine/mandate.ts` | The newest instruction wins. |
 | `src/engine/policy.ts` | Hard limits first, then the producer's wish, then the time window. |
 | `src/engine/simulate.ts` | The shop. It decides what really happens and shares no decision code with the agents. |
@@ -46,7 +46,8 @@ This assumes the shop's final replies ("started", "rejected", "cancelled") are t
 ## The time window
 
 A cancel is sent for a colour switch only if at least 30 seconds remain: 25 seconds for the shop's answer and
-5 to reorder. Both numbers are our assumptions, not facts from the brief. They are in `DEFAULT_TIMING`.
+5 to reorder. Both numbers are our assumptions, not facts from the brief. They are in `DEFAULT_TIMING`. A producer who
+writes "even if we miss the deadline" overrides the window: the cancel is then sent while the queue is open.
 
 ## Why not minimax regret
 
@@ -64,5 +65,7 @@ not need them.
 
 - The message reader knows a small set of English phrasings. Many ordinary sentences therefore get a question, which costs time. The reading is shown beside the message.
 - The shop, its delays and the producer's 60-second reply are invented for the simulation.
-- The agent sends at most one cancel per order. It does not resend one that may have been lost.
+- The agent does not resend a cancel that may have been lost. It sends a second one only when the shop lists the order
+  as queued again after the first.
+- No scripted shop refuses a cancel or contradicts itself, so the demo does not show those cases. Tests cover them.
 - With a shop that never answers, cancelling can leave no posters. The comparison shows this.

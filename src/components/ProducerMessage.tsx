@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BRIEF_MESSAGE } from '../data/worlds.ts';
 import { formatClock } from '../engine/clock.ts';
 import { interpret } from '../engine/interpret.ts';
+import { END_AT } from '../engine/simulate.ts';
 
 const PRESETS: ReadonlyArray<readonly [string, string]> = [
   ['The brief', BRIEF_MESSAGE],
@@ -14,6 +15,8 @@ interface Props {
   readonly now: number;
   readonly sentAt: number;
   readonly message: string;
+  /** What the agent currently holds the producer to want, follow-ups included. */
+  readonly standing: readonly string[];
   readonly followUps: number;
   readonly lateReplyDisabled: boolean;
   readonly onChange: (text: string) => void;
@@ -22,9 +25,10 @@ interface Props {
 }
 
 export function ProducerMessage(props: Props) {
-  const { now, sentAt, message, followUps, lateReplyDisabled, onChange, onFollowUp, onLateReply } = props;
+  const { now, sentAt, message, standing, followUps, lateReplyDisabled, onChange, onFollowUp, onLateReply } = props;
   const [followUp, setFollowUp] = useState('Stop, even if we miss the deadline.');
-  const reading = interpret(message);
+  const arrived = now >= sentAt;
+  const conditions = arrived ? standing : interpret(message).conditions;
 
   return (
     <section className="producer" aria-labelledby="producer-title">
@@ -40,20 +44,22 @@ export function ProducerMessage(props: Props) {
           </button>
         ))}
       </div>
-      <p className="small muted">Read by fixed rules, not by a model, as:</p>
+      <p className="small muted">
+        {arrived ? 'What the agent holds you to, read' : 'Will be read'} by fixed rules, not by a model:
+      </p>
       <ul className="conditions">
-        {reading.conditions.map((condition) => (
+        {conditions.map((condition) => (
           <li key={condition}>{condition}</li>
         ))}
       </ul>
 
       <h3>Disturb the run</h3>
       <label className="small muted" htmlFor="follow-up">
-        A second message from the producer, sent at {formatClock(now)}
+        A second message from the producer, arriving at {formatClock(now + 1)}
       </label>
       <div className="inline-form">
         <input id="follow-up" type="text" value={followUp} maxLength={280} onChange={(e) => setFollowUp(e.target.value)} />
-        <button type="button" onClick={() => onFollowUp(followUp)} disabled={now < sentAt || followUp.trim() === ''}>
+        <button type="button" onClick={() => onFollowUp(followUp)} disabled={now < sentAt || now >= END_AT || followUp.trim() === ''}>
           Send now
         </button>
       </div>

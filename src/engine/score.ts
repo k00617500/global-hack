@@ -1,7 +1,8 @@
 // Runs every agent through the same shops and counts what the brief asks to compare.
 // This is the scorekeeper: it may read the producer's message, the shop may not.
 import { askFirst, reorderAtOnce } from './baselines.ts';
-import { interpret, type Goal } from './interpret.ts';
+import type { Goal } from './interpret.ts';
+import { standing } from './mandate.ts';
 import { recoveryAgent } from './policy.ts';
 import { simulate, type Outcome, type SimulationOptions, type World } from './simulate.ts';
 import { DEFAULT_TIMING, type Agent, type Timing } from './types.ts';
@@ -24,15 +25,7 @@ export const PRODUCER_REPLY_SECONDS = 60;
 
 type Instructions = SimulationOptions['instructions'];
 
-/** The message the producer sent last, which is not always the last one in the list. */
-function lastSent(instructions: Instructions) {
-  return [...instructions].sort((a, b) => a.sentAt - b.sentAt).at(-1);
-}
-
-export function finalGoal(instructions: Instructions): Goal {
-  const last = lastSent(instructions);
-  return last ? interpret(last.text).goal : 'keep';
-}
+export const finalGoal = (instructions: Instructions): Goal => standing(instructions).mandate.goal;
 
 /** The same shop behaviour for everyone. Nothing here depends on messages not yet sent. */
 export function optionsFor(instructions: Instructions): SimulationOptions {
@@ -62,12 +55,12 @@ export type Scored = Outcome & {
 
 function score(world: World, options: SimulationOptions, { agent, producerReply }: Contender): Scored {
   const { outcome } = simulate(world, agent, producerReply ? { ...options, producerReply } : options);
-  const last = lastSent(options.instructions);
   const timing = options.timing ?? DEFAULT_TIMING;
-  const wanted = finalGoal(options.instructions) === 'switch' && last !== undefined;
+  const { mandate, navyAskedAt } = standing(options.instructions);
+  const wanted = mandate.goal === 'switch' && navyAskedAt !== null;
   return {
     ...outcome,
-    navyMissed: wanted && navyReachable(world, last.sentAt, timing) && !outcome.colours.includes('navy'),
+    navyMissed: wanted && navyReachable(world, navyAskedAt, timing) && !outcome.colours.includes('navy'),
   };
 }
 
@@ -75,12 +68,12 @@ export function compare(world: World, options: SimulationOptions) {
   return AGENTS.map((contender) => ({ id: contender.id, label: contender.label, outcome: score(world, options, contender) }));
 }
 
-/** True when our agent, unsure what happened, ends with no posters and a simpler one does not. */
+/** True when our agent ends with no posters and a simpler one does not. */
 export function doesWorse(world: World, options: SimulationOptions): boolean {
   if (finalGoal(options.instructions) === 'stop') return false;
   const [ours, ...others] = compare(world, options);
   if (!ours) return false;
-  return ours.outcome.batches === 0 && ours.outcome.unresolved && others.some((row) => row.outcome.batches === 1);
+  return ours.outcome.batches === 0 && others.some((row) => row.outcome.batches === 1);
 }
 
 export interface Totals {

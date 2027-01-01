@@ -20,8 +20,8 @@ describe('scorecard over the three cases in the brief', () => {
     expect(totalsFor('reorder')?.duplicates).toBe(1);
   });
 
-  it('asking again misses the print twice, with a 60 second answer', () => {
-    expect(totalsFor('ask')).toEqual({ duplicates: 0, noPosters: 2, printedAfterStop: 0, navyMissed: 2, interruptions: 2 });
+  it('asking again misses navy twice, with a 60 second answer', () => {
+    expect(totalsFor('ask')).toEqual({ duplicates: 0, noPosters: 1, printedAfterStop: 0, navyMissed: 2, interruptions: 2 });
   });
 });
 

@@ -4,13 +4,15 @@ import type { SimulationOptions, World } from '../engine/simulate.ts';
 
 interface Props {
   readonly world: World;
+  readonly allWorlds: readonly World[];
   readonly briefWorlds: readonly World[];
   readonly options: SimulationOptions;
 }
 
-function ComparisonTables({ world, briefWorlds, options }: Props) {
+function ComparisonTables({ world, allWorlds, briefWorlds, options }: Props) {
   const rows = compare(world, options);
   const totals = scorecard(briefWorlds, options);
+  const everywhere = scorecard(allWorlds, options);
   const worse = doesWorse(world, options);
   const stop = finalGoal(options.instructions) === 'stop';
 
@@ -53,7 +55,7 @@ function ComparisonTables({ world, briefWorlds, options }: Props) {
       </div>
       {worse && (
         <p className="warning">
-          Recovery Agent does worse here: it ends with no posters. Cancelling without a reply can destroy the only run.
+          Recovery Agent does worse here: it ends with no posters and a simpler agent does not.
         </p>
       )}
 
@@ -82,9 +84,17 @@ function ComparisonTables({ world, briefWorlds, options }: Props) {
           </tbody>
         </table>
       </div>
+      <p className="small muted">
+        With the two harder cases added (cancel loses, shop silent), duplicate batches and{' '}
+        {stop ? 'runs that printed after Stop' : 'runs with no posters'}:{' '}
+        {everywhere
+          .map(({ label, totals: t }) => `${label} ${t.duplicates} and ${stop ? t.printedAfterStop : t.noPosters}`)
+          .join('; ')}
+        .
+      </p>
     </section>
   );
 }
 
-/** Twelve simulations: skip them while only the clock moves. */
+/** Many simulations: skip them while only the clock moves. */
 export const Comparison = memo(ComparisonTables);

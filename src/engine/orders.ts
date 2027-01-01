@@ -12,6 +12,10 @@ export interface OrderView {
   /** True once any reply said the press started: the run is spent, whatever else arrives. */
   readonly everStarted: boolean;
   readonly cancelSentAt: number | null;
+  /** The shop said no to a cancel. That never proves the order dead. */
+  readonly cancelRefused: boolean;
+  /** The shop listed the order as queued again after our last cancel for it. */
+  readonly revivedSinceCancel: boolean;
 }
 
 type StatusEntry = Extract<LogEntry, { kind: 'shop_status' }>;
@@ -34,7 +38,8 @@ export function viewOrders(log: readonly LogEntry[]): readonly OrderView[] {
   return log.flatMap((sent) => {
     if (sent.kind !== 'order_sent') return [];
     const statuses = log.filter((e): e is StatusEntry => e.kind === 'shop_status' && e.ref === sent.ref);
-    const cancel = log.find((e) => e.kind === 'cancel_sent' && e.ref === sent.ref);
+    const cancels = log.filter((e) => e.kind === 'cancel_sent' && e.ref === sent.ref);
+    const lastCancelAt = cancels.at(-1)?.at;
     return [
       {
         ref: sent.ref,
@@ -42,7 +47,10 @@ export function viewOrders(log: readonly LogEntry[]): readonly OrderView[] {
         sentAt: sent.at,
         state: stateFrom(statuses),
         everStarted: statuses.some((s) => s.status === 'started'),
-        cancelSentAt: cancel?.at ?? null,
+        cancelSentAt: cancels[0]?.at ?? null,
+        cancelRefused: log.some((e) => e.kind === 'cancel_refused' && e.ref === sent.ref),
+        revivedSinceCancel:
+          lastCancelAt !== undefined && statuses.some((s) => s.status === 'queued' && s.asOf > lastCancelAt),
       },
     ];
   });

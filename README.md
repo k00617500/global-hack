@@ -13,7 +13,7 @@ missing, the queue is about to close, and the producer now wants navy. This agen
 | Item | Current value |
 | --- | --- |
 | Version | 0.1.0 |
-| Tests | 137 of 137 passing in 6 files |
+| Tests | 212 of 212 passing in 8 files |
 | Runtime dependencies | react 19.3.1, react-dom 19.3.1 |
 | Build and test tools | vite 8.4.6, typescript 7.1.2, vitest 5.1.2 |
 <!-- status:end -->
@@ -42,8 +42,8 @@ Open http://localhost:5173.
 2. Never order again once a press has started.
 3. Judge shop replies by the time they were true, not when they arrived.
 4. An empty index, an acknowledgement or a refused cancel proves nothing.
-5. Cancel for a colour switch only while there is time to reorder.
-6. If the message is unclear, ask and change nothing.
+5. Cancel for a colour switch only while there is time to reorder, unless the producer writes "even if we miss the deadline".
+6. If the message is unclear, ask and change nothing. Thanks and status questions change nothing either.
 
 More in [ARCHITECTURE.md](ARCHITECTURE.md).
 

@@ -244,7 +244,7 @@
 .ask { position: relative; isolation: isolate; height: 100%; overflow: hidden; }
 .ask > .ink-field { z-index: -2; opacity: light-dark(.16, .5); }
 .ask::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 50% 46%, var(--bg) 24%, transparent 78%); }
-.ask-body { height: 100%; max-width: 820px; margin: auto; padding: 18px 18px 12px; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 10px; }
+.ask-body { height: 100%; max-width: 820px; margin: auto; padding: 18px 18px 12px; display: grid; grid-template: minmax(0, 1fr) auto auto auto / minmax(0, 1fr); gap: 10px; }
 .ask-list { overflow: auto; display: grid; gap: 24px; align-content: start; padding: 8px 2px; overscroll-behavior: contain; }
 .ask-hello { min-height: 100%; display: grid; gap: 20px; justify-items: center; align-content: center; text-align: center; padding: 20px 0; }
 .ask-hello h1 { font-size: clamp(28px, 5cqw, 46px); }

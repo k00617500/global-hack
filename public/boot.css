@@ -1,7 +1,17 @@
-.boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:28px;background:linear-gradient(#1d2a2c,#0a0f10 70%)}
-.boot div{width:112px;height:112px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(160deg,#2b3b3d,#141d1f)}
-.boot img{width:64px;height:64px;animation:boot-turn 1.8s cubic-bezier(.7,0,.2,1) infinite}
-.boot i{width:22px;height:22px;border-radius:50%;border:2px solid #3b4d4f;border-top-color:#2fe6c4;animation:boot-spin .8s linear infinite}
-@keyframes boot-turn{0%,20%{transform:rotate(0) scale(1)}45%{transform:rotate(90deg) scale(.86)}65%,100%{transform:rotate(180deg) scale(1)}}
-@keyframes boot-spin{to{transform:rotate(1turn)}}
-@media(prefers-reduced-motion:reduce){.boot img,.boot i{animation:none}}
+.boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:34px;color:#dbe7e5;background:radial-gradient(60% 50% at 50% 46%,#12383a,transparent),#090d0e;font:500 15px/1.5 system-ui,sans-serif;text-align:center}
+.boot[data-light]{color:#16302f;background:radial-gradient(60% 50% at 50% 46%,#c5eee5,transparent),#eef2f1}
+.boot svg{overflow:visible;animation:boot-turn 2s cubic-bezier(.7,0,.2,1) infinite}
+.boot-a{animation:boot-a 2s cubic-bezier(.7,0,.2,1) infinite}
+.boot-b{animation:boot-b 2s cubic-bezier(.7,0,.2,1) infinite}
+.boot i{position:relative;width:132px;height:3px;overflow:hidden;border-radius:3px;background:#7fa5a038}
+.boot i::after{content:"";position:absolute;inset:0;width:46%;border-radius:3px;background:linear-gradient(90deg,#1be0bd,#2f63ff);animation:boot-run 1.25s ease-in-out infinite}
+.boot p{max-width:30ch;margin:-8px 0 0}
+.boot p[hidden]{display:none}
+.boot button{display:block;margin:16px auto 0;padding:11px 20px;border:0;border-radius:9px;font:inherit;font-weight:650;color:#04211d;background:linear-gradient(90deg,#d8ff5f,#1be0bd);cursor:pointer}
+.boot[data-stuck] svg,.boot[data-stuck] svg *{animation:none}
+.boot[data-stuck] i{display:none}
+@keyframes boot-a{0%,62%,100%{transform:none}22%,42%{transform:translate(-7px,-7px)}}
+@keyframes boot-b{0%,62%,100%{transform:none}22%,42%{transform:translate(7px,7px)}}
+@keyframes boot-turn{0%,20%{transform:none}46%,100%{transform:rotate(180deg)}}
+@keyframes boot-run{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
+@media(prefers-reduced-motion:reduce){.boot *,.boot *::after{animation:none!important}}

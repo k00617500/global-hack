@@ -1,15 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import { nameOf, threadsFor, timeOf } from '../shop/access.ts';
-import { say as post } from '../shop/store.ts';
+import { act, changeable, send } from '../shop/chat.ts';
+import { useNow } from '../shop/store.ts';
+import type { Edit } from '../engine/operation.ts';
 import { Empty } from '../ui/fields.tsx';
+import { useToast } from '../ui/Overlay.tsx';
+import { Reading } from './Reading.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { useDesk } from './nav.tsx';
 import { Face } from './Shell.tsx';
 
 export function Composer({ thread, hint }: { readonly thread: string; readonly hint: string }) {
   const { me } = useDesk();
+  useNow(); // The order can close while the thread is open.
+  const toast = useToast();
   const [text, setText] = useState('');
-  return <form className="composer" onSubmit={(e) => { e.preventDefault(); post(thread, me.id, text); setText(''); }}><input aria-label={hint} placeholder={hint} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} /><button className="primary icon-button" aria-label="Send" disabled={!text.trim()}><Icon name="up" /></button></form>;
+  const [heard, setHeard] = useState<{ readonly thread: string; readonly read: Edit } | null>(null);
+  // Looked up on every render, so the question never outlives the order it is about.
+  const live = heard?.thread === thread ? changeable(thread, me.id) : undefined;
+  const confirm = (edit: Edit) => { if (!act(thread, me.id, edit)) toast('Nothing changed. Changes may have closed, or this browser is out of space.', 'alert'); setHeard(null); };
+  return <>
+    {heard && live && <Reading read={heard.read} frame={live.frame} config={live.config} onSend={confirm} onDrop={() => setHeard(null)} />}
+    {changeable(thread, me.id) && <small className="muted">Latch acts on “switch to navy”, “keep the original” and “stop”. Anything looser, it asks you first.</small>}
+    <form className="composer" onSubmit={(e) => { e.preventDefault(); const read = send(thread, me.id, text); setHeard(read ? { thread, read } : null); setText(''); }}><input aria-label={hint} placeholder={hint} value={text} maxLength={280} onChange={(e) => setText(e.target.value)} /><button className="primary icon-button" aria-label="Send" disabled={!text.trim()}><Icon name="up" /></button></form>
+  </>;
 }
 export function Thread({ id }: { readonly id: string }) {
   const { db, me } = useDesk();

@@ -35,7 +35,7 @@ export async function readMessage(text: string, ink: string): Promise<Edit & { r
   const goal = GOALS.find((g) => g === raw.goal) ?? 'clarify';
   const artwork = INK_NAMES.find((n) => n.toLowerCase() === String(raw.artwork ?? '').toLowerCase());
   if (goal === 'switch' && (!artwork || artwork.toLowerCase() === ink.toLowerCase())) return { text, goal: 'clarify', model: String(d.model) };
-  return { text, goal, ...(artwork ? { artwork } : {}), ...(goal === 'switch' ? { cancel: false } : goal === 'stop' ? { cancel: true } : {}), model: String(d.model) };
+  return { text, goal, ...(artwork ? { artwork } : {}), ...(goal === 'switch' || goal === 'stop' ? { cancel: false } : {}), model: String(d.model) };
 }
 /** The same step without a model: fixed phrases only, and only inks this shop has. */
 export function readLocally(text: string, config: Config, last: Intent): Edit {

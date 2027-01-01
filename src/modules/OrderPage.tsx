@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { time, type Edit, type Envelope } from '../engine/operation.ts';
+import { useState, useRef } from 'react';
+import { dead, time, type Edit, type Envelope } from '../engine/operation.ts';
 import { canSee, clockText, nameOf, timeOf, when } from '../shop/access.ts';
 import { chance } from '../shop/assist.ts';
 import { abilities, readLocally, readMessage } from '../shop/ask.ts';
@@ -16,6 +16,7 @@ import { Viewer } from '../ui/Product.tsx';
 import { Qr } from '../ui/Qr.tsx';
 import { Invoice, linkFor } from './Invoice.tsx';
 import { Composer, Thread } from './Messages.tsx';
+import { Reading } from './Reading.tsx';
 import { useDesk } from './nav.tsx';
 import { StageTag } from './Orders.tsx';
 
@@ -45,7 +46,6 @@ function Hero({ order, frame, left, duration, start }: { readonly order: Order; 
 function Attempts({ frame }: { readonly frame: Frame }) {
   return <ol className="attempts" role="list">{frame.jobs.map((j, i) => <li key={i} data-state={j.state}><span style={inkFill(j.artwork)} /><div><b>{j.artwork}</b><small>{JOB_WORDS[j.state]}{j.cancelAt !== undefined && j.state !== 'cancelled' && (j.refused ? ', cancel refused' : ', cancel requested')}</small></div><em>{i ? 'Replacement' : 'Original'}</em></li>)}</ol>;
 }
-const SAY: Readonly<Record<string, (ink: string) => string>> = { switch: (i) => `Switch to ${i} if that is still possible`, keep: () => 'Keep the original', stop: () => 'Stop. I want nothing printed', hold: () => 'Hold. No new batch', clarify: () => 'Unclear. Latch will ask and change nothing' };
 function Change({ order, frame }: { readonly order: Order; readonly frame: Frame }) {
   const { me } = useDesk();
   const say = useToast();
@@ -54,30 +54,39 @@ function Change({ order, frame }: { readonly order: Order; readonly frame: Frame
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [read, setRead] = useState<Edit | null>(null);
-  const send = (e: Edit) => { if (!instruct(order.id, e)) { say('That was not saved, so nothing changed. This browser is out of space.', 'alert'); return; } setText(''); setRead(null); };
+  const turn = useRef(0);
+  const lost = () => say('That was not saved, so nothing changed. This browser is out of space.', 'alert');
+  const send = (e: Edit) => { turn.current++; if (!instruct(order.id, e)) { lost(); return; } setText(''); setRead(null); };
   const understand = async () => {
     const words = text.trim();
+    // Held before anything is awaited: an older instruction must not order while this is a question.
+    const exact = readLocally(words, config, frame.intent);
+    if (!instruct(order.id, { text: words, goal: 'clarify' })) { lost(); return; }
+    const mine = ++turn.current;
     setBusy(true);
+    let reading: Edit = exact;
     try {
       // Known phrases have one exact meaning, so they never need a model.
-      const exact = readLocally(words, config, frame.intent);
-      const useModel = exact.goal === 'clarify' && me.prefs.ai && (await abilities()).ai;
-      setRead(useModel ? await readMessage(words, config.initial) : exact);
-    } catch { setRead(readLocally(words, config, frame.intent)); } finally { setBusy(false); }
+      if (exact.goal === 'clarify' && me.prefs.ai && (await abilities()).ai) reading = await readMessage(words, config.initial);
+    } catch { /* The device reading stands. */ } finally { setBusy(false); }
+    // A button pressed meanwhile is the newer word.
+    if (mine === turn.current) setRead(reading);
   };
+  const job = frame.jobs.at(-1)!;
+  const first = frame.jobs.length === 1;
+  const asked = job.cancelAt !== undefined && !job.refused && !dead(job);
   const needsYes = frame.decision.action === 'ask' && frame.intent.goal !== 'clarify';
   return (
     <section className="panel change" data-in>
       <h2>Changed your mind?</h2>
       {needsYes && <button type="button" className="primary big" onClick={() => approve(order.id)}><Icon name="check" /> Yes, print {frame.intent.preferred}</button>}
-      <InkPicker label="Switch to" value={ink} inks={INK_NAMES.filter((i) => i !== config.initial)} onChange={setInk} />
-      <div className="row"><button type="button" className="primary" onClick={() => send({ text: `Switch to ${ink} if safe`, goal: 'switch', artwork: ink, cancel: config.cancel })}>Switch to {ink}</button>
-        <button type="button" onClick={() => send({ text: 'Keep the original', goal: 'keep' })}>Keep {config.initial}</button><button type="button" onClick={() => send({ text: 'Stop', goal: 'stop', cancel: config.cancel })}>Stop printing</button></div>
+      {asked && <p className="muted">The press was already asked to cancel {job.artwork}. That cannot be taken back.</p>}
+      {first && <InkPicker label="Switch to" value={ink} inks={INK_NAMES.filter((i) => i !== config.initial)} onChange={setInk} />}
+      <div className="row">{first && <button type="button" className="primary" onClick={() => send({ text: `Switch to ${ink} if safe`, goal: 'switch', artwork: ink, cancel: config.cancel })}>Switch to {ink}</button>}
+        {first && <button type="button" onClick={() => send({ text: 'Keep the original', goal: 'keep' })}>Keep {config.initial}</button>}<button type="button" onClick={() => send({ text: 'Stop', goal: 'stop', cancel: config.cancel })}>Stop printing</button></div>
       <form className="composer" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void understand(); }}><input aria-label="Or say it your way" placeholder="Or say it your way" value={text} maxLength={280} readOnly={busy} onChange={(e) => { setText(e.target.value); setRead(null); }} /><button className="icon-button primary" aria-label="Read my message" disabled={busy || !text.trim()}>{busy ? <Mark size={18} state="wait" flat /> : <Icon name="up" />}</button></form>
-      <small className="muted">{me.prefs.ai ? 'Your words may go to Mistral to be understood. Nothing changes until you confirm.' : 'Read on this device. Nothing changes until you confirm.'}</small>
-      {read && <div className="reading" role="status"><p>Latch read that as</p><b>{SAY[read.goal ?? 'clarify']!(read.artwork ?? '')}</b>{(read.goal === 'stop' || (read.goal === 'switch' && !config.cancel)) && <small>{config.cancel && (read.cancel ?? frame.intent.cancel) ? `Latch will ask the press to cancel ${config.initial}.` : `${config.initial} will not be cancelled, so it may still print.`}</small>}<div className="row">{read.goal === 'switch' && config.cancel
-        ? <><button type="button" className={read.cancel === false ? '' : 'primary'} onClick={() => send({ ...read, cancel: true })}>Cancel {config.initial} if possible</button><button type="button" className={read.cancel === false ? 'primary' : ''} onClick={() => send({ ...read, cancel: false })}>Only if {config.initial} cannot run</button></>
-        : <button type="button" className="primary" onClick={() => send(read)}>That’s right</button>}<button type="button" onClick={() => setRead(null)}>No</button></div></div>}
+      <small className="muted">{me.prefs.ai ? 'Your words may go to Mistral to be understood. New orders wait until you answer.' : 'Read on this device. New orders wait until you answer.'}</small>
+      {read && <Reading read={read} frame={frame} config={config} onSend={send} onDrop={() => setRead(null)} />}
     </section>
   );
 }

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="stylesheet" href="/boot.css">
+  <script src="/boot.js"></script>
   <title>Latch: change your mind, print it once</title>
   <meta name="description" content="A demo print shop where a lost reply never becomes a second order. Order, run the counter or work the press in your browser.">
   <meta name="theme-color" content="#eef2f1" media="(prefers-color-scheme: light)">
@@ -16,7 +17,16 @@
   <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
-  <div id="root"><div class="boot" role="status"><div><img src="/latch.svg" alt="Loading Latch" width="64" height="64"></div><i></i></div></div>
+  <div id="root">
+    <div class="boot" role="status" aria-label="Loading Latch">
+      <svg viewBox="0 0 64 64" width="88" height="88" aria-hidden="true">
+        <defs><linearGradient id="boot-ink" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop stop-color="#d8ff5f"/><stop offset=".42" stop-color="#1be0bd"/><stop offset="1" stop-color="#2f63ff"/></linearGradient></defs>
+        <g fill="url(#boot-ink)"><path class="boot-a" d="M8 8H38V26H26V38H8Z"/><path class="boot-b" d="M56 56H26V44H38L44 38V26H56Z"/></g>
+      </svg>
+      <i></i>
+      <p hidden></p>
+    </div>
+  </div>
   <noscript>Latch needs JavaScript.</noscript>
   <script type="module" src="/src/main.tsx"></script>
 </body>

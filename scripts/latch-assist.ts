@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
-import { answer, parseAsk, RouterError, type Keys } from '../server/router.ts';
+import type { Keys } from '../server/router.ts';
 
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 const ALLOWED_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):\d+$/;
@@ -85,21 +85,24 @@ export function latchAssist(root: string, keys: Keys): Plugin {
           return;
         }
         processing = true;
+        let router: typeof import('../server/router.ts') | undefined;
         try {
+          // Loaded on request. Imported above, every edit to it would restart the server under open pages.
+          router = await server.ssrLoadModule('/server/router.ts') as typeof import('../server/router.ts');
           if (route === '/') {
             let data: unknown;
             try { data = JSON.parse((await readBody(req, 8000)).toString('utf8')); } catch (e) {
               if (e instanceof AssistError) throw e;
               throw new AssistError(400, 'The question could not be read.');
             }
-            reply(res, 200, await answer(parseAsk(data), keys));
+            reply(res, 200, await router.answer(router.parseAsk(data), keys));
             return;
           }
           if (!existsSync(python)) throw new AssistError(503, 'Image reading is not set up on this computer.');
           if (!['image/png', 'image/jpeg'].includes(req.headers['content-type'] ?? '')) throw new AssistError(415, 'Choose a PNG or JPEG image.');
           reply(res, 200, { text: await readOcr(await readBody(req, MAX_IMAGE_BYTES), python, script) });
         } catch (error) {
-          if (error instanceof AssistError || error instanceof RouterError) reply(res, error.status, { error: error.message });
+          if (error instanceof AssistError || (router && error instanceof router.RouterError)) reply(res, error.status, { error: error.message });
           else reply(res, 500, { error: 'The local assist tool could not finish.' });
         } finally {
           processing = false;

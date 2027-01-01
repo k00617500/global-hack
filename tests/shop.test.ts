@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Envelope } from '../src/engine/operation.ts';
-import { fallback, facts, lookup } from '../src/shop/assist.ts';
+import { fallback, facts, lookup, starters } from '../src/shop/assist.ts';
 import { ordersFor } from '../src/shop/access.ts';
 import { productOf, quote } from '../src/shop/catalog.ts';
 import { todays } from '../src/analytics/insight.ts';
@@ -107,6 +107,15 @@ describe('an order between three people', () => {
     // A model may read "switch". It may not decide that the original can be cancelled.
     vi.stubGlobal('fetch', async () => Response.json({ text: '{"goal":"switch","artwork":"Navy"}', model: 'm' }));
     for (const text of ['Navy, but avoid cancelling red', 'Navy in case red fails', 'Navy please']) expect(await readMessage(text, 'Red'), text).toMatchObject({ goal: 'switch', artwork: 'Navy', cancel: false });
+    vi.stubGlobal('fetch', async () => Response.json({ text: '{"goal":"stop"}', model: 'm' }));
+    expect(await readMessage('Scrap it', 'Red')).toMatchObject({ goal: 'stop', cancel: false });
+    // "Only if it cannot run" is not final. A later yes to cancelling still counts.
+    const id = store.placeOrder(draft);
+    wait(5); store.pressEvent(id, 0, 'queued');
+    wait(5); expect(store.instruct(id, { text: 'Navy', goal: 'switch', artwork: 'Navy', cancel: false })).toBe(true);
+    wait(5); expect(jobs(id)[0]!.cancelAt).toBeUndefined();
+    store.instruct(id, { text: 'Navy', goal: 'switch', artwork: 'Navy', cancel: true });
+    wait(5); expect(jobs(id)[0]!.cancelAt).toBeDefined();
   });
   it('lets the press send a lost reply again, so the job can finish', () => {
     const id = store.placeOrder(draft);
@@ -125,7 +134,7 @@ describe('an order between three people', () => {
     localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
     expect(() => store.placeOrder(draft)).toThrow(/out of space/);
     expect(() => store.sell([{ shape: 'tee', quantity: 12, ink: 'Teal' }, { shape: 'mug', quantity: 6, ink: 'Teal' }], 'Ines')).toThrow(/out of space/);
-    store.instruct(first, { text: 'Stop', goal: 'stop' });
+    expect(store.instruct(first, { text: 'Stop', goal: 'stop' })).toBe(false);
     expect(order(first).live!.inputs).toHaveLength(0);
     localStorage.setItem = setItem;
     expect(disk['latch.shop.v2']).toBe(before);
@@ -275,6 +284,14 @@ describe('Ask Latch without a model', () => {
     db.people.forEach((p) => expect(text).not.toContain(p.name));
     db.orders.filter((o) => !ordersFor(db, me).includes(o)).forEach((o) => expect(text).not.toContain(o.id));
     expect(text).not.toContain('Stock:');
+  });
+  it('answers every question it suggests, without a model', () => {
+    for (const role of ['customer', 'shop', 'staff'] as const) {
+      for (const q of starters(who(role))) {
+        const text = (lookup(q, db, who(role), NOW) ?? fallback(db, who(role), NOW, q)).text;
+        expect(text, q).not.toContain('can’t');
+      }
+    }
   });
   it('always has something to say', () => expect(fallback(db, who('shop'), NOW).text).toContain('can’t reach a model'));
 });

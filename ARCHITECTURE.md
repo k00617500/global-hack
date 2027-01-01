@@ -90,6 +90,7 @@ add weight or break the content security policy. Radix tabs were removed once no
 
 ## Known limits
 
+- Order chat (`src/shop/chat.ts`) acts by itself only on the fixed phrases. Other wording with an ink or “stop” in it is offered back for a yes; while another order may follow, everything but recognised small talk is asked about. Whenever Latch has to ask, new orders are held first, so an older instruction cannot run while the question is open. On a fresh order the chat knows many ways of taking it back, not all of them.
 - The message reader knows a small set of English phrasings. Many ordinary sentences therefore get a question, which costs time. The reading is shown beside the message.
 - The shop, its delays and the producer's 60-second reply are invented for the simulation.
 - The agent does not resend a cancel that may have been lost. It sends a second one only when the shop lists the order

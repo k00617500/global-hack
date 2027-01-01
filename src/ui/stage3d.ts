@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { inkOf } from '../shop/catalog.ts';
 import type { Shape } from '../shop/types.ts';
+import { tee } from './tee.ts';
 import { drawArt, loadImage } from './art.ts';
 
 export interface Look { readonly shape: Shape; readonly ink: string; readonly label: string; readonly image?: string | undefined }
@@ -56,15 +57,7 @@ function build(look: Look, map: CanvasTexture): Group {
     g.add(new Mesh(bend(new PlaneGeometry(2.6, 0.97, 60, 1), (x) => 0.09 * Math.sin(x * 3.6)), print));
     for (const x of [-1.34, 1.34]) { const pole = new Mesh(new CylinderGeometry(0.03, 0.03, 2, 16), cloth('#aab8b8', 0.3)); pole.position.set(x, -0.25, x > 0 ? -0.09 : 0.09); g.add(pole); }
   } else if (look.shape === 'tee') {
-    const s = new Outline();
-    s.moveTo(-0.34, 1); s.quadraticCurveTo(0, 0.72, 0.34, 1); s.lineTo(0.62, 0.9); s.lineTo(1.2, 0.42); s.lineTo(0.92, 0.1); s.lineTo(0.66, 0.3);
-    s.quadraticCurveTo(0.6, -0.4, 0.68, -1.05); s.quadraticCurveTo(0, -1.13, -0.68, -1.05); s.quadraticCurveTo(-0.6, -0.4, -0.66, 0.3); s.lineTo(-0.92, 0.1); s.lineTo(-1.2, 0.42); s.lineTo(-0.62, 0.9);
-    g.add(new Mesh(new ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.07, bevelSegments: 5, curveSegments: 24 }), cloth('#eef1ee')));
-    const chest = new Mesh(new PlaneGeometry(0.84, 0.96), print);
-    chest.position.set(0, -0.06, 0.182);
-    g.add(chest);
-    const collar = tube([[-0.37, 1.02, 0.06], [-0.2, 0.86, 0.17], [0, 0.81, 0.19], [0.2, 0.86, 0.17], [0.37, 1.02, 0.06]], 0.032, cloth(deep));
-    g.add(collar);
+    g.add(tee(print, deep));
   } else if (look.shape === 'tote') {
     const s = new Outline();
     s.moveTo(-0.82, 0.55); s.lineTo(0.82, 0.55); s.lineTo(0.88, -1.05); s.quadraticCurveTo(0, -1.13, -0.88, -1.05); s.closePath();

@@ -21,6 +21,10 @@ describe('model router', () => {
     expect(a).toMatchObject({ text: 'On the press.', model: 'mistral-medium-latest' });
     expect(calls).toEqual(['mistral-small-latest', 'mistral-medium-latest']);
   });
+  it.each([401, 402, 403, 500])('says only that the service is unavailable on %i', async (status) => {
+    const fake = (async () => new Response('org_123 key', { status })) as typeof fetch;
+    await expect(answer(ask, { mistral: 'k' }, fake)).rejects.toThrow('The AI service is not available right now.');
+  });
   it('never repeats a provider error', async () => {
     const fake = (async () => new Response('org_123 quota', { status: 429 })) as typeof fetch;
     await expect(answer(ask, { mistral: 'k' }, fake)).rejects.toThrow('The AI service has reached its limit for now.');

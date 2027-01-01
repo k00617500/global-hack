@@ -94,7 +94,7 @@ const note = (o: Order, text: string): Order => ({ ...o, notes: [...o.notes, { a
 export function addPerson(p: Omit<Person, 'id' | 'tint'>): Person {
   const name = p.name.trim().slice(0, 32);
   if (!name) throw new Error('Enter a name.');
-  if (current().people.some((x) => x.name.toLowerCase() === name.toLowerCase())) throw new Error('That name is taken on this device.');
+  if (['latch', 'walk-in', 'someone'].includes(name.toLowerCase()) || current().people.some((x) => x.name.toLowerCase() === name.toLowerCase())) throw new Error('That name is taken on this device.');
   const made: Person = { ...p, name, id: crypto.randomUUID(), tint: current().people.length % 12 };
   mustSave((d) => ({ ...d, people: [...d.people, made] }));
   return made;

@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.0 (2027-01-01)
+
+### Added
+
+- The order chat listens. A customer who writes “switch to navy”, “keep the original” or “stop” is acted on at
+  once, and Latch answers in the thread with what it did. Looser wording gets a question first, and nothing new is ordered until it is answered. Only the customer
+  can change their order, and the chat follows the same rule as the buttons: nothing new is ordered until the
+  earlier order is confirmed dead. Chat is read on the device and is not sent to a model.
+- A soft, draped T-shirt model in place of the flat cut-out.
+
+### Fixed
+
+- Without a model, Latch answered suggested questions with an unrelated stock alert. It now answers every one of
+  them from the records, and says so plainly when it cannot answer something else.
+- A page that failed to load its files stayed on the loader for ever. It now waits for the server and reloads,
+  then offers Try again.
+- Editing the model router no longer restarts the local server under open pages.
+- The confirmation card no longer promises a cancel choice that has passed, and it names the ink really at the press.
+- A model's reading of “stop” asks before cancelling, and AI errors no longer say what is wrong with the account.
+- The Ask Latch box no longer runs off the side of narrow phones.
+- PIN screens are centred with even spacing.
+
 ## 1.0.0 (2027-01-01)
 
 ### Added

@@ -14,8 +14,8 @@ runs print**. Around that one decision this repository builds a working demo pri
 <!-- status:start -->
 | Item | Current value |
 | --- | --- |
-| Version | 1.0.0 |
-| Tests | 294 of 294 passing in 12 files |
+| Version | 1.1.0 |
+| Tests | 313 of 313 passing in 13 files |
 | Runtime dependencies | @fontsource-variable/geist 6.0.2, @fontsource-variable/manrope 6.0.0, gsap 3.15.1, qrcode-generator 2.0.4, react 19.3.1, react-dom 19.3.1, three 0.188.0 |
 | Build and test tools | vite 8.4.6, typescript 7.1.2, vitest 5.1.2 |
 <!-- status:end -->
@@ -49,7 +49,7 @@ Open two tabs as two different people to watch both sides move together.
 
 | For | Modules |
 |---|---|
-| Customers | Order with a 3D preview, designs (upload, replace, ink separation, resolution check), live order page with timer, messages, invoice as PDF, QR code per order |
+| Customers | Order with a 3D preview, designs (upload, replace, ink separation, resolution check), live order page with timer, a chat that acts on change requests without ever ordering twice, messages, invoice as PDF, QR code per order |
 | The shop | Sales, forecast, order heatmap, product mix, stock with reorder points, till, press plan, team and order messages |
 | Press staff | Jobs waiting for a word from the press, next-up queue, press plan, stock |
 | Everyone | Ask Latch, alerts, setup questions that reorder the modules, a personal PIN (starts at 0000), light and dark |

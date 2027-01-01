@@ -45,7 +45,7 @@ async function callMistral(ask: Ask, model: string, key: string, fetcher: typeof
 }
 /** Said to the person, without anything the provider wrote. */
 const REASONS: Readonly<Record<string, string>> = {
-  'HTTP 429': 'The AI service has reached its limit for now.', 'HTTP 401': 'The AI key on this server was refused.', 'HTTP 403': 'The AI key on this server was refused.', 'HTTP 402': 'The AI account on this server is out of credit.',
+  'HTTP 429': 'The AI service has reached its limit for now.',
 };
 export async function answer(ask: Ask, keys: Keys, fetcher: typeof fetch = fetch): Promise<Answer> {
   const { models, why } = route(ask);
@@ -64,5 +64,5 @@ export async function answer(ask: Ask, keys: Keys, fetcher: typeof fetch = fetch
     }
     failed++;
   }
-  throw new RouterError(502, REASONS[last] ?? 'No model answered.');
+  throw new RouterError(502, REASONS[last] ?? 'The AI service is not available right now.');
 }

@@ -54,11 +54,11 @@ export function Ask() {
     const at = Date.now();
     const exact = lookup(q, db, me, at);
     if (exact) { window.setTimeout(() => finish(exact), 260); return; }
-    if (!me.prefs.ai || !(await abilities()).ai) { finish(fallback(db, me, at)); return; }
+    if (!me.prefs.ai || !(await abilities()).ai) { finish(fallback(db, me, at, q)); return; }
     try {
       const r = await askModel(q, facts(db, me, at));
       finish({ text: r.text, from: r.model, why: r.why, steps: [] });
-    } catch (e) { const f = fallback(db, me, at); finish({ ...f, text: `${e instanceof Error ? e.message : 'Latch could not reach a model.'} ${f.text}` }); }
+    } catch (e) { const f = fallback(db, me, at, q); finish(f.from === 'Latch' ? f : { ...f, text: `${e instanceof Error ? e.message : 'Latch could not reach a model.'} ${f.text}` }); }
   };
   useEffect(() => {
     if (!place.arg || asked.current === place.arg) return;
@@ -81,7 +81,7 @@ export function Ask() {
       <div className="ask-body">
         <div className="ask-list" ref={list} role="log" aria-label="Conversation with Latch">
           {!turns.length && <div className="ask-hello" data-in><Mark size={84} state="intro" /><h1>What do you need, {me.name.split(' ')[0]}?</h1>{alerts.length > 0 && <ul role="list">{alerts.map((a) => <li key={a.id}><button type="button" onClick={() => (a.order ? go('order', a.order) : go('stock'))}><Icon name={a.hot ? 'alert' : 'clock'} size={16} />{a.text}</button></li>)}</ul>}</div>}
-          {turns.map((t) => <div className="turn" key={t.id}><p className="asked">{t.ask}</p>{t.reply ? <div className="reply"><Mark size={22} /><div><p>{t.reply.text}</p>{t.reply.steps.length > 0 && <div className="row">{t.reply.steps.map((s) => <button key={s.label} type="button" onClick={() => go(s.view, s.arg)}>{s.label} <Icon name="arrow" size={15} /></button>)}</div>}<small title={t.reply.why}>{t.reply.from === 'Your records' || t.reply.from === 'This computer' ? t.reply.from : `${t.reply.from}. It can be wrong, and it cannot change an order.`}</small></div></div> : <div className="reply"><Mark size={22} state="wait" /><p className="muted">Looking</p></div>}</div>)}
+          {turns.map((t) => <div className="turn" key={t.id}><p className="asked">{t.ask}</p>{t.reply ? <div className="reply"><Mark size={22} /><div><p>{t.reply.text}</p>{t.reply.steps.length > 0 && <div className="row">{t.reply.steps.map((s) => <button key={s.label} type="button" onClick={() => go(s.view, s.arg)}>{s.label} <Icon name="arrow" size={15} /></button>)}</div>}<small title={t.reply.why}>{t.reply.why === undefined ? t.reply.from : `${t.reply.from}. It can be wrong, and it cannot change an order.`}</small></div></div> : <div className="reply"><Mark size={22} state="wait" /><p className="muted">Looking</p></div>}</div>)}
         </div>
         <div className="chips">{starters(me).map((s) => <button key={s} type="button" disabled={waiting} onClick={() => void ask(s)}>{s}</button>)}</div>
         <form className="composer big" onSubmit={(e: FormEvent) => { e.preventDefault(); void ask(text); }}>

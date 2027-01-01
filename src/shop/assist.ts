@@ -1,6 +1,7 @@
 import { insight, sum, todays } from '../analytics/insight.ts';
 import { chanceStarted } from '../analytics/survival.ts';
 import { ordersFor, when } from './access.ts';
+import { explain } from './explain.ts';
 import { fit, INK_NAMES, money, PRODUCTS, productOf, quote, STAGE_NAMES, usual } from './catalog.ts';
 import { alertsFor, pressPlan, stockPlans } from './plan.ts';
 import { frameOf, runOf, stageOf } from './run.ts';
@@ -81,10 +82,11 @@ export function lookup(question: string, db: Db, me: Person, now: number): Reply
   return undefined;
 }
 /** The best a device can do alone when no model is available. */
-export function fallback(db: Db, me: Person, now: number): Reply {
+export function fallback(db: Db, me: Person, now: number, question = ''): Reply {
+  const known = explain(question, db, me, now);
+  if (known) return { from: 'Latch', steps: [], text: known };
   const why = me.prefs.ai ? 'I can’t reach a model right now' : 'You keep answers on this device';
-  const first = alertsFor(db, me, now)[0];
-  return { from: 'Your records', steps: first?.order ? [{ label: 'Open it', view: 'order', arg: first.order }] : [], text: first ? `${why}, so I can only look things up. Most urgent: ${first.text}.` : `${why}. Ask me about an order, a price, stock or the press plan and I can look it up.` };
+  return { from: 'Your records', steps: [], text: `${why}, so I can’t answer that one. I can look up your orders and prices${me.role === 'customer' ? '' : ', stock and the press plan'}.` };
 }
 export function chance(order: Order, now: number): number | undefined {
   const run = runOf(order, now);

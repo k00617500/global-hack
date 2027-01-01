@@ -73,7 +73,7 @@ input[type='range'] { --at: 50%; width: 100%; height: 42px; margin: 0; accent-co
 .toggle input:checked + i::after { transform: translateX(20px); }
 .toggle input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.pin { display: grid; gap: 14px; width: min(300px, 100%); }
+.pin { display: grid; gap: 8px; width: min(288px, 100%); }
 .pin-cells { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .pin-cells span { height: 64px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: var(--r); transition: border-color .2s; }
 .pin-cells span::after { content: ''; width: 16px; height: 16px; background: var(--glow); transform: scale(0) rotate(-90deg); transition: transform .28s var(--ease); }
@@ -83,7 +83,7 @@ input[type='range'] { --at: 50%; width: 100%; height: 42px; margin: 0; accent-co
 .pin[data-error] .pin-cells { animation: shake .36s; }
 .pin[data-error] .pin-cells span { border-color: var(--bad); }
 .pin[data-busy] .pin-cells span::after { animation: pulse .7s infinite alternate; }
-.pin-note { min-height: 22px; color: var(--bad); font-size: 14px; }
+.pin-note { min-height: 20px; text-align: center; color: var(--bad); font-size: 14px; }
 .pin[data-busy] .pin-note { color: var(--muted); }
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .keys button { min-height: 58px; border-color: transparent; background: var(--raised); font: 600 22px/1 var(--head); }

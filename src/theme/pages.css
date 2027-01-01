@@ -97,7 +97,13 @@
 .steps { display: flex; gap: 4px; }
 .steps i { width: 26px; height: 5px; background: var(--raised); transition: background .3s; }
 .steps i[data-on] { background: var(--glow); }
-.enter-step { align-self: center; display: grid; gap: 18px; justify-items: start; max-width: 620px; width: 100%; }
+.enter-step { place-self: center; display: grid; gap: 18px; justify-items: start; max-width: 560px; width: 100%; }
+.enter-main nav { width: 100%; max-width: 560px; margin-inline: auto; }
+/* The PIN steps are one narrow column, so everything shares a centre line. */
+.enter-step:has(.pin) { gap: 12px; justify-items: center; text-align: center; }
+.enter-step:has(.pin) .back { justify-self: start; }
+.enter-step:has(.pin) h1 + p { max-width: 34ch; margin-bottom: 14px; text-wrap: balance; }
+.enter-step:has(.pin) > div:has(> .pin) { width: 100%; display: grid; justify-items: center; }
 .enter-step > * { min-width: 0; }
 .enter-step > form { width: min(420px, 100%); }
 .enter h1 { font-size: clamp(32px, 4.4vw, 58px); letter-spacing: -.05em; }
@@ -153,6 +159,8 @@
   .enter { grid-template-columns: minmax(0, 1fr); grid-template-rows: 116px 1fr; }
   .enter-art .mark { width: 64px; height: 64px; }
   .enter-step { align-self: start; }
+  .enter-step:has(.pin) { padding-top: 8px; }
+  .enter .pin { width: min(330px, 100%); }
   .ticket { grid-template: auto 300px auto / minmax(0, 1fr); }
 }
 @media (max-width: 420px) { .site-nav .brand span { display: none; } .demo-bar .segments label { padding-inline: 8px; font-size: 12.5px; } }

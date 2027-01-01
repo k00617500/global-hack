@@ -18,7 +18,8 @@ const STATE_LABEL: Record<OrderView['state'], string> = {
 
 export function DecisionPanel({ decision, orders }: Props) {
   return (
-    <section className="decision" aria-labelledby="decision-title">
+    <section className="panel decision" aria-labelledby="decision-title">
+      <p className="eyebrow">Agent decision</p>
       <h2 id="decision-title" aria-live="polite">
         {decision.headline}
       </h2>
@@ -28,31 +29,16 @@ export function DecisionPanel({ decision, orders }: Props) {
         <dt>Risk that remains</dt>
         <dd>{decision.risk}</dd>
       </dl>
-      <div className="table-scroll">
-        <table>
-          <caption className="sr-only">What the log proves about each order</caption>
-          <thead>
-            <tr>
-              <th scope="col">Order</th>
-              <th scope="col">Colour</th>
-              <th scope="col">What the shop has proved</th>
-              <th scope="col">Cancel asked</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((order) => (
-              <tr key={order.ref}>
-                <th scope="row" className="mono">
-                  {order.ref}
-                </th>
-                <td>{order.colour}</td>
-                <td>{STATE_LABEL[order.state]}</td>
-                <td className="mono">{order.cancelSentAt === null ? 'No' : formatClock(order.cancelSentAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <h3>Order evidence</h3>
+      <ul className="order-list" role="list">
+        {orders.map((order) => (
+          <li key={order.ref}>
+            <strong className="order-name">{order.ref}<span>{order.colour}</span></strong>
+            <dl><dt>Shop status</dt><dd>{STATE_LABEL[order.state]}</dd></dl>
+            <dl><dt>Cancel requested</dt><dd className="mono">{order.cancelSentAt === null ? 'No' : formatClock(order.cancelSentAt)}</dd></dl>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

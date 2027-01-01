@@ -4,30 +4,20 @@ import type { LogLine } from '../engine/describe.ts';
 export function MessageLog({ lines }: { readonly lines: readonly LogLine[] }) {
   return (
     <section aria-labelledby="log-title">
-      <h2 id="log-title">Message log</h2>
-      <p className="small muted">In the order the agent saw them. Shop replies are judged by their own time, not by arrival.</p>
-      <div className="table-scroll">
-        <table className="log">
-          <thead>
-            <tr>
-              <th scope="col">Seen</th>
-              <th scope="col">From</th>
-              <th scope="col">Message</th>
-              <th scope="col">Treatment</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((line, index) => (
-              <tr key={`${line.at}-${index}`} className={`tone-${line.tone}`}>
-                <td className="mono">{formatClock(line.at)}</td>
-                <td>{line.source}</td>
-                <td>{line.text}</td>
-                <td className="note">{line.note}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <h2 id="log-title">Evidence log</h2>
+      <p className="small muted">Events appear in arrival order. The agent checks when each shop reply was true before using it.</p>
+      <ol className="evidence-list" role="list">
+        {lines.map((line, index) => (
+          <li key={`${line.at}-${index}`} className={`tone-${line.tone}`}>
+            <time className="mono small muted" dateTime={formatClock(line.at)}>{formatClock(line.at)}</time>
+            <div>
+              <p><strong>{line.source}</strong></p>
+              <p>{line.text}</p>
+              {line.note && <p className="small note">{line.note}</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

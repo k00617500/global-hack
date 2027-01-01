@@ -1,0 +1,39 @@
+/* The challenge replay keeps its dense, document-like layout. */
+.lab main { padding: 26px var(--pad) 48px; display: grid; gap: 12px; max-width: 1560px; margin: auto; }
+.lab .page-head { margin-bottom: 4px; }
+.run-grid, .workbench { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.lab h3 { margin: 18px 0 8px; }
+.lab section { border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); padding: 18px; display: grid; gap: 12px; min-width: 0; }
+.scenario-select { display: none; }
+.scenarios legend { margin-bottom: 8px; }
+.scenarios > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.segment { position: relative; }
+.scenarios .segments { display: flex; width: auto; background: none; padding: 0; }
+.scenarios label { padding: 0; min-height: 0; }
+.segment span { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r); }
+.segment:has(:checked) span { background: var(--soft); border-color: var(--accent); }
+.clock { font: 760 clamp(40px, 6vw, 76px)/1 var(--head); letter-spacing: -.055em; }
+.clock-row { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.range-ends { display: flex; justify-content: space-between; }
+.clock-buttons, .presets, .inline-form { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab textarea, .lab input[type='text'] { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg); }
+.inline-form input { flex: 1; min-width: 180px; }
+.presets [aria-pressed='true'] { background: var(--soft); border-color: var(--accent); }
+.conditions { padding-left: 18px; }
+.decision > h2 { font-size: 26px; }
+.decision dt { color: var(--muted); font-size: 13px; }
+.decision dd + dt { margin-top: 10px; }
+.order-list, .job-list, .evidence-list { display: grid; padding: 0; list-style: none; }
+.order-list li, .job-list li { padding: 12px 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; border-top: 1px solid var(--line); }
+.order-name span { margin-left: 8px; color: var(--muted); font-weight: 450; }
+.evidence-list { max-height: 560px; overflow: auto; }
+.evidence-list li { display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); }
+.evidence-list .note { color: var(--muted); }
+.summary-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.summary-metrics dt { color: var(--muted); font-size: 13px; }
+.summary-metrics dd { font: 740 28px/1.2 var(--head); letter-spacing: -.04em; }
+.lab select { min-height: 42px; padding-inline: 10px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg); color: inherit; font: inherit; }
+.lab tr[data-recovery] { background: var(--soft); }
+.lab meter { width: 54px; }
+.lab details ol { padding-left: 20px; }
+@media (max-width: 900px) { .run-grid, .workbench { grid-template-columns: minmax(0, 1fr); } }

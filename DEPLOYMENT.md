@@ -7,7 +7,14 @@ npm ci
 npm run verify
 ```
 
-The site is the `dist/` folder. It needs no environment variables.
+The site is the `dist/` folder, plus one optional function in `api/`.
+
+| Variable | Where | Needed for |
+|---|---|---|
+| `MISTRAL_API_KEY` | `.env.local`, Vercel project settings | Ask Latch answers from a model |
+
+Without it the app runs and Ask Latch answers only from records. Redeploy after changing a variable. Before
+adding the key, set a spending limit at Mistral and a rate limit rule for `/api/latch` in Vercel's Firewall.
 
 ## Hackathon demo: Vercel
 
@@ -27,7 +34,8 @@ Do not hand a paying client a Hobby deployment. Use Cloudflare Workers static as
 2. Build with `npm run build`.
 3. Create a Worker with static assets only, with `dist` as the assets directory.
 4. Add the client's domain in the Worker's settings.
-5. Copy the security headers from `vercel.json` into a `public/_headers` file, since `vercel.json` only works on Vercel.
+5. The `api/` function is written for Vercel. Either leave it out, or wrap the same `fetch` handler in the Worker.
+6. Copy the security headers from `vercel.json` into a `public/_headers` file, since `vercel.json` only works on Vercel.
 
 Sources and quotas are in [docs/RESEARCH.md](docs/RESEARCH.md). Terms change: check them again before delivery.
 

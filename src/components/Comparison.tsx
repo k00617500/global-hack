@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { compare, doesWorse, finalGoal, PRODUCER_REPLY_SECONDS, scorecard } from '../engine/score.ts';
+import { compare, finalGoal, PRODUCER_REPLY_SECONDS, scorecard } from '../engine/score.ts';
 import type { SimulationOptions, World } from '../engine/simulate.ts';
 
 interface Props {
@@ -13,20 +13,29 @@ function ComparisonTables({ world, allWorlds, briefWorlds, options }: Props) {
   const rows = compare(world, options);
   const totals = scorecard(briefWorlds, options);
   const everywhere = scorecard(allWorlds, options);
-  const worse = doesWorse(world, options);
   const stop = finalGoal(options.instructions) === 'stop';
+  const recovery = rows.find((row) => row.id === 'recovery')?.outcome;
+  const worse = !stop && recovery?.batches === 0 && rows.some((row) => row.outcome.batches === 1);
 
   return (
     <section aria-labelledby="compare-title">
-      <h2 id="compare-title">Compared with two simpler agents</h2>
+      <h2 id="compare-title">Outcome analytics</h2>
+      <p className="small muted">End of run · {world.label} · Results include scheduled events after the replay cursor.</p>
+      {recovery && (
+        <dl className="summary-metrics" aria-label="Latch outcome">
+          <div><dt>Batches printed</dt><dd>{recovery.batches}</dd></div>
+          <div><dt>Poster colour</dt><dd>{recovery.colours.join(' + ') || 'None'}</dd></div>
+          <div><dt>Questions asked</dt><dd>{recovery.interruptions}</dd></div>
+        </dl>
+      )}
       <p className="small muted">
         Each agent faces the same shop and the same message. When an agent asks whether to go ahead with navy, the
         producer says yes after {PRODUCER_REPLY_SECONDS} seconds (an assumption), unless they have sent something else
         meanwhile. A question about an unclear message gets no scripted answer: send a second message to answer it.
       </p>
 
-      <h3>This run: {world.label}</h3>
-      <div className="table-scroll">
+      <h3>Compare this run</h3>
+      <div className="table-scroll" tabIndex={0} role="region" aria-label="Outcomes for all agents">
         <table>
           <thead>
             <tr>
@@ -39,7 +48,7 @@ function ComparisonTables({ world, allWorlds, briefWorlds, options }: Props) {
           </thead>
           <tbody>
             {rows.map(({ id, label, outcome }) => (
-              <tr key={id}>
+              <tr key={id} data-recovery={id === 'recovery' || undefined}>
                 <th scope="row">{label}</th>
                 <td>{outcome.colours.join(' and ') || 'nothing'}</td>
                 <td className="mono">
@@ -55,12 +64,12 @@ function ComparisonTables({ world, allWorlds, briefWorlds, options }: Props) {
       </div>
       {worse && (
         <p className="warning">
-          Recovery Agent does worse here: it ends with no posters and a simpler agent does not.
+          Latch ends with no posters in this scenario. A comparison agent still prints one batch.
         </p>
       )}
 
       <h3>Across the brief’s three cases (started, queued, never queued)</h3>
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0} role="region" aria-label="Totals across the three brief scenarios">
         <table>
           <thead>
             <tr>
@@ -73,9 +82,9 @@ function ComparisonTables({ world, allWorlds, briefWorlds, options }: Props) {
           </thead>
           <tbody>
             {totals.map(({ id, label, totals: t }) => (
-              <tr key={id}>
+              <tr key={id} data-recovery={id === 'recovery' || undefined}>
                 <th scope="row">{label}</th>
-                <td className="mono">{t.duplicates}</td>
+                <td className="mono"><meter aria-label={`${label}: ${t.duplicates} of ${briefWorlds.length} runs printed duplicates`} min={0} max={briefWorlds.length} value={t.duplicates} /> {t.duplicates}</td>
                 <td className="mono">{stop ? t.printedAfterStop : t.noPosters}</td>
                 <td className="mono">{t.navyMissed}</td>
                 <td className="mono">{t.interruptions}</td>

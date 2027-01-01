@@ -1,8 +1,8 @@
 {
-  "name": "recovery-agent",
+  "name": "latch",
   "private": true,
-  "version": "0.1.0",
-  "description": "HackOrbit 01, Did the press start? An agent that honours a late change without printing twice.",
+  "version": "1.0.0",
+  "description": "HackOrbit 01. A print shop where a lost reply never becomes a second order.",
   "type": "module",
   "engines": {
     "node": ">=22.12"
@@ -17,12 +17,19 @@
     "verify": "npm run build && npm test && npm run readme"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^6.0.2",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "gsap": "^3.15.1",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

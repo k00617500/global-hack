@@ -6,6 +6,8 @@ node_modules/
 dist/
 coverage/
 .vercel/
+.venv/
+__pycache__/
 *.log
 
 # Personal Claude Code overrides stay local

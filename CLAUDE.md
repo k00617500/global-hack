@@ -1,6 +1,7 @@
-# Recovery Agent (HackOrbit problem 01)
+# Latch (HackOrbit problem 01)
 
-Static React + TypeScript + Vite app. No backend, no network calls, no keys. `main` deploys to Vercel.
+Static React + TypeScript + Vite app with its data in localStorage, plus one Vercel function (`api/latch.ts`) for the
+model router. Keys stay on the server. `main` deploys to Vercel.
 
 ## Commands
 
@@ -16,6 +17,7 @@ Static React + TypeScript + Vite app. No backend, no network calls, no keys. `ma
 4. An unclear producer message leads to a question, not an action.
 
 `src/engine` stays pure: no React, no network, no clock reads, no randomness.
+A model may suggest what a message means. It never places, cancels or changes an order.
 The simulated shop (`engine/simulate.ts`) must not share decision logic with the agents.
 
 ## Conventions

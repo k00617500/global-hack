@@ -1,10 +1,28 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+import { latchAssist } from './scripts/latch-assist.ts';
 
-// base './' so the same build works at a domain root and under an XAMPP subfolder.
-export default defineConfig({
-  base: './',
-  plugins: [react()],
-  server: { port: 5173, strictPort: true },
-  preview: { port: 4173, strictPort: true },
+// Relative base works at a domain root and under an XAMPP subfolder.
+export default defineConfig(({ command, mode }) => {
+  const root = process.cwd();
+  const env = command === 'serve' ? loadEnv(mode, root, ['MISTRAL_']) : {};
+  return {
+    base: './',
+    plugins: [
+      react(),
+      latchAssist(root, { mistral: env.MISTRAL_API_KEY }),
+    ],
+    // Found late, these would force a reload in the middle of someone's visit.
+    optimizeDeps: { include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-dev-runtime', 'gsap', 'three', 'qrcode-generator'] },
+    // Inlined files would be blocked by the font rule in the content security policy.
+    build: { chunkSizeWarningLimit: 620, assetsInlineLimit: 0 },
+    server: {
+      host: 'localhost',
+      port: 5173,
+      strictPort: true,
+      watch: { ignored: ['**/.venv/**'] },
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.venv/**'] },
+    },
+    preview: { host: 'localhost', port: 4173, strictPort: true },
+  };
 });

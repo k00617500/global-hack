@@ -1,0 +1,97 @@
+import { insight, sum, todays } from '../analytics/insight.ts';
+import { chanceStarted } from '../analytics/survival.ts';
+import { ordersFor, when } from './access.ts';
+import { fit, INK_NAMES, money, PRODUCTS, productOf, quote, STAGE_NAMES, usual } from './catalog.ts';
+import { alertsFor, pressPlan, stockPlans } from './plan.ts';
+import { frameOf, runOf, stageOf } from './run.ts';
+import type { Db, Order, Person } from './types.ts';
+
+export type View = 'home' | 'new' | 'orders' | 'order' | 'designs' | 'messages' | 'till' | 'stock' | 'plan' | 'latch';
+export interface Step { readonly label: string; readonly view: View; readonly arg?: string }
+export interface Reply { readonly text: string; readonly from: string; readonly steps: readonly Step[] }
+
+function orderFacts(o: Order, now: number): string {
+  const run = runOf(o, now);
+  const head = `${o.id} "${o.label}": ${o.quantity} ${productOf(o.product).name}, ${o.ink}, ${STAGE_NAMES[stageOf(o, now)]}, due ${when(o.due, now)}, ${money(o.total)}`;
+  if (!run || o.stage !== 'live') return head;
+  const f = frameOf(run);
+  return `${head}. Latch: ${f.decision.reason} Attempts: ${f.jobs.map((j) => `${j.artwork} ${j.state}`).join(', ')}. Customer wants: ${f.intent.goal} ${f.intent.preferred}. ${Math.max(0, run.config.duration - run.now)} s left for changes.`;
+}
+/** What a model may see: this person's own records and, for the team, shop totals. Job titles are included; people's names and PINs are not. */
+export function facts(db: Db, me: Person, now: number): string {
+  const lines = [`Role: ${me.role}`, ...ordersFor(db, me).slice(0, 14).map((o) => orderFacts(o, now))];
+  if (me.role === 'customer') lines.push(`Products: ${PRODUCTS.map((p) => `${p.name} from ${money(p.price)}`).join(', ')}`, `Inks: ${INK_NAMES.join(', ')}`);
+  else {
+    const data = insight(now);
+    lines.push(`Stock: ${stockPlans(db, now).map((s) => `${s.name} ${s.on} ${s.unit}, ${Math.floor(s.daysLeft)} days, reorder at ${s.reorderAt}`).join('; ')}`);
+    if (me.role === 'shop') lines.push(`Last 7 days ${money(sum(data.days.slice(-7).map((d) => d.revenue)), false)}; next 7 forecast ${money(sum(data.forecast?.next.slice(0, 7).map((d) => d.mean) ?? []), false)}; on time ${Math.round(data.onTime * 100)}%; best sellers ${data.mix.slice(0, 3).map((m) => productOf(m.id).name).join(', ')}`);
+    const p = pressPlan(db, me, now);
+    lines.push(`Press plan: ${p.smart.slots.map((s) => s.id).join(', ') || 'empty'}. Washes ${p.smart.wash} min against ${p.fifo.wash} in arrival order.`);
+  }
+  return lines.join('\n').slice(0, 5800);
+}
+const has = (q: string, words: RegExp) => words.test(q);
+
+/** Lookups have exact answers, so they never need a model. */
+export function lookup(question: string, db: Db, me: Person, now: number): Reply | undefined {
+  const q = question.toLowerCase();
+  const mine = ordersFor(db, me);
+  const reply = (text: string, ...steps: Step[]): Reply => ({ text, steps, from: 'Your records' });
+  const named = mine.find((o) => q.includes(o.id.toLowerCase()) || q.includes(o.id.slice(3))) ?? mine.find((o) => q.includes(o.label.toLowerCase()));
+  const deep = has(q, /\b(why|how come|compare|explain|suggest|write|draft|better|idea)\b/) || (has(q, /\bshould\b/) && !has(q, /reorder|restock|first|next/));
+  if (deep) return undefined;
+  if (named && has(q, /where|status|ready|start|when|print|stage|track|happen/)) {
+    const run = runOf(named, now);
+    if (named.stage === 'live' && run) {
+      const f = frameOf(run);
+      return reply(`${f.decision.reason}`, { label: 'Open the order', view: 'order', arg: named.id });
+    }
+    return reply(`${named.label} is ${STAGE_NAMES[stageOf(named, now)].toLowerCase()}, due ${when(named.due, now)}.`, { label: 'Open the order', view: 'order', arg: named.id });
+  }
+  const team = me.role !== 'customer';
+  if (!(team && has(q, /print|press|plan|queue|stock|reorder|material/)) && has(q, /\b(urgent|attention|alert|late|overdue|today|first|next)\b/) && !has(q, /week|month|forecast/)) {
+    const list = alertsFor(db, me, now).slice(0, 3);
+    return reply(list.length ? list.map((a) => a.text).join('. ') + '.' : 'Nothing needs you right now.', ...(list[0]?.order ? [{ label: 'Open the first one', view: 'order' as const, arg: list[0].order }] : []));
+  }
+  if (has(q, /where|my order|orders|status/) && me.role === 'customer') {
+    const open = mine.filter((o) => !['collected', 'cancelled'].includes(stageOf(o, now)));
+    return reply(open.length ? open.map((o) => `${o.label}: ${STAGE_NAMES[stageOf(o, now)].toLowerCase()}`).join('. ') + '.' : 'You have no open orders.', { label: 'See orders', view: 'orders' });
+  }
+  if (team && has(q, /stock|reorder|restock|inventory|material|run out|\blow\b/)) {
+    const low = stockPlans(db, now).filter((s) => s.status === 'low');
+    return reply(low.length ? low.map((s) => `${s.name}: ${s.on} ${s.unit} left, about ${Math.floor(s.daysLeft)} days. Buy ${s.buy}`).join('. ') + '.' : 'Every material is above its reorder point.', { label: 'Open stock', view: 'stock' });
+  }
+  if (team && has(q, /schedule|queue|plan|press|print|wash/)) {
+    const p = pressPlan(db, me, now);
+    const saved = p.fifo.wash - p.smart.wash;
+    return reply(p.smart.slots.length ? `Start with ${p.smart.slots[0]!.id}, then ${p.smart.slots.slice(1, 3).map((s) => s.id).join(' and ') || 'you are done'}. ${saved > 0 ? `This order saves ${saved} minutes of washing.` : ''}`.trim() : 'The queue is empty.', { label: 'Open the plan', view: 'plan' });
+  }
+  if (me.role === 'shop' && has(q, /sales|revenue|money|forecast|week|sold/)) {
+    const data = insight(now);
+    const f = data.forecast;
+    return reply(`The last 7 days brought ${money(sum(data.days.slice(-7).map((d) => d.revenue)), false)}, and today is at ${money(todays(db.orders, now).revenue, false)}.${f ? ` The next 7 look like ${money(sum(f.next.slice(0, 7).map((d) => d.mean)), false)}, with a typical miss of ${Math.round(f.error * 100)}% a day.` : ''}`, { label: 'Open the dashboard', view: 'home' });
+  }
+  const product = PRODUCTS.find((p) => q.includes(p.name.toLowerCase()) || q.includes(p.id));
+  const count = Number(q.match(/\b\d{1,5}\b/)?.[0]);
+  if (product && has(q, /price|cost|much|quote/)) {
+    const n = fit(product, count || usual(product));
+    const c = quote(product, n);
+    return reply(`${n} ${product.name.toLowerCase()}${n === 1 ? '' : 's'} come to ${money(c.total)}, setup included${c.off ? `, with ${Math.round(c.off * 100)}% off for volume` : ''}.`, ...(me.role === 'customer' ? [{ label: 'Start this order', view: 'new' as const, arg: `${product.id}*${n}` }] : []));
+  }
+  return undefined;
+}
+/** The best a device can do alone when no model is available. */
+export function fallback(db: Db, me: Person, now: number): Reply {
+  const why = me.prefs.ai ? 'I can’t reach a model right now' : 'You keep answers on this device';
+  const first = alertsFor(db, me, now)[0];
+  return { from: 'Your records', steps: first?.order ? [{ label: 'Open it', view: 'order', arg: first.order }] : [], text: first ? `${why}, so I can only look things up. Most urgent: ${first.text}.` : `${why}. Ask me about an order, a price, stock or the press plan and I can look it up.` };
+}
+export function chance(order: Order, now: number): number | undefined {
+  const run = runOf(order, now);
+  return run && stageOf(order, now) === 'live' ? chanceStarted(insight(now).curve, run.now) : undefined;
+}
+export const starters = (me: Person): readonly string[] => ({
+  customer: ['Where are my orders?', 'How much are 125 stickers?', 'Why won’t you just send a second order?', 'Suggest inks for a winter market'],
+  shop: ['What needs attention today?', 'How do sales look this week?', 'Which stock should I reorder?', 'Why is the press plan in this order?'],
+  staff: ['What should I print first?', 'Which material is low?', 'Why group jobs by ink?', 'Draft a handover note for the next shift'],
+}[me.role]);

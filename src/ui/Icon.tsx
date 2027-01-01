@@ -1,0 +1,53 @@
+import type { ReactNode } from 'react';
+
+const paths = {
+  home: <path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  box: <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
+  art: <><rect x="4" y="4" width="16" height="16" rx="1.5" /><path d="m4 16 5-5 4 4 2.5-2.5L20 17" /><circle cx="15" cy="8.5" r="1.3" /></>,
+  chat: <path d="M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12.5h5" />,
+  press: <><path d="M4 20V10h16v10zM7 10V4h10v6" /><path d="M8 15h8M17 13h.01" /></>,
+  plan: <path d="M4 6h9M7 12h11M5 18h7M4 3v18" />,
+  stock: <path d="M4 20h16M6 20V9h5v11M13 20V4h5v16M6 13h5M13 9h5" />,
+  till: <><path d="M4 20V11h16v9zM7 11V5h10v6" /><path d="M8 15h2m2 0h2m2 0h0M9.5 8h5" /></>,
+  chart: <path d="M4 4v16h16M8 16v-4m4 4V8m4 8v-6" />,
+  lab: <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3M7.5 15h9" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5" /></>,
+  moon: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" />,
+  out: <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />,
+  arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
+  back: <path d="M19 12H5m6-6-6 6 6 6" />,
+  up: <path d="M12 19V5m-6 6 6-6 6 6" />,
+  down: <path d="m6 9 6 6 6-6" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  close: <path d="m6 6 12 12M18 6 6 18" />,
+  clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.2 2" /></>,
+  alert: <path d="M12 4 3 20h18zM12 10v4.5M12 17h.01" />,
+  file: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
+  share: <path d="M12 15V4m-4 4 4-4 4 4M5 13v7h14v-7" />,
+  save: <path d="M12 4v11m-4-4 4 4 4-4M5 17v3h14v-3" />,
+  qr: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2h-2z" />,
+  trash: <path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5" />,
+  edit: <path d="m5 19 1-4L16 5l3 3L9 18zM14 7l3 3" />,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4.5 20c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5" /></>,
+  play: <path d="m8 5 11 7-11 7z" />,
+  pause: <path d="M9 5v14M15 5v14" />,
+  reset: <path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5" />,
+  spark: <path d="M12 3c.6 5.5 3.5 8.4 9 9-5.5.6-8.4 3.5-9 9-.6-5.5-3.5-8.4-9-9 5.5-.6 8.4-3.5 9-9Z" />,
+  lock: <><rect x="5" y="11" width="14" height="9" rx="1.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  drop: <path d="M12 3c4 5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2-6 6-11Z" />,
+  poster: <path d="M6 3h12v18H6zM9 7h6M9 17h6" />,
+  tee: <path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c-1 2-7 2-8 0Z" />,
+  tote: <path d="M5 9h14l1 12H4zM8.5 12V7a3.5 3.5 0 0 1 7 0v5" />,
+  mug: <path d="M5 6h11v13H5zM16 9h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2" />,
+  sticker: <path d="M5 4h14v10l-6 6H5zM13 20v-6h6" />,
+  cards: <path d="M3 8h14v10H3zM7 8V5h14v10h-4M6 12h5" />,
+  banner: <path d="M4 3v18M20 3v18M4 6c5 2 11-2 16 0v9c-5-2-11 2-16 0" />,
+  print: <path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z" />,
+} satisfies Record<string, ReactNode>;
+export type IconName = keyof typeof paths;
+
+export const Icon = ({ name, size = 18 }: { readonly name: IconName; readonly size?: number }) => (
+  <svg className="icon" aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
+);

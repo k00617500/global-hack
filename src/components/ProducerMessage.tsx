@@ -31,7 +31,7 @@ export function ProducerMessage(props: Props) {
   const conditions = arrived ? standing : interpret(message).conditions;
 
   return (
-    <section className="producer" aria-labelledby="producer-title">
+    <section className="panel producer" aria-labelledby="producer-title">
       <h2 id="producer-title">Producer’s message</h2>
       <label className="small muted" htmlFor="message">
         Arrives at {formatClock(sentAt)}. Edit it to test other wording.
@@ -45,7 +45,7 @@ export function ProducerMessage(props: Props) {
         ))}
       </div>
       <p className="small muted">
-        {arrived ? 'What the agent holds you to, read' : 'Will be read'} by fixed rules, not by a model:
+        {arrived ? 'Current instruction as understood by the agent' : 'How the agent will interpret the message'}
       </p>
       <ul className="conditions">
         {conditions.map((condition) => (
@@ -53,20 +53,28 @@ export function ProducerMessage(props: Props) {
         ))}
       </ul>
 
-      <h3>Disturb the run</h3>
+      <details>
+      <summary>Test a follow-up or delayed reply</summary>
+      <div>
       <label className="small muted" htmlFor="follow-up">
         A second message from the producer, arriving at {formatClock(now + 1)}
       </label>
-      <div className="inline-form">
+      <form className="inline-form" onSubmit={(event) => {
+        event.preventDefault();
+        if (now >= sentAt && now < END_AT && followUp.trim()) onFollowUp(followUp);
+      }}>
         <input id="follow-up" type="text" value={followUp} maxLength={280} onChange={(e) => setFollowUp(e.target.value)} />
-        <button type="button" onClick={() => onFollowUp(followUp)} disabled={now < sentAt || now >= END_AT || followUp.trim() === ''}>
+        <button type="submit" disabled={now < sentAt || now >= END_AT || followUp.trim() === ''}>
           Send now
         </button>
-      </div>
+      </form>
       <button type="button" onClick={onLateReply} disabled={lateReplyDisabled}>
         Deliver an old “queued” reply from 09:01:12
       </button>
-      {followUps > 0 && <p className="small muted">{followUps} disturbance(s) added. Reset removes them.</p>}
+      {(now < sentAt || now >= END_AT) && <p className="small muted">Move the clock between the first producer message and the end of the run to send a follow-up.</p>}
+      </div>
+      </details>
+      {followUps > 0 && <p className="small muted" role="status">Replay changes added: {followUps}. Reset run clears them.</p>}
     </section>
   );
 }

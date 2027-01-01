@@ -15,6 +15,7 @@ Commercial use must not stay on Vercel's free plan: see [DEPLOYMENT.md](DEPLOYME
 |---|---|---|
 | GitHub | Source code | [OWNER] |
 | Hosting (Cloudflare for commercial use) | Serves the site | [OWNER] |
+| Mistral (optional) | AI answers; set a spending limit | [OWNER] |
 | Domain registrar (optional) | Custom domain | [OWNER] |
 
 Use your own email and two-factor authentication on each. No passwords or keys are handed over in documents.
@@ -22,10 +23,11 @@ Use your own email and two-factor authentication on each. No passwords or keys a
 ## Routine upkeep
 
 - Every few months: `npm outdated`, `npm audit`, update, `npm run verify`, deploy.
-- The site has no database, so there is nothing to back up beyond the repository.
+- There is no server database. Each browser keeps its own demo data, so there is nothing to back up beyond the repository.
 
 ## Before going live for real use
 
+- [ ] Add real accounts, a database and server-side order decisions. This version is a demo on each visitor's device.
 - [ ] Fill every bracketed placeholder in the privacy notice, terms and security page.
 - [ ] Have the privacy notice and terms reviewed.
 - [ ] Move commercial hosting off the Vercel free plan.

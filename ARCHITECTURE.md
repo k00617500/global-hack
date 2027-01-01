@@ -2,38 +2,46 @@
 
 ## Decision
 
-A single static web app. No server, database, API, model call or key.
+A static React app with its data in the browser, plus one small serverless function for the AI router.
 
 | Question | Answer |
 |---|---|
-| What was selected | React + TypeScript + Vite, built to static files. All logic runs in the browser. |
-| Why | The problem is about what an agent may conclude from a handful of messages. That is a small, deterministic state machine that needs no server and no model, and that a reviewer can read and test. |
-| Expected monthly cost | PHP 0 |
-| Possible hidden costs | A domain name if wanted. A paid Vercel plan if the site is used commercially (see below). |
-| Scalability limits | Static files on a CDN. The limit is the host's free bandwidth quota, not the app. |
-| Data persistence | None. The chosen scenario is kept in the address bar (`#started`). Reload resets everything else. |
-| Deployment | `npm run build`, serve `dist/`. See [DEPLOYMENT.md](DEPLOYMENT.md). |
-| Exit strategy | `dist/` is plain HTML, CSS and JavaScript. Served from the root of any static host it needs no code change (the 404 page and preview image use root or absolute addresses). |
+| What was selected | React + TypeScript + Vite on static hosting. One Vercel function, `api/latch.ts`. |
+| Why | What Latch may conclude is a small deterministic state machine that a reviewer can read and test. A demo shop needs no database, and keeping data on the device means there is none to leak. The function exists only because a model key must never reach a browser. |
+| Expected monthly cost | PHP 0 on free tiers |
+| Possible hidden costs | Mistral usage beyond its free allowance: set a spending limit there. A paid Vercel plan for commercial use. A domain. |
+| Scalability limits | Static files scale with the host. Each browser is its own shop. The function's rate limit is counted per running copy, so it slows abuse but is not a hard cap. |
+| Data persistence | `localStorage` (`latch.shop.v2`, `latch.pins.v1`), the signed-in person per tab in `sessionStorage`. |
+| Exit strategy | `dist/` runs on any static host without the AI. The function uses the standard `Request`/`Response` API. |
 
 ## Shape
 
 ```
-producer message ─┐
-shop messages ────┼─► log ─► viewOrders ─► decide(log, now) ─► actions + headline + promise + risk
-index lookups ────┘                                   │
-                                                      └─► simulated shop (ground truth, separate code)
+people ─► shop/store.ts (what was done, and when) ─► localStorage ─► every open tab
+                     │
+                     ▼
+         shop/run.ts replays it through engine/live.ts ─► stage, decision, evidence, timer
+                     │
+   analytics/* ◄─────┴─────► modules/* (customer, shop, press)
+                                  │ question
+                                  ▼
+            shop/assist.ts on the device ─► api/latch.ts ─► server/router.ts ─► Mistral
 ```
+
+A live order stores only its settings and what people did. Each tab replays those facts through the same engine, so
+the customer, the shop and the press cannot disagree, and no screen needs its own copy of the state.
 
 | Path | Responsibility |
 |---|---|
-| `src/engine/orders.ts` | What the log proves about each order. Does not depend on arrival order. |
-| `src/engine/interpret.ts` | Reads each message with fixed rules against what was already agreed. It acts only if every part is a listed phrase; anything else is "unclear" and leads to a question. Thanks and status questions change nothing. |
-| `src/engine/mandate.ts` | The newest instruction wins. |
-| `src/engine/policy.ts` | Hard limits first, then the producer's wish, then the time window. |
-| `src/engine/simulate.ts` | The shop. It decides what really happens and shares no decision code with the agents. |
-| `src/engine/baselines.ts` | The two simpler agents used for comparison. |
-| `src/engine/score.ts` | Runs all three agents and counts results. It may read the producer's message; the shop may not. |
-| `src/components`, `src/App.tsx` | Display only. |
+| `src/engine/orders.ts`, `interpret.ts`, `mandate.ts`, `policy.ts` | What the log proves, what the message means, which instruction wins, what may be done. |
+| `src/engine/live.ts`, `operation.ts`, `provider.ts` | The same rules for any order, with a press run by the simulation or by a person. |
+| `src/engine/simulate.ts` | The challenge's shop. Shares no decision code with the agents. |
+| `src/engine/baselines.ts`, `score.ts` | Simpler strategies and the count of results. |
+| `src/shop` | Data, catalogue, people, PINs, QR tickets, invoices, on-device answers. |
+| `src/analytics` | Forecast, survival, schedule, stock, ink separation. Pure functions. |
+| `src/ui` | Controls, charts, 3D, motion, theme. |
+| `src/modules`, `src/pages` | The signed-in app, and the landing, sign-in, ticket and replay pages. |
+| `server/router.ts`, `api/latch.ts` | Model choice and fallback, and the public endpoint. `scripts/latch-assist.ts` serves the same router in development. |
 
 ## Safety rules and what they assume
 
@@ -55,11 +63,30 @@ A cost table over "what might be true" was considered. With the states written c
 leaves red in place or cannot decide, and with the usual shortcut it picks cancel-and-reorder, which can
 print twice. Explicit hard limits plus a time window are simpler and can be checked.
 
+## Data modelling
+
+`src/shop/seed.ts` generates 120 days of orders from a fixed seed: weekday demand, a slow trend, noise, opening
+hours, product mix, press waits and cancellations. The forecast is trained in the browser on the daily totals. For each
+of the last four weeks it retrains on the days before and predicts that week, so the error shown is out of sample. If
+copying last week does better, the app uses that and says so.
+
+No Kaggle set is used. A general retail dataset would describe another business and need a licence check, and a
+pretrained model would hide what the numbers rest on. With real orders in the same shape, the same code retrains.
+
+None of these estimates reaches the safety rules. "62% have started by now" is information for people, never proof.
+
 ## Dependencies
 
-Runtime: `react`, `react-dom`. Build and test only: `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`,
-React types. No UI library, state-machine library or animation library: one page with native controls does
-not need them.
+| Package | Why |
+|---|---|
+| `react`, `react-dom` | The interface. |
+| `gsap` | Page and demo-frame transitions. |
+| `three` | The product preview people turn by hand. Loaded only when a preview is on screen. |
+| `qrcode-generator` | QR codes with error level H. No dependencies of its own. Writing Reed–Solomon by hand is a bug risk. |
+| `@fontsource-variable/manrope`, `@fontsource-variable/geist` | Fonts served from our own origin, so no font host sees visitors. |
+
+Controls, charts, the PDF writer and the gradient shaders are written here, because each is small and a library would
+add weight or break the content security policy. Radix tabs were removed once nothing used them.
 
 ## Known limits
 

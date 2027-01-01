@@ -1,20 +1,22 @@
-# Recovery Agent: did the press start?
+# Latch
 
-HackOrbit 2027, problem 01. A theatre has paid for one run of 80 posters. The order was sent, the reply is
-missing, the queue is about to close, and the producer now wants navy. This agent tries to honour the change
-**without ever letting two runs print**.
+**Change your mind. Print it once.**
 
-- Live: https://global-hack.vercel.app (deployed from `main`).
-- It is a simulation. No real order, payment, model or print shop is involved.
+HackOrbit 2027, problem 01. A theatre paid for one run of 80 posters. The order was sent, the reply went missing, the
+queue is about to close, and now the customer wants navy. Latch tries to honour the change **without ever letting two
+runs print**. Around that one decision this repository builds a working demo print shop.
+
+- Live: https://global-hack.vercel.app
+- Everything is simulated: people, sales history, payments and presses. Nothing is charged or printed.
 
 ## Status
 
 <!-- status:start -->
 | Item | Current value |
 | --- | --- |
-| Version | 0.1.0 |
-| Tests | 212 of 212 passing in 8 files |
-| Runtime dependencies | react 19.3.1, react-dom 19.3.1 |
+| Version | 1.0.0 |
+| Tests | 294 of 294 passing in 12 files |
+| Runtime dependencies | @fontsource-variable/geist 6.0.2, @fontsource-variable/manrope 6.0.0, gsap 3.15.1, qrcode-generator 2.0.4, react 19.3.1, react-dom 19.3.1, three 0.188.0 |
 | Build and test tools | vite 8.4.6, typescript 7.1.2, vitest 5.1.2 |
 <!-- status:end -->
 
@@ -27,25 +29,73 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173.
+Open http://localhost:5173/. Every screen has its own address, so a reload returns to the same place.
 
-## What to show in 90 seconds
+## Two-minute tour
 
-1. **Red started.** Press *Next event* twice. The agent asks for a cancel, then keeps red when the press is confirmed. The old "queued" reply arrives later and is marked ignored. The reorder-at-once agent has paid twice.
-2. **Never queued.** The rejection arrives with 40 seconds left. The agent orders navy once, without asking again.
-3. **Red queued**, then *Send now* with "Stop, even if we miss the deadline". Nothing is reordered.
-4. **Shop silent.** Show where the agent does worse: it can end with no posters, and it says so.
+1. **Try Latch, right here.** On the landing page press *Order*. The real app opens inside the frame as Mara, a customer.
+2. Order a poster, open *How it is handled*, and choose *A person* to run the press. Ask for another ink.
+3. Switch the frame to **Theo, press**, open the order, and report *Queued it*, then *Got the cancel request*. No second
+   order is sent. Report *Cancelled it* and the replacement goes out at once.
+4. Repeat with **Lose the reply** on and *Press started*. Latch does not know, says so, and still refuses to order again.
+   *Send the last reply again* then lets the job finish.
+5. Switch to **Ines, shop** for sales, forecast, stock, till and press plan. Ask Latch a question.
+6. Scroll to **One lost reply** and press *Play*: four strategies face the same shop. *Replay lab* has the full evidence
+   and takes your own customer message.
 
-## How it decides
+Open two tabs as two different people to watch both sides move together.
+
+## What is inside
+
+| For | Modules |
+|---|---|
+| Customers | Order with a 3D preview, designs (upload, replace, ink separation, resolution check), live order page with timer, messages, invoice as PDF, QR code per order |
+| The shop | Sales, forecast, order heatmap, product mix, stock with reorder points, till, press plan, team and order messages |
+| Press staff | Jobs waiting for a word from the press, next-up queue, press plan, stock |
+| Everyone | Ask Latch, alerts, setup questions that reorder the modules, a personal PIN (starts at 0000), light and dark |
+
+## Algorithms
+
+| Question | Method | How it is checked |
+|---|---|---|
+| May another order be sent? | Fixed rules over evidence, sorted by shop time | Randomised shops and random press reports: never two runs |
+| What will we sell? | Holt–Winters, grid search | Tested on 28 days it had not seen, against "same as last week". The app shows both errors and uses the better one |
+| How long until the press starts? | Kaplan–Meier, which keeps cancelled orders in the count | Compared with a table worked out by hand |
+| What should print next? | Tardiness cost with ink washes, then local search | Within 5% of the best possible on 40 random queues, never worse than arrival order |
+| When do we reorder? | Safety stock at 95% and economic order quantity | Unit tests |
+| Which inks are in this design? | k-means on pixels | Unit tests |
+
+The 120 days of history are **generated**, not real sales, so the accuracy describes the demo only. We looked for a
+public print-shop dataset and did not use one. See [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Ask Latch
+
+Order, stock, price and schedule lookups are answered on the device. Other questions go to a model router
+(`server/router.ts`): Mistral Small for simple questions, Mistral Medium for reasoning, and the other one if the first
+fails. **A model never places, cancels or changes an order.** It may suggest what a message
+means; a person confirms it, and the fixed rules decide.
+
+To switch it on:
+
+- Locally: put `MISTRAL_API_KEY=` in `.env.local` and restart `npm run dev`.
+- On Vercel: Project → Settings → Environment Variables → `MISTRAL_API_KEY`, then redeploy.
+
+Without a key the app still works and says that it can only look things up.
+
+Optional, this computer only: reading text from a photo of a note uses PaddleOCR.
+
+```powershell
+py -3.12 -m venv .venv
+& ./.venv/Scripts/python.exe -m pip install "paddlepaddle==3.3.1" "paddleocr==3.8.0"
+```
+
+## How Latch decides
 
 1. Order something new only when every earlier order is confirmed dead.
 2. Never order again once a press has started.
 3. Judge shop replies by the time they were true, not when they arrived.
 4. An empty index, an acknowledgement or a refused cancel proves nothing.
-5. Cancel for a colour switch only while there is time to reorder, unless the producer writes "even if we miss the deadline".
-6. If the message is unclear, ask and change nothing. Thanks and status questions change nothing either.
-
-More in [ARCHITECTURE.md](ARCHITECTURE.md).
+5. If the message is unclear, ask and change nothing.
 
 ## Check it
 
@@ -53,14 +103,13 @@ More in [ARCHITECTURE.md](ARCHITECTURE.md).
 npm run verify
 ```
 
-Builds, runs the tests (including 5,000 randomised shops) and refreshes the status block.
-
 ## Limits
 
-- The message is read by fixed rules, not by a language model. It acts only on phrases it knows and asks about the rest.
-- Delays, the 30-second switch window and the producer's 60-second reply are assumptions.
+- Data lives in this browser. Two tabs share a shop; two computers do not.
+- PINs tell people apart on a shared counter screen. They are not account security.
 - The one-run guarantee assumes the shop's final replies are true.
-- If the shop never answers, cancelling can cost the only run.
+- A QR code shows the order as it was when the code was made, not live.
+- If the shop never answers, a cancel can cost the only run. The comparison shows this.
 
 ## Documents
 

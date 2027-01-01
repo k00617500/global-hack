@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.0.0 (2027-01-01)
+
+### Added
+
+- A working demo shop around the decision: customer, shop and press workspaces that share one live set of orders.
+- Landing page with a turnable 3D product, and the real app running inside a demo frame for each role.
+- Ordering with eight products and twelve inks, uploaded designs, ink separation, resolution check and print preview.
+- Live order page with a countdown, evidence, attempts and a press desk where a person decides what the press did,
+  including a reply that gets lost.
+- Dashboards: sales with forecast, product mix, order heatmap, press wait, press plan, stock with reorder points.
+- Till, messages per order and for the team, alerts, PDF invoices, and a unique QR code per order.
+- Profiles with setup questions and a personal PIN.
+- Ask Latch: on-device lookups, then a Mistral router behind `/api/latch`.
+- A side-by-side replay of four strategies over seven lost-reply cases.
+
+### Changed
+
+- Renamed the app Latch, with a new animated mark, a new design system (Manrope and Geist), and light and dark themes.
+- The challenge dashboard is now the Replay lab. Its old links still work.
+- The content security policy allows `data:` and `blob:` images, for uploaded designs.
+- Removed Radix tabs and the earlier landing artwork.
+
+### Fixed
+
+- A reload could fail while the development server was still preparing libraries. They are now prepared at start.
+- Found by review before release:
+  - A typed change now asks whether the original may be cancelled, so "do not cancel" is never lost.
+  - A full browser refuses a change and says so instead of losing an earlier one, and a lost press reply can be sent again so the job can finish.
+  - Cancelled orders left today's sales; a double-click no longer moves a job two stages; changes close when the clock does.
+  - Replacing artwork no longer alters jobs already printed, and resetting the demo keeps real customers' orders, designs and order messages.
+
 ## 0.1.0 (2027-01-01)
 
 ### Added

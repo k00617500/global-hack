@@ -1,16 +1,10 @@
 import { armedLeft } from '../shop/plan.ts';
-import { frameOf, runOf, stageOf } from '../shop/run.ts';
+import { liveStart, stageOf } from '../shop/run.ts';
 import type { Order } from '../shop/types.ts';
 import { inkFill } from './fields.tsx';
 import { Icon } from './Icon.tsx';
 import { Sheet } from './Overlay.tsx';
 
-/** When a live order's press reported the start, on this computer's clock. */
-function liveStart(order: Order, now: number) {
-  const run = runOf(order, now);
-  const job = run && frameOf(run).jobs.find((j) => j.state === 'started');
-  return job ? order.live!.sentAt + (job.asOf ?? 0) * 1000 : undefined;
-}
 /** Dummy cartridges: where they stand, and how much of each this job uses. */
 const TANKS = [['Cyan', '#19c3e6', 82, 3], ['Magenta', '#e8409b', 64, 4], ['Yellow', '#f2d530', 91, 2], ['Black', '#8b9591', 47, 5]] as const;
 const DRY = 3;

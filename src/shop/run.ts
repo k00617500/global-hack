@@ -67,3 +67,9 @@ export function liveConfig(o: { label: string; ref: string; quantity: number; to
     outcome: r() < 0.72 ? 'cancelled' : r() < 0.6 ? 'started' : 'refused', stale: r() < 0.4,
   };
 }
+/** When a live order's press reported the start, on this computer's clock. */
+export function liveStart(order: Order, now: number) {
+  const run = runOf(order, now);
+  const job = run && frameOf(run).jobs.find((j) => j.state === 'started');
+  return job ? order.live!.sentAt + (job.asOf ?? 0) * 1000 : undefined;
+}

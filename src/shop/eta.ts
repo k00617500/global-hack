@@ -6,7 +6,7 @@ import { lay } from '../analytics/schedule.ts';
 import { productOf, quote } from './catalog.ts';
 import { isDone, pressPlan } from './plan.ts';
 import { AUTO, EXTRAS_ANSWERED, openRevision } from './revise.ts';
-import { stageOf } from './run.ts';
+import { liveStart, stageOf } from './run.ts';
 import type { Db, Order } from './types.ts';
 
 /** Extra minutes an accepted add-on takes, and how much longer it is said to take per 100 pieces. */
@@ -25,10 +25,10 @@ const extrasFor = (db: Db, o: Order): readonly Step[] => {
   const accepted = db.messages.filter((m) => m.thread === o.id && m.text.startsWith(AUTO) && m.text.includes(EXTRAS_ANSWERED) && m.text.includes('accepted'));
   return Object.entries(EXTRA).filter(([name]) => accepted.some((m) => m.text.includes(name))).map(([label, minutes]) => ({ label, minutes }));
 };
-const startedAt = (o: Order) => o.notes.findLast((n) => n.text.startsWith('Press started'))?.at;
+const startedAt = (o: Order, now: number) => o.notes.findLast((n) => n.text.startsWith('Press started'))?.at ?? (o.live ? liveStart(o, now) : undefined);
 /** Minutes still to go on the job that is on the press. Never below one: it is not done until checked. */
 const remaining = (o: Order, now: number) => {
-  const since = startedAt(o);
+  const since = startedAt(o, now);
   return Math.max(1, Math.ceil(runMinutes(o) - (since === undefined ? 0 : (now - since) / 60_000)));
 };
 
@@ -44,10 +44,13 @@ export function etaOf(db: Db, order: Order, now: number): Eta | null {
   const own: Step = { label: `Printing ${order.quantity}`, minutes: runMinutes(order) };
   if (stage === 'live') return { headline: `About ${own.minutes + extra} minutes of press work`, steps: [own, ...extras], notes: ['The clock starts once the press confirms the order.'] };
   if (stage === 'printing') {
-    const left = remaining(order, now);
-    const since = startedAt(order);
-    const over = since !== undefined && (now - since) / 60_000 > own.minutes;
-    return ready(order, now, [{ label: 'Still to print and check', minutes: left }, ...extras], over ? ['This run is taking longer than planned.'] : []);
+    const since = startedAt(order, now);
+    const steps = [{ label: 'Still to print and check', minutes: remaining(order, now) }, ...extras];
+    if (since === undefined) return ready(order, now, steps, []);
+    // Counted from when the press started, so the finish stays put while the clock moves towards it.
+    const due = since + (own.minutes + extra) * 60_000;
+    if (now >= due) return { headline: 'Taking longer than planned', steps, notes: ['This run is past its planned time.'] };
+    return ready(order, now, steps, [], due);
   }
   const printing = db.orders.find((o) => o.id !== order.id && stageOf(o, now) === 'printing');
   const plan = pressPlan(db, { id: '', role: 'shop' }, now).smart;
@@ -72,9 +75,9 @@ export function etaOf(db: Db, order: Order, now: number): Eta | null {
   ];
   return ready(order, now, steps, notes);
 }
-function ready(order: Order, now: number, steps: readonly Step[], notes: readonly string[]): Eta {
-  const minutes = steps.reduce((sum, s) => sum + s.minutes, 0);
-  const at = now + minutes * 60_000;
+function ready(order: Order, now: number, steps: readonly Step[], notes: readonly string[], finish?: number): Eta {
+  const at = finish ?? now + steps.reduce((sum, s) => sum + s.minutes, 0) * 60_000;
+  const minutes = Math.max(1, Math.ceil((at - now) / 60_000));
   const late = Math.ceil((at - order.due) / 60_000);
   return { at, steps, headline: `Ready in about ${minutes < 90 ? `${minutes} minutes` : `${(minutes / 60).toFixed(1)} hours`}`,
     notes: [late > 0 ? `That is about ${late < 90 ? `${late} minutes` : `${Math.round(late / 60)} hours`} after the time it was needed.` : 'On time for when it is needed.', ...notes] };

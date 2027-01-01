@@ -12,9 +12,10 @@ export function NowPrinting() {
   const now = useNow();
   const order = db.orders.find((o) => stageOf(o, now) === 'printing');
   if (!order) return null;
-  const at = etaOf(db, order, now)?.at;
+  const eta = etaOf(db, order, now);
+  const at = eta?.at;
   const left = at === undefined ? 0 : Math.max(1, Math.ceil((at - now) / 60_000));
-  const finish = at === undefined ? '' : `Finishes about ${timeOf(at)}, in ${left} min`;
+  const finish = at === undefined ? eta?.headline ?? '' : `Finishes about ${timeOf(at)}, in ${left} min`;
   if (!canSee(me, order)) return <p className="now-printing" role="status"><i aria-hidden="true" /> <span>The press is busy with another job. {finish}</span></p>;
   return (
     <button type="button" className="now-printing" onClick={() => go('order', order.id)}>

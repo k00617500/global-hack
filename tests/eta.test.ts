@@ -20,3 +20,17 @@ describe('production estimate', () => {
     expect(etaOf(current(), order(), Date.now())!.headline).toBe('Printed and ready to collect');
   });
 });
+
+describe('a live order on the press', () => {
+  it('keeps one finish time while the clock moves towards it', async () => {
+    const { canonical } = await import('../src/engine/operation.ts');
+    const { stageOf } = await import('../src/shop/run.ts');
+    const sentAt = 1_000_000_000;
+    const order = { ...current().orders[0]!, id: 'LT-LIVE', quantity: 400, stage: 'live' as const, notes: [], live: { sentAt, config: canonical('started'), inputs: [] } };
+    expect(stageOf(order, sentAt + 60_000)).toBe('printing');
+    const first = etaOf(current(), order, sentAt + 60_000)!.at;
+    expect(first).toBeDefined();
+    expect(etaOf(current(), order, sentAt + 100_000)!.at).toBe(first);
+    expect(etaOf(current(), order, sentAt + 86_400_000)?.at).toBeUndefined();
+  });
+});

@@ -1,3 +1,4 @@
+import { useFilter } from '../ui/Filter.tsx';
 import { useState } from 'react';
 import { insight, sum } from '../analytics/insight.ts';
 import { dayOf, timeOf, when } from '../shop/access.ts';
@@ -61,6 +62,8 @@ export function Stock() {
   const rank = { low: 0, watch: 1, fine: 2 };
   const list = [...stockPlans(db, now)].sort((a, b) => rank[a.status] - rank[b.status] || a.daysLeft - b.daysLeft);
   const owner = me.role === 'shop';
+  const { show, bar, matches } = useFilter(me.id, 'stock', [['all', 'All'], ['low', 'Running low']] as const);
+  const rows = list.filter((s) => (show === 'all' || s.status !== 'fine') && matches(`${s.name} ${s.supplier ?? ''}`));
   const open = (db.purchases ?? []).filter((p) => p.state === 'sent');
   const days = data.days.slice(-30).map((d) => dayOf(d.at));
   const spend = data.days.slice(-30).map((_, i) => sum(list.map((s) => ((data.usage[s.id] ?? []).slice(-30)[i] ?? 0) * s.cost)));
@@ -83,8 +86,10 @@ export function Stock() {
       </Kpis>
       <div className="grid">
         <section className="panel" data-in data-span="8"><h3>Materials</h3>
+          {bar}
+          {!rows.length && <p className="muted">Nothing matches.</p>}
           <table className="stock-table"><thead><tr><th scope="col">Material</th><th scope="col">On hand</th><th scope="col">Level</th><th scope="col">Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
-            <tbody>{list.map((s) => { const full = Math.max(s.on, s.reorderAt * 2.6, 1); const w = word(s); const main = actions(s)[0]!; return (
+            <tbody>{rows.map((s) => { const full = Math.max(s.on, s.reorderAt * 2.6, 1); const w = word(s); const main = actions(s)[0]!; return (
               <tr key={s.id} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, items: actions(s) }); }}>
                 <th scope="row"><b>{s.name}</b><br /><small className="muted">{s.supplier || `${s.lead} day delivery`}</small></th><td><b>{s.on}</b> {s.unit}</td>
                 <td className="wide-cell"><Level share={s.on / full} mark={s.reorderAt / full} /><small className="muted">{Number.isFinite(s.daysLeft) ? `${Math.floor(s.daysLeft)} days left, reorder at ${s.reorderAt}` : 'Not used yet'}</small></td>

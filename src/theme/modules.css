@@ -497,3 +497,14 @@ kbd { padding: 2px 8px; border-radius: 7px; background: var(--raised); font: 12.
 .member .hours { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .member .chips { justify-content: start; margin: 0; padding: 0; }
 .member .chips li { list-style: none; }
+.order-actions .row button { min-height: 44px; }
+.order-actions p:empty { display: none; }
+@media (max-width: 600px) { .order-actions .row button { flex: 1 1 100%; } }
+.revision { border-color: var(--accent, var(--line)); }
+.revision h2 { margin: 2px 0 6px; }
+.revision .row button { min-height: 44px; }
+.thread p { white-space: pre-line; }
+.eta h2 { margin: 2px 0 8px; }
+.eta h2 small { font-size: 14px; font-weight: 500; color: var(--muted); }
+.eta ul { list-style: none; padding: 0; margin: 0 0 8px; }
+.eta li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }

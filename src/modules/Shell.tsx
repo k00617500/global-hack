@@ -1,3 +1,4 @@
+import { NowPrinting } from './NowPrinting.tsx';
 import { contactOf } from '../shop/contact.ts';
 import { words } from '../shop/languages.ts';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -169,6 +170,7 @@ export function Shell({ me, place, onGo, onLeave, framed = false }: {
               <button type="button" className="icon-button bell" aria-label={fresh ? `Notifications, ${fresh} new` : 'Notifications'} title="Notifications" onClick={() => onGo('inbox')}><Icon name="bell" />{fresh > 0 && <i key={fresh}>{fresh > 9 ? '9+' : fresh}</i>}</button>
             </div>
           </header>
+          <NowPrinting />
           {trouble && <p className="trouble" role="alert"><Icon name="alert" /> {trouble}</p>}
           <div className="page" data-view={view} ref={enter} key={pageKey}><Page /></div>
         </div>

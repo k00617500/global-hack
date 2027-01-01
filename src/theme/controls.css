@@ -217,3 +217,8 @@ button[aria-pressed='true'], .icon-button[aria-pressed='true'] { background: var
 .attached small { color: var(--muted); font-weight: 400; }
 .language-pick { display: grid; gap: 6px; }
 .language-pick select { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; color-scheme: dark light; }
+.now-printing { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; min-height: 44px; margin: 8px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-align: left; font-weight: 450; }
+.now-printing span { flex: 1; }
+.now-printing i { width: 9px; height: 9px; border-radius: 50%; background: #ff4d4f; animation: now-ping 1.4s ease-out infinite; flex: none; }
+@keyframes now-ping { 0% { box-shadow: 0 0 0 0 rgb(255 77 79 / .6); } 100% { box-shadow: 0 0 0 9px rgb(255 77 79 / 0); } }
+@media (prefers-reduced-motion: reduce) { .now-printing i { animation: none; } }

@@ -4,6 +4,7 @@
  */
 import { INK_NAMES, money } from './catalog.ts';
 import { inksNamed } from './reader.ts';
+import { AUTO, DECIDED, notice } from './revise.ts';
 import type { Message, Order, Stage } from './types.ts';
 
 /** Shades people ask for, and the shop ink that is closest. The first match wins, so longer names lead. */
@@ -40,7 +41,9 @@ export function openRequest(order: Order, messages: readonly Message[]): Asked |
   const thread = messages.filter((m) => m.thread === order.id);
   for (let i = thread.length - 1; i >= 0; i--) {
     const m = thread[i]!;
-    if (m.text.startsWith('Decision:')) return null;
+    if (m.text.startsWith('Decision:') || (m.text.startsWith(AUTO) && m.text.includes(DECIDED))) return null;
+    // Other automatic notices answer something else, and say nothing about the ink.
+    if (m.text.startsWith(AUTO)) continue;
     if (m.from !== order.customer) continue;
     const read = readRequest(m.text);
     if (!read && BACK.test(m.text.toLowerCase())) return null;
@@ -78,11 +81,13 @@ export function advise(order: Order, stage: Stage, asked: Asked, mine: boolean, 
     : { verdict: 'open', headline: `Send the ${ink} preview and wait for approval`, reasons, options: [{ key: 'preview', label: 'Send the preview' }] };
 }
 
-/** What is written into the thread, so the other side is told. Lines starting “Decision:” close the request. */
+/** What is written into the thread, so the other side is told. A decision notice closes the request. */
 export function noteFor(key: Key, order: Order, ink: string | undefined, stage: Stage): string {
-  if (key === 'approve') return `Decision: approved ${ink}. Please print it in ${ink}.`;
-  if (key === 'keep') return `Decision: keep ${order.ink}.`;
+  if (key === 'approve') return notice(DECIDED, `print it in ${ink}.`, 'printing had not started, so the same single order could change. It prints once.');
+  if (key === 'keep') return notice(DECIDED, `keep ${order.ink}.`, 'the customer chose to keep the original colour, so nothing changes.');
   if (key === 'preview') return `Preview ready in ${ink ?? order.ink}. Open the order to approve it or keep ${order.ink}. Nothing changes until you answer.`;
   if (!ink && stage === 'queued') return `Which ink would you like? We print ${INK_NAMES.join(', ')}. Nothing has changed.`;
-  return stage === 'printing' ? `Decision: it stays ${order.ink}. The press already has the job, so changing it would print it twice.` : `Decision: it stays ${order.ink}. The job has already been printed or closed.`;
+  return notice(DECIDED, `it stays ${order.ink}.`, stage === 'printing'
+    ? 'the printer already has this job. Changing it now would mean printing it a second time, so you would get, and pay for, two.'
+    : 'the job is already printed or closed, and ink on paper cannot be changed.');
 }

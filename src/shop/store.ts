@@ -1,8 +1,9 @@
+import { openRevision } from './revise.ts';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { cleanContact } from './contact.ts';
 import { dutyOf } from './team.ts';
 import { validate, type Edit, type Envelope, type Input } from '../engine/operation.ts';
-import { productOf, quote, products, setProducts, SHOP } from './catalog.ts';
+import { productOf, quote, products, setProducts, SHOP, fit } from './catalog.ts';
 import { DONE, gateOf, nextAuto, RESUMED } from './plan.ts';
 import { frameOf, inkNow, liveConfig, runOf, stageOf, type Press } from './run.ts';
 import { DAY, seed } from './seed.ts';
@@ -110,6 +111,19 @@ export function addPerson(p: Omit<Person, 'id' | 'tint'>): Person {
   const made: Person = { name, role: p.role, prefs: p.prefs, ...(contact ? { contact } : {}), id: crypto.randomUUID(), tint: current().people.length % 12 };
   mustSave((d) => ({ ...d, people: [...d.people, made] }));
   return made;
+}
+/** A new press operator. The staff ID is theirs alone; a shared name carries it so nobody is mistaken. */
+export function addOperator(raw: string, wanted = ''): Person {
+  const taken = new Set(current().people.map((p) => p.code).filter(Boolean));
+  let code = wanted.trim().toUpperCase().slice(0, 12);
+  if (code && taken.has(code)) throw new Error(`${code} is already someone’s staff ID.`);
+  for (let n = 1; !code; n++) if (!taken.has(`OP-${n}`)) code = `OP-${n}`;
+  const name = raw.trim().slice(0, 32);
+  if (!name) throw new Error('Enter a name.');
+  const shared = current().people.some((p) => p.name.toLowerCase() === name.toLowerCase());
+  const made = addPerson({ name: shared ? `${name.slice(0, 32 - code.length - 3)} (${code})` : name, role: 'staff', prefs: { focus: 'press', pace: 'ask', ai: false } });
+  mustSave((d) => ({ ...d, people: d.people.map((p) => (p.id === made.id ? { ...p, code } : p)) }));
+  return { ...made, code };
 }
 export const updatePerson = (id: string, change: Partial<Person['prefs']>) =>
   mutate((d) => ({ ...d, people: d.people.map((p) => (p.id === id ? { ...p, prefs: { ...p.prefs, ...change } } : p)) }));
@@ -334,7 +348,7 @@ export function answerLate(id: string, moved: boolean, by: string): boolean {
   return saved && done;
 }
 
-export type Change = { readonly kind: 'ink'; readonly ink: string } | { readonly kind: 'pause'; readonly why: 'question' | 'person' } | { readonly kind: 'resume' } | { readonly kind: 'cancel' };
+export type Change = { readonly kind: 'ink'; readonly ink: string } | { readonly kind: 'quantity'; readonly quantity: number; readonly from: number } | { readonly kind: 'settled' } | { readonly kind: 'pause'; readonly why: 'question' | 'person' } | { readonly kind: 'resume' } | { readonly kind: 'cancel' };
 /** Lifts a question or the person's own pause. A pause somebody else set comes back once the question is settled. */
 const release = ({ hold, heldBy, also: _, ...rest }: Order, by: string): Order => (hold === 'question' && heldBy && heldBy !== by ? { ...rest, hold: 'person', heldBy } : rest);
 const mayLift = (o: Order, by: string) => (o.hold === 'question' ? by === o.customer : by === o.customer ? !o.heldBy || o.heldBy === by || !!o.also : o.heldBy !== o.customer);
@@ -359,13 +373,30 @@ export function change(id: string, c: Change, by?: string): boolean {
       if (o.id !== id || o.stage !== 'queued') return o;
       const who = by ?? (c.kind === 'resume' ? '' : o.customer);
       // Only the customer decides what is printed. Only they can answer a question that was put to them.
-      if ((c.kind === 'ink' || c.kind === 'cancel') && who !== o.customer) return o;
+      if ((c.kind === 'ink' || c.kind === 'cancel' || c.kind === 'quantity') && who !== o.customer) return o;
       if (c.kind === 'resume' && o.hold && !mayLift(o, who)) return o;
+      // A paid order keeps its size, and the figure must be one the shop sells and still the one that was shown.
+      if (c.kind === 'quantity' && (o.paid || o.quantity !== c.from || fit(productOf(o.product), c.quantity) !== c.quantity)) return o;
+      // Answers a question only: a pause somebody set by hand stays theirs.
+      if (c.kind === 'settled') {
+        if (o.hold !== 'question' || who !== o.customer || openRevision(o, d.messages)) return o;
+        done = true;
+        const { hold: _h, ...free } = o;
+        return o.heldBy ? { ...o, hold: 'person' as const } : free;
+      }
+      // While a follow-up is unanswered, nothing else may let the job go.
+      const unanswered = openRevision(o, d.messages) !== null;
+      if (c.kind === 'resume' && o.hold === 'question' && unanswered) return o;
       done = true;
       o = unarm(o);
+      if (c.kind === 'quantity') {
+        // The same single order at a new size: price and terms are quoted again, and any hold stays.
+        const terms = quote(productOf(o.product), c.quantity);
+        return note({ ...o, quantity: c.quantity, total: terms.total, terms }, `Quantity changed from ${o.quantity} to ${c.quantity}`);
+      }
       // A new ink answers a question or the customer's own pause, never one the shop set.
       const { also: _, ...shops } = o;
-      if (c.kind === 'ink') return note({ ...(o.hold === 'person' && o.heldBy && o.heldBy !== who ? shops : release(o, who)), ink: c.ink }, `Ink changed from ${o.ink} to ${c.ink}`);
+      if (c.kind === 'ink') return note({ ...(o.hold === 'person' && o.heldBy && o.heldBy !== who ? shops : unanswered && o.hold === 'question' ? o : release(o, who)), ink: c.ink }, `Ink changed from ${o.ink} to ${c.ink}`);
       // An open question outlasts an ordinary pause: resuming must still answer it.
       if (c.kind === 'pause' && c.why === 'question') return o.hold === 'question' ? o : note({ ...o, hold: 'question' }, 'Paused by Klərvoians until the customer answers');
       if (c.kind === 'pause') return o.hold ? heldAlso(o, who) : note({ ...o, hold: 'person', heldBy: who }, 'Paused');

@@ -5,8 +5,11 @@ import { chance } from '../shop/assist.ts';
 import { abilities, readLocally, readMessage } from '../shop/ask.ts';
 import { INK_NAMES, money, productOf, STAGE_NAMES } from '../shop/catalog.ts';
 import { frameOf, inkNow, runOf, stageOf, type FrameNow } from '../shop/run.ts';
-import { settleLate } from '../shop/chat.ts';
+import { send, settleLate } from '../shop/chat.ts';
+import { EtaCard } from './EtaCard.tsx';
+import { RevisionCard } from './Revision.tsx';
 import { ARM, armedLeft, gateOf } from '../shop/plan.ts';
+import { OrderActions } from './OrderActions.tsx';
 import { Advisor } from './Advisor.tsx';
 import { ContactCard } from './ContactCard.tsx';
 import { PrinterStatus } from '../ui/PrinterStatus.tsx';
@@ -180,12 +183,15 @@ export function OrderPage() {
   const canAdvance = step && (step === 'collected' ? me.role !== 'staff' : me.role !== 'customer');
   const link = linkFor(order, opened);
   const clear = stage !== 'queued' || gateOf(db, order, now).verdict === 'start';
+  const stepButton = canAdvance && <button type="button" className="primary" disabled={!clear || armedLeft(order, now) !== undefined} onClick={once(() => { if (step === 'printing') { if (arm(order.id, me.name)) setWatching(true); } else { advance(order.id, stage, me.name); if (step === 'ready') cue('done'); } })}>{{ printing: 'Start the press', ready: 'Printed and checked', collected: 'Hand it over' }[step as 'printing' | 'ready' | 'collected']}</button>;
   return (
     <div className="order">
       <header className="page-head" data-in><button type="button" className="icon-button" aria-label="Back to orders" onClick={() => go('orders')}><Icon name="back" /></button><div><h1>{order.label}</h1><p className="muted">{order.id}, {nameOf(db, order.customer)}</p></div>
-        <div className="row">{(stage === 'printing' || armedLeft(order, now) !== undefined) && <button type="button" onClick={() => setWatching(true)}><Icon name="press" /> Printer status</button>}{canAdvance && <button type="button" className="primary" disabled={!clear || armedLeft(order, now) !== undefined} onClick={once(() => { if (step === 'printing') { if (arm(order.id, me.name)) setWatching(true); } else { advance(order.id, stage, me.name); if (step === 'ready') cue('done'); } })}>{{ printing: 'Start the press', ready: 'Printed and checked', collected: 'Hand it over' }[step as 'printing' | 'ready' | 'collected']}</button>}<button type="button" onClick={() => setInvoice(now)}><Icon name="file" /> Invoice</button></div></header>
+        <div className="row">{(live ? stage === 'printing' : armedLeft(order, now) !== undefined) && <button type="button" onClick={() => setWatching(true)}><Icon name="press" /> Printer status</button>}{live && stepButton}<button type="button" onClick={() => setInvoice(now)}><Icon name="file" /> Invoice</button></div></header>
       {watching && <PrinterStatus order={order} now={now} onClose={() => setWatching(false)} onCancel={me.role === 'customer' ? undefined : () => disarm(order.id, me.name)} onChecked={me.role === 'customer' || stage !== 'printing' ? undefined : () => { advance(order.id, 'printing', me.name); cue('done'); }} />}
       <div className="order-main">
+        <RevisionCard order={order} stage={stage} />
+        <EtaCard order={order} now={now} />
         <Advisor order={order} stage={stage} now={now} />
         {live ? <><Hero order={order} frame={frame} left={left} duration={run.config.duration} start={run.config.start} />
           {me.role === 'customer' && stage === 'live' && left > 0 && <Change order={order} frame={frame} />}
@@ -193,6 +199,7 @@ export function OrderPage() {
           <section className="panel" data-in><h2>What was sent</h2><Attempts frame={frame} /></section>
           <section className="panel" data-in><h2>Evidence</h2><ol className="evidence" role="list">{[...frame.log].reverse().filter((e) => e.source !== 'Tester' || e.note === 'Quarantined').map((e) => <li key={e.id} data-from={e.source}><time>{time(run.config, e.at)}</time><div><b>{{ Requester: 'Customer', Klərvoians: 'Klərvoians', Shop: 'Press', Tester: 'Press desk', Staff: 'Staff' }[e.source]}</b> {e.text}{e.note && e.source !== 'Requester' && <small>{e.note}</small>}</div></li>)}</ol></section></>
           : <><Late order={order} />{stage === 'queued' && <Waiting key={order.ink} order={order} />}<section className="panel track" data-in><ol role="list">{FLOW.map((s) => <li key={s} data-done={FLOW.indexOf(s) <= FLOW.indexOf(stage) || undefined} aria-current={s === stage ? 'step' : undefined}><i aria-hidden="true" />{STAGE_NAMES[s]}</li>)}</ol></section>
+            <OrderActions order={order} stage={stage} step={stepButton} canReorder={me.role === 'customer'} onAsk={me.id === order.customer && (stage === 'queued' || stage === 'printing' || stage === 'ready') ? (text) => { send(order.id, me.id, text); } : undefined} onReorder={() => go('new', `${order.product}*${order.quantity}`)} onPrinter={() => setWatching(true)} />
             <section className="panel" data-in><h2>History</h2><ol className="evidence" role="list">{[...order.notes].reverse().map((n) => <li key={n.at + n.text}><time>{timeOf(n.at)}</time><div>{n.text}</div></li>)}</ol></section></>}
         {order.customer !== 'walk-in' && <section className="panel" data-in><h2>Messages</h2><Thread id={order.id} /><Composer thread={order.id} hint="Write a message" /></section>}
       </div>

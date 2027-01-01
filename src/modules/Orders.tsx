@@ -1,3 +1,4 @@
+import { useRemembered } from '../ui/Filter.tsx';
 import { useState, type MouseEvent } from 'react';
 import { sum } from '../analytics/insight.ts';
 import { punctual } from '../analytics/kpis.ts';
@@ -53,8 +54,8 @@ const FLOW: readonly Stage[] = ['live', 'queued', 'printing', 'ready', 'collecte
 export function Orders() {
   const { db, me, go } = useDesk();
   const now = useNow();
-  const [filter, setFilter] = useState<'open' | 'done' | 'all'>('open');
-  const [find, setFind] = useState('');
+  const [filter, setFilter] = useRemembered<'open' | 'done' | 'all'>(me.id, 'orders', 'open', ['open', 'done', 'all']);
+  const [find, setFind] = useRemembered<string>(me.id, 'orders.find', '');
   const all = ordersFor(db, me);
   const isDone = (o: Order) => ['collected', 'cancelled'].includes(stageOf(o, now));
   const list = all.filter((o) => (filter === 'all' || (filter === 'done') === isDone(o)) && `${o.id} ${o.label} ${nameOf(db, o.customer)} ${inkNow(o, now)}`.toLowerCase().includes(find.trim().toLowerCase()));

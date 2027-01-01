@@ -3,8 +3,14 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 
 const file = new URL('../.env.local', import.meta.url);
-const ask = createInterface({ input: process.stdin, output: process.stdout });
-const keys = (await ask.question('Paste your Gemini keys (commas or spaces between them), then press Enter:\n')).split(/[\s,;]+/).filter((k) => k.length > 20);
+const ask = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+// What is pasted stays off the screen and out of the scrollback.
+let muted = false;
+const show = ask._writeToOutput.bind(ask);
+ask._writeToOutput = (text) => { if (!muted) show(text); };
+const pending = ask.question('Paste your Gemini keys (commas or spaces between them), then press Enter. They stay hidden.\n');
+muted = true;
+const keys = (await pending).split(/[\s,;]+/).filter((k) => k.length > 20);
 ask.close();
 if (!keys.length) {
   console.log('No key found. Nothing was changed.');

@@ -1,3 +1,4 @@
+import { useFilter } from '../ui/Filter.tsx';
 import { InvoiceAttachment } from './Invoice.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { replyTime } from '../analytics/kpis.ts';
@@ -76,6 +77,8 @@ export function Messages() {
   const open = place.arg && threads.includes(place.arg) ? place.arg : undefined;
   const shown = open ?? threads[0];
   const title = (t: string) => (t === 'floor' ? 'Shop floor' : db.orders.find((o) => o.id === t)?.label ?? t);
+  const { bar, matches } = useFilter(me.id, 'messages');
+  const listed = threads.filter((t) => matches(`${t} ${title(t)} ${last(t)?.text ?? ''}`));
   if (!shown) return <Empty icon="chat" title="Messages appear with your first order" />;
   const mine = db.messages.filter((m) => threads.includes(m.thread));
   const times = replyTime(mine, db.orders);
@@ -91,7 +94,7 @@ export function Messages() {
         <Kpi name="Waiting for a yes or no" value={String(held)} note={held ? 'Those jobs are paused' : 'No open questions'} tone={held ? 'bad' : undefined} />
       </Kpis>
       <div className="talk" data-open={open ? true : undefined}>
-        <div className="stack talk-list-side"><section className="panel talk-list" data-in aria-label="Conversations"><ul role="list">{threads.map((t) => <li key={t}><button type="button" aria-current={t === shown || undefined} onClick={() => go('messages', t)}><b>{title(t)}</b><small>{last(t) ? `${nameOf(db, last(t)!.from)}: ${last(t)!.text}` : 'No messages yet'}</small>{t !== 'floor' && <small>{t}</small>}</button></li>)}</ul></section>
+        <div className="stack talk-list-side"><section className="panel talk-list" data-in aria-label="Conversations">{bar}{!listed.length && <p className="muted small">Nothing matches.</p>}<ul role="list">{listed.map((t) => <li key={t}><button type="button" aria-current={t === shown || undefined} onClick={() => go('messages', t)}><b>{title(t)}</b><small>{last(t) ? `${nameOf(db, last(t)!.from)}: ${last(t)!.text}` : 'No messages yet'}</small>{t !== 'floor' && <small>{t}</small>}</button></li>)}</ul></section>
           {busy.length > 1 && <div data-in><Figure title="Messages by conversation" head={['Conversation', 'Messages']} rows={busy.map((b) => ({ name: b.name, cells: [String(b.value)] }))}><Bars rows={busy} format={String} /></Figure></div>}</div>
         <section className="talk-main panel" data-in><header><button type="button" className="icon-button only-small" aria-label="All messages" onClick={() => go('messages')}><Icon name="back" /></button><h2>{title(shown)}</h2>{shown !== 'floor' && <button type="button" className="quiet" onClick={() => go('order', shown)}>Open order</button>}</header>
           <Thread id={shown} /><Composer key={shown} thread={shown} hint={shown === 'floor' ? 'Tell the team' : 'Write a message'} /></section>

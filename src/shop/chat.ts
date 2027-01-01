@@ -2,6 +2,7 @@ import { dead, defaults, type Config, type Edit, type Intent } from '../engine/o
 import { readRequest } from './advise.ts';
 import { answer, topicOf } from './answer.ts';
 import { readLocally } from './ask.ts';
+import { describe, readRevision } from './revise.ts';
 import { nameOf } from './access.ts';
 import { INK_NAMES } from './catalog.ts';
 import { frameOf, replay, stageOf, type FrameNow } from './run.ts';
@@ -241,6 +242,13 @@ export function send(thread: string, from: string, text: string): Heard | null {
   const heard = listen(thread, from, text);
   const order = orderOf(thread);
   // Klərvoians answers a question at once from the record, unless it has already spoken or is waiting for a yes.
+  // Quantity, size and extras: pause a waiting job and say what happens next. A button decides.
+  const revision = order?.customer === from ? readRevision(text) : null;
+  if (revision && !heard && !since(had).some((m) => m.thread === thread && m.from === 'latch')) {
+    const held = order!.stage === 'queued' && change(thread, { kind: 'pause', why: 'question' }, from);
+    const open = stageOf(order!, Date.now()) !== 'collected' && stageOf(order!, Date.now()) !== 'cancelled';
+    say(thread, 'latch', `I read that as: ${describe(revision)}. ${held ? 'I paused the job. Choose at the top of the order.' : open ? 'This run cannot change now. The order page shows what can still be done.' : 'This order is closed, so nothing changed.'}`);
+  }
   if (!heard && order?.customer === from && !since(had).some((m) => m.thread === thread && m.from === 'latch')) {
     const reply = answer(current(), order, text, Date.now());
     if (reply) say(thread, 'latch', reply);

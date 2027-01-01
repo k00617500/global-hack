@@ -1,6 +1,7 @@
+import { useFilter } from '../ui/Filter.tsx';
 import { useState } from 'react';
 import { removePin } from '../shop/pins.ts';
-import { addPerson, assign, clockIn, clockOut, removeOperator, saveDuty, useNow } from '../shop/store.ts';
+import { addOperator, assign, clockIn, clockOut, removeOperator, saveDuty, useNow } from '../shop/store.ts';
 import { DAYS, dutyOf, hoursThisWeek, jobsOf, operators, PRESENCE, presence, proposals } from '../shop/team.ts';
 import type { Person } from '../shop/types.ts';
 import { once, Select, TextField, Toggle } from '../ui/fields.tsx';
@@ -24,7 +25,7 @@ function Member({ person }: { readonly person: Person }) {
   const remove = async () => { try { if (!removeOperator(person.id)) throw new Error('That was not saved.'); await removePin(person.id); } catch (e) { setFailed(e instanceof Error ? e.message : 'That did not work.'); } };
   return (
     <section className="panel member" data-in>
-      <header><Face person={person} size={44} /><div><h2>{person.name}</h2><small data-state={state}>{PRESENCE[state]}</small></div>
+      <header><Face person={person} size={44} /><div><h2>{person.name}</h2><small data-state={state}>{person.code ? `${person.code}, ` : ''}{PRESENCE[state]}</small></div>
         {(boss || own) && state !== 'leave' && <button type="button" className={state === 'in' ? undefined : 'primary'} onClick={once(() => (state === 'in' ? clockOut(person.id) : clockIn(person.id)))}>{state === 'in' ? 'Clock out' : 'Clock in'}</button>}</header>
       <p className="muted small">{hoursThisWeek(duty, now).toFixed(1)} h this week. Shift {HOURS[duty.from]!.label} to {HOURS[duty.to]!.label}, {duty.days.map((d) => DAYS[d]).join(', ') || 'no days'}.</p>
       {jobs.length ? <ul className="chips" role="list">{jobs.map((o) => <li key={o.id}><button type="button" onClick={() => go('order', o.id)}>{o.label}</button></li>)}</ul> : <p className="muted small">No jobs assigned.</p>}
@@ -44,6 +45,7 @@ export function Team() {
   const { db, me } = useDesk();
   const now = useNow();
   const [name, setName] = useState('');
+  const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [later, setLater] = useState(false);
   const boss = me.role === 'shop';
@@ -52,10 +54,12 @@ export function Team() {
   const unnamed = db.orders.filter((o) => ['live', 'queued', 'printing'].includes(o.stage) && !team.some((p) => p.id === o.staff)).length;
   const count = (state: string) => team.filter((p) => presence(dutyOf(db, p.id), now) === state).length;
   const add = () => {
-    try { addPerson({ name, role: 'staff', prefs: { focus: 'press', pace: 'ask', ai: false } }); setName(''); setError(''); } catch (e) { setError(e instanceof Error ? e.message : 'That did not work.'); }
+    try { addOperator(name, code); setName(''); setCode(''); setError(''); } catch (e) { setError(e instanceof Error ? e.message : 'That did not work.'); }
   };
   // An operator sees their own card first.
-  const shown = boss ? team : [...team].sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id));
+  const { show, bar, matches } = useFilter(me.id, 'team', [['all', 'All'], ['in', 'Clocked in'], ['leave', 'On leave']] as const);
+  const sorted = boss ? team : [...team].sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id));
+  const shown = sorted.filter((p) => (show === 'all' || presence(dutyOf(db, p.id), now) === show) && matches(`${p.name} ${p.code ?? ''}`));
   return (
     <>
       <header className="page-head" data-in><h1>Press team</h1></header>
@@ -70,8 +74,10 @@ export function Team() {
           <ul className="verdicts" role="list">{offered.map(({ order, person }) => <li key={order.id}><Icon name="press" /><div><b>{order.label} to {person.name}</b><small>Least to do among those here now.</small></div><button type="button" onClick={once(() => assign(order.id, person.id, person.name))}>Approve</button></li>)}</ul>
           <div className="row"><button type="button" className="primary" onClick={once(() => offered.forEach(({ order, person }) => assign(order.id, person.id, person.name)))}>Approve all</button><button type="button" className="quiet" onClick={() => setLater(true)}>Not now</button></div></section>}
         {boss && unnamed > 0 && !offered.length && <p className="muted" data-in>Nobody is clocked in or due. Clock someone in and Klərvoians suggests who takes what.</p>}
+        {bar}
+        {!shown.length && <p className="muted">Nobody matches.</p>}
         <div className="grid">{shown.map((p) => <div key={p.id} data-span="6"><Member person={p} /></div>)}</div>
-        {boss && <form className="panel stack" data-in onSubmit={(e) => { e.preventDefault(); add(); }}><h3>Add an operator</h3><TextField label="Name" value={name} max={32} onChange={setName} />{error && <p className="error" role="alert">{error}</p>}<p className="muted small">They sign in with the starter PIN 0000 and then choose their own.</p><div><button className="primary" disabled={!name.trim()}>Add</button></div></form>}
+        {boss && <form className="panel stack" data-in onSubmit={(e) => { e.preventDefault(); add(); }}><h3>Add an operator</h3><TextField label="Name" value={name} max={32} onChange={setName} /><TextField label="Staff ID (made for you if left empty)" value={code} max={12} onChange={setCode} />{error && <p className="error" role="alert">{error}</p>}<p className="muted small">Each operator has their own staff ID, so two people with the same name stay apart. They sign in with the starter PIN 0000 and then choose their own.</p><div><button className="primary" disabled={!name.trim()}>Add</button></div></form>}
       </div>
     </>
   );

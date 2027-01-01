@@ -1,3 +1,4 @@
+import { useFilter } from '../ui/Filter.tsx';
 import { useEffect, useState } from 'react';
 import { dayOf, timeOf } from '../shop/access.ts';
 import { newsFor, unread } from '../shop/news.ts';
@@ -18,7 +19,9 @@ export function Inbox() {
   const fresh = unread(news, me);
   useEffect(() => { if (fresh) updatePerson(me.id, { seen: Date.now() }); }, [fresh, me.id]);
   const hot = alertsFor(db, me, now).filter((a) => a.hot);
-  const days = [...new Set(news.map((n) => dayOf(n.at)))];
+  const { show, bar, matches } = useFilter(me.id, 'inbox', [['all', 'All'], ['messages', 'Messages'], ['orders', 'Order updates']] as const);
+  const shown = news.filter((n) => (show === 'all' || (show === 'messages') === !!n.thread) && matches(`${n.who} ${n.text}`));
+  const days = [...new Set(shown.map((n) => dayOf(n.at)))];
   return (
     <>
       <header className="page-head" data-in><h1>Notifications</h1></header>
@@ -27,8 +30,9 @@ export function Inbox() {
         <Kpi name="Need an answer" value={String(hot.length)} note={hot[0]?.text ?? 'Nothing is waiting on you'} tone={hot.length ? 'bad' : undefined} />
         <Kpi name="Messages" value={String(news.filter((n) => n.thread).length)} note="From people on your orders" />
       </Kpis>
-      {!news.length && <Empty icon="bell" title="Nothing has happened yet" />}
-      {days.map((d) => <section className="panel news" key={d} data-in><h3>{d}</h3><ul role="list">{news.filter((n) => dayOf(n.at) === d).map((n) => (
+      {news.length > 0 && bar}
+      {!shown.length && <Empty icon="bell" title={news.length ? 'Nothing matches' : 'Nothing has happened yet'} />}
+      {days.map((d) => <section className="panel news" key={d} data-in><h3>{d}</h3><ul role="list">{shown.filter((n) => dayOf(n.at) === d).map((n) => (
         <li key={n.id}><button type="button" data-new={n.at > since || undefined} data-hot={n.hot || undefined} onClick={() => (n.thread ? go('messages', n.thread) : go('order', n.order))}><Icon name={n.hot ? 'alert' : n.thread ? 'chat' : 'press'} /><span><b>{n.who}</b><small>{n.text}</small></span><time>{timeOf(n.at)}</time></button></li>))}</ul></section>)}
       <p className="muted small">Open tabs in this browser hear of a change at once. Other devices do not share this shop’s records yet.</p>
     </>

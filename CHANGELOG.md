@@ -21,6 +21,15 @@
 - A banner at the top of every dialog.
 - Every follow-up from a customer is acknowledged and listed for the team, whatever state the order is in.
 - Two profiles on one device may use the same PIN.
+- A bar at the top of every page says what is printing now.
+- Operators have a unique staff ID, so a shared name is never mistaken.
+- Lists have filters and search, remembered for each person.
+- Each open order shows an estimated production time with its sum: jobs ahead, ink washing, press time and accepted
+  extras, and whether that meets the time it was needed.
+- Every decision is posted as an auto-generated notice that says what was decided and why, in plain words.
+- Follow-ups about quantity, size and extras are read and shown with buttons. A waiting job is paused and repriced on
+  your yes; a job already on the press offers the extra as its own order.
+- Quick actions under an order's progress: next step, printer status, message, tracking link, order again, invoice.
 - The assistant names each job it suggests printing, and says so when the AI account needs payment.
 - A list of the world's languages in the profile. Menus follow it in 14 languages and stay in English otherwise.
 - Optional main language, phone, email and address, shown to the shop on a customer's order. They stay in the

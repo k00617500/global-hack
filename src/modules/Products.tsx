@@ -1,3 +1,4 @@
+import { useFilter } from '../ui/Filter.tsx';
 import { useState } from 'react';
 import { insight, sum } from '../analytics/insight.ts';
 import { margin } from '../analytics/kpis.ts';
@@ -58,6 +59,9 @@ export function Products() {
   const [menu, setMenu] = useState<MenuAt | null>(null);
   const list = products();
   const sale = list.filter((p) => !p.hidden);
+  const { me } = useDesk();
+  const { show, bar, matches } = useFilter(me.id, 'products', [['all', 'All'], ['sale', 'On sale'], ['hidden', 'Hidden']] as const);
+  const cards = list.filter((p) => (show === 'all' || (show === 'hidden') === !!p.hidden) && matches(`${p.name} ${p.note}`));
   const mix = insight(now).mix;
   const sold = (p: Product) => (mix.find((m) => m.id === p.id)?.revenue ?? 0) + sum(db.orders.filter((o) => o.product === p.id && stageOf(o, now) !== 'cancelled').map((o) => o.total));
   const left = (p: Product) => margin(p.price, db.stock.find((s) => s.id === p.stock)?.cost ?? 0, p.yield);
@@ -77,7 +81,9 @@ export function Products() {
         <Kpi name="Left after material" value={`${Math.round((sum(sale.map(left)) / Math.max(1, sale.length)) * 100)}%`} note="Average share of the price" />
         <Kpi name="Thinnest margin" value={keep.at(-1)?.name ?? 'None'} note={`${Math.round(keep.at(-1)?.value ?? 0)}% left after material`} />
       </Kpis>
-      <div className="cards">{list.map((p, i) => { const s = db.stock.find((x) => x.id === p.stock); return (
+      {bar}
+      {!cards.length && <p className="muted">Nothing matches.</p>}
+      <div className="cards">{cards.map((p, i) => { const s = db.stock.find((x) => x.id === p.stock); return (
         <article key={p.id} className="card" data-off={p.hidden || undefined} data-in onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, items: actions(p) }); }}>
           <Photo shape={p.shape} ink={INK_NAMES[i % INK_NAMES.length]!} label={p.name} />
           <div><b>{p.name}</b><small>{p.note || 'No description'}</small></div>

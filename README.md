@@ -17,7 +17,7 @@ runs print**. Around that one decision this repository builds a working demo pri
 | Item | Current value |
 | --- | --- |
 | Version | 2.0.0 |
-| Tests | 402 of 402 passing in 23 files |
+| Tests | 428 of 428 passing in 26 files |
 | Runtime dependencies | @fontsource-variable/geist 6.0.2, @fontsource-variable/manrope 6.0.0, gsap 3.15.1, lucide-react 1.98.0, qrcode-generator 2.0.4, react 19.3.1, react-dom 19.3.1, three 0.188.0 |
 | Build and test tools | vite 8.4.6, typescript 7.1.2, vitest 5.1.2 |
 <!-- status:end -->

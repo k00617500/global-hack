@@ -20,6 +20,8 @@ export interface Person {
   readonly role: Role;
   readonly tint: number;
   readonly demo?: boolean;
+  /** Staff ID: tells two people with one name apart. */
+  readonly code?: string;
   readonly contact?: Contact;
   readonly prefs: Prefs;
 }

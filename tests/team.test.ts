@@ -33,3 +33,14 @@ describe('the press team', () => {
     expect(proposals(db, NOON)).toEqual([]);
   });
 });
+
+describe('operators who share a name', () => {
+  it('are told apart by a staff ID that nobody else has', async () => {
+    const { addOperator } = await import('../src/shop/store.ts');
+    const first = addOperator('Sam Lee');
+    const second = addOperator('Sam Lee');
+    expect(second.code).not.toBe(first.code);
+    expect(second.name).toBe(`Sam Lee (${second.code})`);
+    expect(() => addOperator('Other', first.code)).toThrow('already');
+  });
+});

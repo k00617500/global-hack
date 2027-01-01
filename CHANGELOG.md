@@ -19,6 +19,7 @@
 - Editing the model router no longer restarts the local server under open pages.
 - The confirmation card no longer promises a cancel choice that has passed, and it names the ink really at the press.
 - A model's reading of “stop” asks before cancelling, and AI errors no longer say what is wrong with the account.
+- Taking a delivery or deleting a design closed the dialog and crashed the page. Both work again.
 - The Ask Latch box no longer runs off the side of narrow phones.
 - PIN screens are centred with even spacing.
 

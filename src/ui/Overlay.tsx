@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, type IconName } from './Icon.tsx';
 
@@ -12,7 +12,8 @@ const host = () => sheets.at(-1) ?? document.body;
 /** A native dialog: focus stays inside, Escape closes it, and it returns focus where it came from. */
 export function Sheet({ title, onClose, children, wide }: { readonly title: string; readonly onClose: () => void; readonly children: ReactNode; readonly wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // Before paint, so a closing dialog gives its toasts back before anything tries to show them.
+  useLayoutEffect(() => {
     const d = ref.current;
     if (!d) return;
     d.showModal();
@@ -36,7 +37,7 @@ export function Toasts({ children }: { readonly children: ReactNode }) {
   // The top layer is the only place above a dialog's backdrop, and the last one opened wins.
   useEffect(() => {
     const el = box.current;
-    if (!el?.showPopover) return;
+    if (!el?.isConnected || !el.showPopover) return;
     if (el.matches(':popover-open')) el.hidePopover();
     if (list.length) el.showPopover();
   }, [list, place]);

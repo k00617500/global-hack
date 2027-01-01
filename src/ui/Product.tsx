@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { productOf } from '../shop/catalog.ts';
-import type { Shape } from '../shop/types.ts';
+import { iconOf } from './fields.tsx';
 import { Icon } from './Icon.tsx';
 import { still } from './Mark.tsx';
 import type { Look } from './stage3d.ts';
@@ -16,7 +16,7 @@ export function Photo({ shape, ink, label, image }: Look) {
     load().then((m) => m.shoot({ shape, ink, label, image })).then((url) => { if (live) set(url); }).catch(() => undefined);
     return () => { live = false; };
   }, [shape, ink, label, image]);
-  return <span className="photo">{src ? <img src={src} alt="" /> : <Icon name={shape as Shape} size={26} />}</span>;
+  return <span className="photo">{src ? <img src={src} alt="" /> : <Icon name={iconOf(shape)} size={26} />}</span>;
 }
 
 /** The printed piece in 3D. Drag or use the arrow keys to turn it. */
@@ -93,6 +93,6 @@ export function Viewer({ shape, ink, label, image }: Look) {
     }).catch(() => { if (!closed) fail(true); });
     return () => { closed = true; clean(); };
   }, []);
-  if (failed) return <div className="viewer"><Icon name={shape} size={90} /><p className="muted small">3D preview needs WebGL, which is off in this browser.</p></div>;
+  if (failed) return <div className="viewer"><Icon name={iconOf(shape)} size={90} /><p className="muted small">3D preview needs WebGL, which is off in this browser.</p></div>;
   return <div className="viewer"><canvas ref={canvas} tabIndex={0} role="img" aria-label={`${productOf(shape).name} in ${ink}. Use the left and right arrow keys to turn it.`} /></div>;
 }

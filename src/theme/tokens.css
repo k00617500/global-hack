@@ -1,27 +1,34 @@
+/* One look: black, hairlines and green. The gradient is for the one main action on a screen. */
 :root {
   color-scheme: dark;
-  --r: 6px;
-  --r-l: 10px;
+  --r-s: 3px;
+  --r: 5px;
+  --r-l: 8px;
   --head: 'Manrope Variable', -apple-system, 'Segoe UI', system-ui, sans-serif;
   --body: 'Geist Variable', -apple-system, 'Segoe UI', system-ui, sans-serif;
-  --bg: light-dark(#eef2f1, #090d0e);
-  --surface: light-dark(#fff, #101617);
-  --raised: light-dark(#e3eae8, #1a2324);
-  --text: light-dark(#0a1a1b, #eff6f4);
-  --muted: light-dark(#4a5c5c, #9fb1b0);
-  --line: light-dark(#d3dddb, #223031);
-  --line-strong: light-dark(#8fa3a1, #4a5e5e);
-  --accent: light-dark(#00766a, #43ecd0);
-  --soft: light-dark(#cdf3ea, #0f312e);
-  --bad: light-dark(#b3261e, #ff9a8d);
-  --bad-soft: light-dark(#fbe3df, #3a1714);
-  --warn: light-dark(#8a5300, #ffc46b);
-  --ink: #04211d;
-  --glow: linear-gradient(105deg, #ccff68, #2fe6c4 58%, #5cc8ff);
-  --bar-a: light-dark(#0fa48f, #43ecd0);
-  --bar-b: light-dark(#2f63ff, #1d4fd8);
-  --pad: clamp(16px, 2.4vw, 40px);
+  --bg: #000;
+  --surface: #101412;
+  --panel: #0c100e;
+  --glass: #0c100ed9;
+  --raised: #19201c;
+  --text: #f3f8f5;
+  --muted: #a2afa8;
+  --line: #ffffff1c;
+  --line-strong: #ffffff38;
+  --apple: #8bd450;
+  --moss: #4f7f3a;
+  --teal: #20b99a;
+  --blue: #5b9cff;
+  --accent: var(--apple);
+  --soft: #14271a;
+  --bad: #ff9a8a;
+  --bad-soft: #35160f;
+  --warn: #f5c46b;
+  --glow: linear-gradient(110deg, var(--apple), var(--teal) 62%, var(--blue));
+  --on-glow: #07130a;
+  --series-a: var(--teal);
+  --series-b: var(--blue);
+  --pad: clamp(16px, 3vw, 48px);
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
-:root[data-theme='light'] { color-scheme: light; }
-:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-size='large'] { zoom: 1.12; }

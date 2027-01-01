@@ -1,21 +1,21 @@
-import { money, productOf, quote } from './catalog.ts';
+import { money, SHOP, productOf, termsOf } from './catalog.ts';
 import { logoBox, qrMatrix } from './ticket.ts';
 import type { Order } from './types.ts';
 
 export function invoiceLines(order: Order) {
   const product = productOf(order.product);
-  const q = quote(product, order.quantity);
+  const q = termsOf(order);
   return { number: `INV-${order.id.slice(3)}`, product, rows: [
     { text: `${order.quantity} × ${product.name}, ${order.ink}`, note: q.off ? `${product.note}. ${Math.round(q.off * 100)}% volume price` : product.note, each: q.unit, total: Math.round(q.unit * order.quantity * 100) / 100 },
     { text: 'Press setup', note: 'Charged once per run', each: q.setup, total: q.setup },
-  ], total: q.total };
+  ], total: order.total };
 }
 /** PDF strings are WinAnsi: escape what has meaning and replace what the built-in font cannot draw. */
 const pdfText = (s: string) => s.replaceAll('×', 'x').replace(/[^\x20-\x7e\xa0-\xff]/g, '?').replace(/[\\()]/g, '\\$&')
   .replace(/[\xa0-\xff]/g, (c) => `\\${c.charCodeAt(0).toString(8)}`);
 
 /** A real one-page PDF, written by hand so the app needs no PDF library. */
-export function invoicePdf(order: Order, customer: string, link: string): Blob {
+export function invoicePdf(order: Order, customer: string, link: string, shop = SHOP): Blob {
   const { number, rows, total } = invoiceLines(order);
   const out: string[] = [];
   const text = (x: number, y: number, size: number, s: string, bold = false, grey = 0.08) =>
@@ -25,7 +25,7 @@ export function invoicePdf(order: Order, customer: string, link: string): Blob {
     const t = i / 59;
     out.push(`${(0.02 + 0.05 * t).toFixed(3)} ${(0.25 + 0.6 * t).toFixed(3)} ${(0.3 + 0.42 * t).toFixed(3)} rg ${(i * 9.92).toFixed(2)} 812 10.2 30 re f`);
   }
-  text(48, 752, 26, 'Latch', true); text(48, 734, 10, 'Demo print shop. Not a real invoice or payment.', false, 0.4);
+  text(48, 752, 22, shop.name, true); text(48, 734, 10, `${shop.address ? `${shop.address}. ` : ''}Demo only, not a real invoice.`, false, 0.4);
   text(400, 752, 18, number, true); text(400, 734, 10, `Issued ${date(order.created)}`, false, 0.4);
   text(48, 690, 9, 'Billed to', false, 0.4); text(48, 674, 13, customer, true);
   text(220, 690, 9, 'Order', false, 0.4); text(220, 674, 13, order.id, true);

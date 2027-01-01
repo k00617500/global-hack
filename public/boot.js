@@ -44,7 +44,6 @@
     if (t === window || (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK'))) setTimeout(retry, 600);
   }, true);
   document.addEventListener('DOMContentLoaded', function () {
-    try { if (localStorage.getItem('latch.theme') === 'light' && loader()) loader().setAttribute('data-light', ''); } catch (e) { /* Dark is fine. */ }
     var root = document.getElementById('root');
     var seen = new MutationObserver(function () { if (!loader()) { seen.disconnect(); save(0); } });
     seen.observe(root, { childList: true });

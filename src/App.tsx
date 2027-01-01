@@ -11,7 +11,7 @@ import { Toasts } from './ui/Overlay.tsx';
 
 const Lab = lazy(() => import('./pages/Lab.tsx').then((m) => ({ default: m.Lab })));
 const LAB = /^#(lab|started|queued|lost-race|rejected|silent)$/;
-const VIEWS: readonly View[] = ['home', 'new', 'orders', 'order', 'designs', 'messages', 'till', 'stock', 'plan', 'latch'];
+const VIEWS: readonly View[] = ['home', 'new', 'orders', 'order', 'designs', 'messages', 'till', 'stock', 'plan', 'products', 'progress', 'inbox', 'flow', 'decide', 'learning', 'research', 'studio', 'settings', 'latch'];
 
 function placeOf(hash: string): Place {
   const [, view, ...rest] = hash.slice(1).split('/');
@@ -38,13 +38,25 @@ export function App() {
   }, []);
   const page = hash.startsWith('#app') ? (me ? 'app' : 'enter') : hash === '#enter' ? 'enter' : hash === '#new' ? 'new' : hash.startsWith('#track/') ? 'track' : LAB.test(hash) ? 'lab' : 'home';
   useEffect(() => {
-    if (page !== 'home') { window.scrollTo(0, 0); return; }
+    if (page !== 'home') { window.scrollTo({ top: 0, behavior: 'instant' }); return; }
     const target = /^#\w+$/.test(hash) ? document.getElementById(hash.slice(1)) : null;
     if (target) target.scrollIntoView();
-    else if (!hash) window.scrollTo(0, 0);
+    else if (!hash) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [page, hash]);
   // Someone who opened a link to an order still gets there after signing in.
   const enter = useCallback((id: string) => { setMe(id); if (!location.hash.startsWith('#app/')) location.hash = '#app/home'; }, [setMe]);
+  // A profile left alone for half an hour asks for its PIN again. The invented people have nothing to guard.
+  const own = !!me && !me.demo;
+  useEffect(() => {
+    if (!own) return;
+    let away = 0;
+    const look = () => {
+      if (document.hidden) away = Date.now();
+      else if (away && Date.now() - away > 1_800_000) setMe('');
+    };
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+  }, [own, setMe]);
   const leave = useCallback(() => { setMe(''); location.hash = '#'; }, [setMe]);
   const go = useCallback((view: View, arg?: string) => {
     const next = `#app/${view}${arg ? `/${encodeURIComponent(arg)}` : ''}`;

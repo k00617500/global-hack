@@ -1,3 +1,4 @@
+import { SoundButton } from '../ui/Sound.tsx';
 import { useMemo, useState } from 'react';
 import { Comparison } from '../components/Comparison.tsx';
 import { DecisionPanel } from '../components/DecisionPanel.tsx';
@@ -18,7 +19,6 @@ import { usePlayback } from '../hooks/usePlayback.ts';
 import { Segments } from '../ui/fields.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Brand } from '../ui/Mark.tsx';
-import { ThemeButton } from '../ui/Theme.tsx';
 
 interface FollowUp { readonly sentAt: number; readonly text: string }
 const BRIEF_WORLDS = WORLDS.filter((world) => BRIEF_CASES.includes(world.id));
@@ -76,7 +76,7 @@ export function Lab({ hash }: { readonly hash: string }) {
 
   return (
     <div className="lab">
-      <nav className="site-nav" aria-label="Main"><Brand /><div className="row"><ThemeButton /><a className="button" href="#demo">Try the shop</a></div></nav>
+      <nav className="site-nav" aria-label="Main"><div><Brand /><div className="row"><SoundButton /><a className="button primary" href="#demo">Try the shop</a></div></div></nav>
       <main id="main" tabIndex={-1}>
         <header className="page-head"><div><h1>Order R17, second by second</h1><p className="muted">80 red posters were sent. The reply never came. Then the producer changed their mind.</p></div>
           <button type="button" onClick={() => { onChange(BRIEF_MESSAGE); rewind(); }}><Icon name="reset" /> Reset</button></header>

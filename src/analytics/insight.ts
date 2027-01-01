@@ -1,4 +1,4 @@
-import { productOf, PRODUCTS, quote } from '../shop/catalog.ts';
+import { basicOf, PRODUCTS } from '../shop/catalog.ts';
 import { DAY, history, midnight } from '../shop/seed.ts';
 import { stageOf } from '../shop/run.ts';
 import type { Order, Shape } from '../shop/types.ts';
@@ -23,7 +23,7 @@ function build(today: number) {
     day.orders++;
     if (row.late) day.late++;
     heat[new Date(day.at + DAY / 2).getDay()]![Math.min(HOURS.length - 1, row.hour - 8)]!++;
-    const product = productOf(row.product);
+    const product = basicOf(row.product);
     if (row.started) usage[product.stock]![i]! += Math.ceil(row.quantity / product.yield);
     const m = mix.get(row.product)!;
     if (row.day >= -30) m.revenue += row.total;
@@ -47,5 +47,5 @@ export const sum = (a: readonly number[]) => a.reduce((s, v) => s + v, 0);
 /** What was sold since midnight in this browser. */
 export function todays(orders: readonly Order[], now: number) {
   const mine = orders.filter((o) => o.created >= midnight(now) && stageOf(o, now) !== 'cancelled');
-  return { revenue: sum(mine.map((o) => quote(productOf(o.product), o.quantity).total)), count: mine.length };
+  return { revenue: sum(mine.map((o) => o.total)), count: mine.length };
 }

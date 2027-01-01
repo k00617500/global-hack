@@ -1,0 +1,11 @@
+/** What people call an ink this shop has, in the languages the reader was trained on. Used to suggest an ink, never to change one. */
+export const INK_WORDS: Readonly<Record<string, readonly string[]>> = {
+  Navy: ['navy', 'azul marino', 'azul marinho', 'bleu marine', 'marineblau', 'blu navy', 'marineblauw', 'granatowy', 'granatowe', 'lacivert', 'biru dongker', 'biru laut', 'xanh navy', 'สีกรม', '紺', 'ネイビー', '남색', '네이비', '海军蓝', '海軍藍', '藏青', 'नेवी', 'নেভি', 'كحلي', 'سرمه', 'тёмно-син', 'темно-син', 'темно-синій', 'μπλε μαρίν', 'marinblå', 'bleumarin', 'כחול כהה'],
+  Red: ['red', 'pula', 'rojo', 'roja', 'vermelho', 'vermelha', 'rouge', 'rot', 'rosso', 'rood', 'czerwony', 'czerwone', 'kırmızı', 'merah', 'màu đỏ', 'สีแดง', '赤', '빨간', '빨강', '红', '紅', 'लाल', 'লাল', 'أحمر', 'احمر', 'قرمز', 'красн', 'червон', 'κόκκινο', 'röd', 'roșu', 'rosu', 'nyekundu', 'אדום'],
+  Gold: ['gold', 'golden', 'ginto', 'bulawan', 'dorado', 'dourado', 'doré', 'oro', 'goud', 'złoty', 'altın', 'emas', 'màu vàng', 'สีทอง', '金', '금색', 'सुनहरा', 'সোনালি', 'ذهبي', 'طلایی', 'золот', 'χρυσό', 'guld', 'auriu', 'dhahabu', 'זהב'],
+  Violet: ['violet', 'purple', 'lila', 'morado', 'violeta', 'roxo', 'violett', 'viola', 'paars', 'fioletowy', 'mor', 'ungu', 'màu tím', 'สีม่วง', '紫', '보라', 'बैंगनी', 'বেগুনি', 'بنفسجي', 'بنفش', 'фиолет', 'фіолет', 'μωβ', 'zambarau', 'סגול'],
+  Rose: ['rose', 'pink', 'rosas', 'rosa', 'roze', 'pembe', 'merah muda', 'màu hồng', 'สีชมพู', 'ピンク', '분홍', '粉色', '粉红', 'गुलाबी', 'গোলাপি', 'وردي', 'صورتی', 'розов', 'рожев', 'ροζ', 'ורוד'],
+  Sky: ['sky', 'celeste', 'bleu ciel', 'himmelblau', 'azzurro', 'hemelsblauw', 'biru langit', '水色', '하늘색', '天蓝', 'आसमानी', 'голуб', 'блакитн', 'γαλάζιο', 'ljusblå', 'תכלת'],
+  Forest: ['forest', 'berdeng gubat', 'verde bosque', 'vert foret', 'vert forêt', 'waldgrün', 'verde bosco', 'hijau tua', '深绿', '深緑', '진초록', 'тёмно-зелён', 'темно-зелен'],
+  Teal: ['teal', 'petrol', 'verde azulado', 'petróleo', 'bleu canard', 'turkuaz'], Lime: ['lime', 'lima', 'limette', 'limão'], Coral: ['coral', 'corail', 'koralle', 'corallo', 'koral'], Graphite: ['graphite', 'grafito', 'grafite', 'grafit', 'grafiet'], Cream: ['cream', 'crema', 'creme', 'crème', 'krem', 'kremowy', 'krim'],
+};

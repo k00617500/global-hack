@@ -1,5 +1,5 @@
 import { readFrame, simulateLive, type Result } from '../engine/live.ts';
-import { defaults, type Config, type Input } from '../engine/operation.ts';
+import { defaults, type Config, type Input, type Strategy } from '../engine/operation.ts';
 import { random } from './seed.ts';
 import type { Live, Order, Stage } from './types.ts';
 
@@ -7,7 +7,7 @@ import type { Live, Order, Stage } from './types.ts';
  * Nothing about a live order is stored except what people did and when. Every open tab replays those
  * facts through the same engine, so the customer, the shop and the press always see one version.
  */
-export function replay(live: Live, now: number): Result {
+export function replay(live: Live, now: number, strategy?: Strategy): Result {
   const end = live.config.duration + 130;
   const elapsed = Math.max(0, Math.floor((now - live.sentAt) / 1000));
   const last = live.inputs.at(-1)?.at ?? 0;
@@ -17,18 +17,20 @@ export function replay(live: Live, now: number): Result {
     ? [16, live.config.duration, at].filter((t) => t <= at)
     : [...Array.from({ length: Math.min(at, end) }, (_, i) => i + 1), at];
   const inputs: Input[] = [...live.inputs, ...ticks.map((t) => ({ at: t }))];
-  return simulateLive(live.config, inputs.sort((a, b) => a.at - b.at));
+  return simulateLive(live.config, inputs.sort((a, b) => a.at - b.at), strategy);
 }
-const memo = new Map<string, { key: string; run: Result }>();
-/** One replay per order per second, shared by every panel that asks. */
+const memo = new WeakMap<NonNullable<Order['live']>, Map<string, Result>>();
+/** One replay per immutable live-order record per second, shared by every panel that asks. */
 export function runOf(order: Order, now: number): Result | undefined {
-  if (!order.live) return undefined;
-  const key = `${order.live.sentAt}/${Math.floor((now - order.live.sentAt) / 1000)}/${order.live.inputs.length}`;
-  const hit = memo.get(order.id);
-  if (hit?.key === key) return hit.run;
-  const run = replay(order.live, now);
-  if (memo.size > 60) memo.clear();
-  memo.set(order.id, { key, run });
+  const live = order.live;
+  if (!live) return undefined;
+  const key = String(Math.floor((now - live.sentAt) / 1000));
+  let byTime = memo.get(live);
+  const hit = byTime?.get(key);
+  if (hit) return hit;
+  const run = replay(live, now);
+  if (!byTime) { byTime = new Map(); memo.set(live, byTime); }
+  byTime.set(key, run);
   return run;
 }
 export const frameOf = (run: Result) => readFrame(run, run.now);

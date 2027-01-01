@@ -1,5 +1,6 @@
 import { formatClock } from '../engine/clock.ts';
 import type { OrderView } from '../engine/orders.ts';
+import { Ping } from '../ui/Ping.tsx';
 import type { Decision } from '../engine/policy.ts';
 
 interface Props {
@@ -19,6 +20,7 @@ const STATE_LABEL: Record<OrderView['state'], string> = {
 export function DecisionPanel({ decision, orders }: Props) {
   return (
     <section className="panel decision" aria-labelledby="decision-title">
+      {orders.some((o) => o.state === 'started') && <Ping title="Press has started">Too late to change. Nothing new will be ordered.</Ping>}
       <p className="eyebrow">Agent decision</p>
       <h2 id="decision-title" aria-live="polite">
         {decision.headline}

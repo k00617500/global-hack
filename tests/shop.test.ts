@@ -20,12 +20,19 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: (k: string) => disk[k] ?? null, setItem: (k: string, v: string) => { disk[k] = v; } });
   vi.stubGlobal('navigator', { locks: { request: (_: string, f: () => Promise<unknown>) => { const next = tail.then(f); tail = next.catch(() => {}); return next; } } });
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  store.resetShop(true);
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-const draft = { customer: 'demo-mara', product: 'poster', label: 'Test run', quantity: 80, ink: 'Red', alt: 'Navy', due: NOW + 9e7, press: 'staff', cancel: true, review: false } as const;
+const draft = { customer: 'demo-mara', product: 'poster', label: 'Test run', quantity: 80, ink: 'Red', alt: 'Navy', due: NOW + 9e7, press: 'staff', cancel: true, review: false, allowTwin: true } as const;
 const order = (id: string) => store.current().orders.find((o) => o.id === id)!;
 const wait = (s: number) => vi.setSystemTime(Date.now() + s * 1000);
+const clearPress = () => {
+  for (const o of store.current().orders) {
+    if (o.stage === 'live' && stageOf(o, Date.now()) !== 'printing') store.resend(o.id, 0);
+    if (stageOf(o, Date.now()) === 'printing') store.advance(o.id, 'printing');
+  }
+};
 
 describe('an order between three people', () => {
   it('sends the replacement only after the press confirms the cancel', () => {
@@ -85,7 +92,8 @@ describe('an order between three people', () => {
     }
   });
   it('takes material off the shelf once', () => {
-    const id = store.sell([{ shape: 'tee', quantity: 12, ink: 'Teal' }], 'Ines')[0]!;
+    clearPress();
+    const id = store.sell([{ product: 'tee', quantity: 12, ink: 'Teal' }], 'Ines')[0]!;
     const shirts = () => store.current().stock.find((s) => s.id === productOf('tee').stock)!.on;
     const before = shirts();
     for (const from of ['queued', 'printing', 'ready', 'collected'] as const) { store.advance(id, from); store.advance(id, from); }
@@ -133,7 +141,7 @@ describe('an order between three people', () => {
     const setItem = localStorage.setItem;
     localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
     expect(() => store.placeOrder(draft)).toThrow(/out of space/);
-    expect(() => store.sell([{ shape: 'tee', quantity: 12, ink: 'Teal' }, { shape: 'mug', quantity: 6, ink: 'Teal' }], 'Ines')).toThrow(/out of space/);
+    expect(() => store.sell([{ product: 'tee', quantity: 12, ink: 'Teal' }, { product: 'mug', quantity: 6, ink: 'Teal' }], 'Ines')).toThrow(/out of space/);
     expect(store.instruct(first, { text: 'Stop', goal: 'stop' })).toBe(false);
     expect(order(first).live!.inputs).toHaveLength(0);
     localStorage.setItem = setItem;
@@ -170,7 +178,8 @@ describe('an order between three people', () => {
     expect(todays(store.current().orders, Date.now()).count).toBe(before);
   });
   it('ignores a step taken from a stage that has passed', () => {
-    const id = store.sell([{ shape: 'tee', quantity: 12, ink: 'Teal' }], 'Ines')[0]!;
+    clearPress();
+    const id = store.sell([{ product: 'tee', quantity: 12, ink: 'Teal' }], 'Ines')[0]!;
     store.advance(id, 'queued'); store.advance(id, 'queued');
     expect(order(id).stage).toBe('printing');
   });
@@ -178,7 +187,7 @@ describe('an order between three people', () => {
     const art = { name: 'A', image: 'data:,a', width: 9, height: 9, inks: [], coverage: 0.1, owner: 'demo-mara' };
     const old = store.saveDesign(art);
     const made = store.placeOrder({ ...draft, design: old });
-    const waiting = store.sell([{ shape: 'tee', quantity: 12, ink: 'Teal' }], 'Ines')[0]!;
+    const waiting = store.sell([{ product: 'tee', quantity: 12, ink: 'Teal' }], 'Ines')[0]!;
     store.swapDesign(waiting, old);
     const fresh = store.saveDesign({ ...art, image: 'data:,b' }, old);
     expect([order(made).design, order(waiting).design]).toEqual([old, fresh]);
@@ -231,7 +240,7 @@ describe('PINs', () => {
 });
 
 describe('tickets', () => {
-  const ticket: Ticket = { id: 'LT-10400', label: 'Café “posters” 夜市', product: 'poster', quantity: 80, ink: 'Coral', stage: 'printing', due: 1_800_000_000_000 - (1_800_000_000_000 % 60000), total: 240, at: 1_799_999_940_000 - (1_799_999_940_000 % 60000) };
+  const ticket: Ticket = { id: 'LT-10400', label: 'Café “posters” 夜市', product: 'poster', name: 'Poster', quantity: 80, ink: 'Coral', stage: 'printing', due: 1_800_000_000_000 - (1_800_000_000_000 % 60000), total: 240, at: 1_799_999_940_000 - (1_799_999_940_000 % 60000) };
   it('round-trips', () => expect(decodeTicket(encodeTicket(ticket))).toEqual(ticket));
   it.each(['', 'x', '<script>', 'a'.repeat(700), btoa('{"a":1}'), btoa(JSON.stringify(['LT-1', 'x', 'poster', -1, 'Red', 'live', 1, 1, 1])), btoa(JSON.stringify(['LT-1', 'x', 'car', 1, 'Red', 'live', 1, 1, 1])), btoa(JSON.stringify(['LT-1', 'x', 'poster', 1, 'Red', 'toString', 1, 1, 1]))])
     ('refuses a made-up code %#', (code) => expect(decodeTicket(code.replaceAll('=', ''))).toBeUndefined());

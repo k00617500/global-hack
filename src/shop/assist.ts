@@ -2,12 +2,12 @@ import { insight, sum, todays } from '../analytics/insight.ts';
 import { chanceStarted } from '../analytics/survival.ts';
 import { ordersFor, when } from './access.ts';
 import { explain } from './explain.ts';
-import { fit, INK_NAMES, money, PRODUCTS, productOf, quote, STAGE_NAMES, usual } from './catalog.ts';
+import { fit, INK_NAMES, money, onSale, productOf, quote, STAGE_NAMES, usual } from './catalog.ts';
 import { alertsFor, pressPlan, stockPlans } from './plan.ts';
 import { frameOf, runOf, stageOf } from './run.ts';
 import type { Db, Order, Person } from './types.ts';
 
-export type View = 'home' | 'new' | 'orders' | 'order' | 'designs' | 'messages' | 'till' | 'stock' | 'plan' | 'latch';
+export type View = 'home' | 'new' | 'orders' | 'order' | 'designs' | 'messages' | 'till' | 'products' | 'studio' | 'stock' | 'plan' | 'progress' | 'inbox' | 'flow' | 'decide' | 'learning' | 'research' | 'settings' | 'latch';
 export interface Step { readonly label: string; readonly view: View; readonly arg?: string }
 export interface Reply { readonly text: string; readonly from: string; readonly steps: readonly Step[] }
 
@@ -21,7 +21,7 @@ function orderFacts(o: Order, now: number): string {
 /** What a model may see: this person's own records and, for the team, shop totals. Job titles are included; people's names and PINs are not. */
 export function facts(db: Db, me: Person, now: number): string {
   const lines = [`Role: ${me.role}`, ...ordersFor(db, me).slice(0, 14).map((o) => orderFacts(o, now))];
-  if (me.role === 'customer') lines.push(`Products: ${PRODUCTS.map((p) => `${p.name} from ${money(p.price)}`).join(', ')}`, `Inks: ${INK_NAMES.join(', ')}`);
+  if (me.role === 'customer') lines.push(`Products: ${onSale().map((p) => `${p.name} from ${money(p.price)}`).join(', ')}`, `Inks: ${INK_NAMES.join(', ')}`);
   else {
     const data = insight(now);
     lines.push(`Stock: ${stockPlans(db, now).map((s) => `${s.name} ${s.on} ${s.unit}, ${Math.floor(s.daysLeft)} days, reorder at ${s.reorderAt}`).join('; ')}`);
@@ -72,7 +72,7 @@ export function lookup(question: string, db: Db, me: Person, now: number): Reply
     const f = data.forecast;
     return reply(`The last 7 days brought ${money(sum(data.days.slice(-7).map((d) => d.revenue)), false)}, and today is at ${money(todays(db.orders, now).revenue, false)}.${f ? ` The next 7 look like ${money(sum(f.next.slice(0, 7).map((d) => d.mean)), false)}, with a typical miss of ${Math.round(f.error * 100)}% a day.` : ''}`, { label: 'Open the dashboard', view: 'home' });
   }
-  const product = PRODUCTS.find((p) => q.includes(p.name.toLowerCase()) || q.includes(p.id));
+  const product = onSale().find((p) => q.includes(p.name.toLowerCase()) || q.includes(p.id));
   const count = Number(q.match(/\b\d{1,5}\b/)?.[0]);
   if (product && has(q, /price|cost|much|quote/)) {
     const n = fit(product, count || usual(product));

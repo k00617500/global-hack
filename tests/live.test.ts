@@ -57,6 +57,17 @@ describe('Live shop',()=>{
     expect(r.log.some(l=>l.note?.startsWith('Duplicate'))).toBe(true);
     expect(r.metrics.attempts).toBe(1);
   });
+  it('ignores a stale refusal after a newer queued reply', () => {
+    const r=live({provider:'manual'},[
+      {at:5,inject:{status:'queued',target:0,occurred:4,delivery:5}},
+      {at:10,edit:{text:'Stop',goal:'stop'}},
+      {at:15,inject:{status:'queued',target:0,occurred:14,delivery:15}},
+      {at:20,inject:{status:'refused',target:0,occurred:12,delivery:20}},
+    ]);
+    expect(readFrame(r,20).jobs[0]?.refused).toBeUndefined();
+    expect(r.log.some((entry)=>entry.event?.status==='refused' && entry.note==='Stale · ignored')).toBe(true);
+  });
+
   it('supports cancellation in a manual shop and holds on replacement timeout',()=>{
     const r=live({provider:'manual',timeout:true},[
       {at:10,inject:{status:'queued',target:0,occurred:9,delivery:10}},

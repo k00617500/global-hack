@@ -4,6 +4,7 @@ import { canonical, fixtures, strategies, time, type Fixture, type Strategy } fr
 import { inkFill, Select } from '../ui/fields.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { still } from '../ui/Mark.tsx';
+import { Ping } from '../ui/Ping.tsx';
 
 const END = 145;
 const CLOCK = Array.from({ length: END }, (_, i) => ({ at: i + 1 }));
@@ -52,6 +53,7 @@ export function Proof() {
         })}
       </div>
       <input type="range" min={0} max={END} value={at} aria-label="Time" aria-valuetext={time(config, at)} onChange={(e) => { setPlaying(false); setAt(Number(e.target.value)); }} />
+      {latch.jobs.some((j) => j.state === 'started') && <Ping key={id} title="Press has started">The first ink is printing, so Latch orders nothing else.</Ping>}
       <p className="proof-say" aria-live="off"><b>Latch</b> {latch.decision.reason}</p>
       <a className="text-link" href="#lab">Open the full replay with your own message <Icon name="arrow" size={16} /></a>
     </section>

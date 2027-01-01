@@ -1,21 +1,33 @@
 import { useState } from 'react';
-import { Icon } from './Icon.tsx';
 
-const KEY = 'latch.theme';
-const isLight = () => document.documentElement.dataset.theme === 'light';
-export function startTheme() {
-  let light = false;
-  try { light = localStorage.getItem(KEY) === 'light'; } catch { /* Storage is optional. Dark is the default. */ }
-  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+const KEY = 'latch.look';
+export interface Look { readonly size: 'normal' | 'large'; readonly calm: boolean }
+const PLAIN: Look = { size: 'normal', calm: false };
+let look = PLAIN;
+
+function read(): Look {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Look> | null;
+    return { size: v?.size === 'large' ? 'large' : 'normal', calm: v?.calm === true };
+  } catch { return PLAIN; /* Storage is optional. */ }
 }
-export function ThemeButton({ words }: { readonly words?: boolean }) {
-  const [light, set] = useState(isLight);
-  const flip = () => {
-    const next = light ? 'dark' : 'light';
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem(KEY, next); } catch { /* This visit only. */ }
-    set(!light);
+function show() {
+  const root = document.documentElement;
+  root.dataset.size = look.size;
+  if (look.calm) root.dataset.calm = ''; else delete root.dataset.calm;
+}
+export function startTheme() {
+  look = read();
+  show();
+}
+/** How this browser shows Latch. It belongs to the device, not to a person. */
+export function useLook() {
+  const [value, set] = useState(look);
+  const change = (next: Partial<Look>) => {
+    look = { ...look, ...next };
+    try { localStorage.setItem(KEY, JSON.stringify(look)); } catch { /* This visit only. */ }
+    show();
+    set(look);
   };
-  const label = light ? 'Dark theme' : 'Light theme';
-  return <button type="button" className={words ? '' : 'icon-button'} aria-label={label} title={label} onClick={flip}><Icon name={light ? 'moon' : 'sun'} />{words && ` ${label}`}</button>;
+  return [value, change] as const;
 }

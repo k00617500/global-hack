@@ -1,7 +1,7 @@
 import type { Db, Order, Person } from './types.ts';
 
 /** Customers see their own orders, the press sees its own jobs and anything unclaimed, the shop sees all. */
-export const ordersFor = (db: Db, me: Person): readonly Order[] => db.orders.filter((o) =>
+export const ordersFor = (db: Db, me: Pick<Person, 'id' | 'role'>): readonly Order[] => db.orders.filter((o) =>
   me.role === 'shop' || (me.role === 'customer' ? o.customer === me.id : !o.staff || o.staff === me.id));
 export const canSee = (me: Person, order: Order) => me.role === 'shop' || (me.role === 'customer' ? order.customer === me.id : !order.staff || order.staff === me.id);
 export const nameOf = (db: Db, id: string) => db.people.find((p) => p.id === id)?.name ?? (id === 'walk-in' ? 'Walk-in' : id === 'latch' ? 'Latch' : 'Someone');
@@ -19,3 +19,5 @@ export function when(due: number, now: number): string {
 }
 export const timeOf = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 export const dayOf = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+/** Which side of the counter wrote a message. */
+export const chatSides = (orders: readonly Order[], m: { readonly thread: string; readonly from: string }) => ({ customer: orders.find((o) => o.id === m.thread)?.customer === m.from });

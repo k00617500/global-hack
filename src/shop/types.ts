@@ -8,6 +8,10 @@ export interface Prefs {
   readonly focus: string;
   readonly pace: 'ask' | 'act';
   readonly ai: boolean;
+  /** Notices off. What needs the person still shows on their Today page. */
+  readonly quiet?: boolean;
+  /** Notifications up to this moment have been read. */
+  readonly seen?: number;
 }
 export interface Person {
   readonly id: string;
@@ -20,7 +24,9 @@ export interface Person {
 
 export type Shape = 'poster' | 'tee' | 'tote' | 'mug' | 'sticker' | 'cards' | 'banner' | 'box';
 export interface Product {
-  readonly id: Shape;
+  readonly id: string;
+  /** What it is made from: the 3D model, the print area and the icon. */
+  readonly shape: Shape;
   readonly name: string;
   readonly note: string;
   readonly price: number;
@@ -33,7 +39,13 @@ export interface Product {
   readonly yield: number;
   /** Printed width in inches, used to check image resolution. */
   readonly inches: number;
+  /** Charged once per run. */
+  readonly setup: number;
+  /** Off the shelf. Old orders still need it, so products are never erased. */
+  readonly hidden?: boolean;
 }
+/** The price agreed when the order was made. Later price changes never touch it. */
+export interface Terms { readonly unit: number; readonly setup: number; readonly off: number }
 
 export type Stage = 'live' | 'queued' | 'printing' | 'ready' | 'collected' | 'cancelled';
 export interface Live {
@@ -45,7 +57,7 @@ export interface Note { readonly at: number; readonly text: string }
 export interface Order {
   readonly id: string;
   readonly customer: string;
-  readonly product: Shape;
+  readonly product: string;
   readonly label: string;
   readonly quantity: number;
   readonly ink: string;
@@ -58,7 +70,17 @@ export interface Order {
   readonly design?: string;
   readonly live?: Live;
   readonly notes: readonly Note[];
+  readonly terms?: Terms;
+  /** A waiting job that must not start yet. */
+  readonly hold?: 'question' | 'person';
+  /** Who paused it. Their pause outlasts any question, and a customer can only lift their own. */
+  readonly heldBy?: string;
+  /** Someone pressed Start. The press waits a few seconds, and any word from the customer in that time stops it. */
+  readonly armed?: { readonly at: number; readonly by: string };
+  /** What the customer asked after the press had it. The press has to say whether paper has moved. */
+  readonly late?: Late;
 }
+export interface Late { readonly at: number; readonly text: string; readonly goal: 'switch' | 'keep' | 'stop' | 'hold' | 'clarify'; readonly ink?: string; readonly answer?: 'running' | 'recalled' }
 export interface Design {
   readonly id: string;
   readonly owner: string;
@@ -71,6 +93,8 @@ export interface Design {
   readonly at: number;
   /** Replaced or deleted, but an order still shows it. */
   readonly retired?: boolean;
+  /** The layers it was made from, so the studio can open it again. */
+  readonly scene?: string;
 }
 export interface Stock {
   readonly id: string;
@@ -79,6 +103,25 @@ export interface Stock {
   readonly on: number;
   readonly cost: number;
   readonly lead: number;
+  readonly supplier?: string;
+}
+export interface Purchase {
+  readonly id: string;
+  readonly stock: string;
+  readonly amount: number;
+  readonly cost: number;
+  readonly at: number;
+  readonly eta: number;
+  readonly by: string;
+  readonly state: 'sent' | 'received' | 'cancelled';
+}
+/** One line in the stock book. Every change to a shelf leaves one. */
+export interface Move { readonly at: number; readonly stock: string; readonly change: number; readonly left: number; readonly why: string }
+export interface ShopInfo {
+  readonly name: string;
+  readonly address: string;
+  /** Latch starts the next clear job when the press is free. */
+  readonly auto: boolean;
 }
 export interface Message {
   readonly id: string;
@@ -96,4 +139,9 @@ export interface Db {
   readonly designs: readonly Design[];
   readonly stock: readonly Stock[];
   readonly messages: readonly Message[];
+  // Added in 2.0. Shops saved before then do not have them.
+  readonly products?: readonly Product[];
+  readonly purchases?: readonly Purchase[];
+  readonly moves?: readonly Move[];
+  readonly shop?: ShopInfo;
 }

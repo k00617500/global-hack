@@ -5,7 +5,7 @@ import { gsap } from 'gsap';
  * Two hooks that only close around each other in the right order: the order and the change. At rest
  * they are latched. While Latch is waiting they ease apart, and they shut when it is sure.
  */
-export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.calm !== undefined;
 
 export function Mark({ size = 28, state = 'rest', flat = false }: { readonly size?: number; readonly state?: 'rest' | 'wait' | 'intro'; readonly flat?: boolean }) {
   const id = useId();
@@ -31,7 +31,7 @@ export function Mark({ size = 28, state = 'rest', flat = false }: { readonly siz
   }, [state]);
   return (
     <svg ref={box} className="mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      {!flat && <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#d8ff5f" /><stop offset=".42" stopColor="#1be0bd" /><stop offset="1" stopColor="#2f63ff" /></linearGradient></defs>}
+      {!flat && <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#8bd450" /><stop offset=".58" stopColor="#20b99a" /><stop offset="1" stopColor="#5b9cff" /></linearGradient></defs>}
       <g fill={flat ? 'currentColor' : `url(#${id})`}>
         <path className="hook-a" d="M8 8H38V26H26V38H8Z" />
         <path className="hook-b" d="M56 56H26V44H38L44 38V26H56Z" />

@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon.tsx';
 import { inkOf } from '../shop/catalog.ts';
+import type { Shape } from '../shop/types.ts';
 
+export const iconOf = (shape: Shape): IconName => (shape === 'box' ? 'gift' : shape);
 export const inkFill = (ink: string): CSSProperties => {
-  const [deep, mid, light] = inkOf(ink);
-  return { background: `linear-gradient(135deg, ${deep}, ${mid} 55%, ${light})` };
+  const [deep, mid] = inkOf(ink);
+  return { background: ink === 'Cream' ? mid : `color-mix(in oklab, ${mid} 88%, ${deep})` };
 };
 export const Swatch = ({ ink }: { readonly ink: string }) => <i className="swatch" style={inkFill(ink)} aria-hidden="true" />;
 
@@ -67,14 +69,11 @@ export function Select<T extends string>({ label, value, options, onChange }: {
 
 /** The second click of a double-click is not a second decision. */
 export const once = (act: () => void) => (e: { readonly detail: number }) => { if (e.detail < 2) act(); };
-/** Each digit has its own window and rolls to its new value, like a counter on a press. */
 export function NumberField({ label, value, min, max, step, onChange, note }: {
   readonly label: string; readonly value: number; readonly min: number; readonly max: number; readonly step: number; readonly onChange: (n: number) => void; readonly note?: string;
 }) {
   const id = useId();
   const [text, setText] = useState<string | null>(null);
-  const cells = String(max).length;
-  const shown = (text ?? String(value)).padStart(cells, ' ');
   const settle = (n: number) => Math.max(min, Math.min(max, min + Math.round((n - min) / step) * step));
   const change = (n: number) => { setText(null); onChange(settle(n)); };
   const commit = () => { if (text !== null) change(Number(text) || min); };
@@ -83,16 +82,13 @@ export function NumberField({ label, value, min, max, step, onChange, note }: {
       <label className="field-label" htmlFor={id}>{label}</label>
       <div className="number-row">
         <button type="button" aria-label={`Less ${label.toLowerCase()}`} disabled={value <= min} onClick={() => change(value - step)}><Icon name="minus" /></button>
-        <div className="digits" data-editing={text !== null || undefined}>
-          {[...shown].map((d, i) => <span key={i} className="digit" data-empty={d === ' ' || undefined} aria-hidden="true"><b style={{ transform: `translateY(${d === ' ' ? 0 : (-(Number(d) + 1) * 100) / 11}%)` }}>{'\u00a00123456789'.split('').map((n) => <i key={n}>{n}</i>)}</b></span>)}
-          <input id={id} inputMode="numeric" autoComplete="off" value={text ?? value} aria-describedby={note ? `${id}n` : undefined}
-            onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value.replace(/\D/g, '').slice(0, cells))} onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') { commit(); e.currentTarget.select(); }
-              if (e.key === 'ArrowUp') { e.preventDefault(); change((Number(text) || value) + step); }
-              if (e.key === 'ArrowDown') { e.preventDefault(); change((Number(text) || value) - step); }
-            }} />
-        </div>
+        <input id={id} inputMode="numeric" autoComplete="off" value={text ?? value} aria-describedby={note ? `${id}n` : undefined}
+          onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value.replace(/\D/g, '').slice(0, String(max).length))} onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { commit(); e.currentTarget.select(); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); change((Number(text) || value) + step); }
+            if (e.key === 'ArrowDown') { e.preventDefault(); change((Number(text) || value) - step); }
+          }} />
         <button type="button" aria-label={`More ${label.toLowerCase()}`} disabled={value >= max} onClick={() => change(value + step)}><Icon name="plus" /></button>
       </div>
       {note && <small id={`${id}n`}>{note}</small>}
@@ -100,16 +96,16 @@ export function NumberField({ label, value, min, max, step, onChange, note }: {
   );
 }
 
-export function TextField({ label, value, onChange, max = 60, area, autoFocus }: {
-  readonly label: string; readonly value: string; readonly onChange: (v: string) => void; readonly max?: number; readonly area?: boolean; readonly autoFocus?: boolean;
+export function TextField({ label, value, onChange, max = 60, area, autoFocus, mode }: {
+  readonly label: string; readonly value: string; readonly onChange: (v: string) => void; readonly max?: number; readonly area?: boolean; readonly autoFocus?: boolean; readonly mode?: 'decimal';
 }) {
   const id = useId();
-  const shared = { id, value, maxLength: max, placeholder: ' ', autoFocus, autoComplete: 'off' } as const;
+  const shared = { id, value, maxLength: max, placeholder: ' ', autoFocus, autoComplete: 'off', inputMode: mode } as const;
   return (
     <div className="field text" data-area={area || undefined}>
       {area ? <textarea {...shared} rows={3} onChange={(e) => onChange(e.target.value)} /> : <input {...shared} onChange={(e) => onChange(e.target.value)} />}
       <label htmlFor={id}>{label}</label>
-      {value.length > max * 0.7 && <small>{max - value.length} left</small>}
+      {!mode && value.length > max * 0.7 && <small>{max - value.length} left</small>}
     </div>
   );
 }
@@ -140,7 +136,7 @@ export function Toggle({ label, note, on, onChange }: { readonly label: string; 
   return <label className="toggle"><span><b>{label}</b>{note && <small>{note}</small>}</span><input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} /><i aria-hidden="true" /></label>;
 }
 
-/** Four digit windows and a keypad. Typing works too. */
+/** Four dots and a keypad. Typing works too. */
 export function PinPad({ label, busy, error, onDone }: { readonly label: string; readonly busy: boolean; readonly error: string; readonly onDone: (pin: string) => void }) {
   const [pin, setPin] = useState('');
   const input = useRef<HTMLInputElement>(null);

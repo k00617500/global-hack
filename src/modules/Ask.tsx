@@ -25,7 +25,7 @@ export function LatchBar() {
   const ask = (q: string) => { typed = q.trim().slice(0, 400); if (typed) go('latch', typed); };
   return (
     <section className="latch-bar" data-in>
-      <InkField mode="pixel" ink="Teal" /><Mark size={30} />
+      <InkField />
       <form className="composer" onSubmit={(e) => { e.preventDefault(); ask(text); }}><input aria-label="Ask Latch" placeholder="Ask Latch anything about your orders" value={text} maxLength={400} onChange={(e) => setText(e.target.value)} /><button className="primary icon-button" aria-label="Ask" disabled={!text.trim()}><Icon name="up" /></button></form>
       <div className="chips">{starters(me).slice(0, 3).map((s) => <button key={s} type="button" onClick={() => ask(s)}>{s}</button>)}</div>
     </section>
@@ -77,7 +77,7 @@ export function Ask() {
   const alerts = alertsFor(db, me, now).slice(0, 3);
   return (
     <div className="ask">
-      <InkField mode="pixel" ink="Teal" />
+      
       <div className="ask-body">
         <div className="ask-list" ref={list} role="log" aria-label="Conversation with Latch">
           {!turns.length && <div className="ask-hello" data-in><Mark size={84} state="intro" /><h1>What do you need, {me.name.split(' ')[0]}?</h1>{alerts.length > 0 && <ul role="list">{alerts.map((a) => <li key={a.id}><button type="button" onClick={() => (a.order ? go('order', a.order) : go('stock'))}><Icon name={a.hot ? 'alert' : 'clock'} size={16} />{a.text}</button></li>)}</ul>}</div>}
@@ -85,7 +85,7 @@ export function Ask() {
         </div>
         <div className="chips">{starters(me).map((s) => <button key={s} type="button" disabled={waiting} onClick={() => void ask(s)}>{s}</button>)}</div>
         <form className="composer big" onSubmit={(e: FormEvent) => { e.preventDefault(); void ask(text); }}>
-          {can.ocr && <><button type="button" className="icon-button" aria-label="Read text from a photo" onClick={() => file.current?.click()}><Icon name="art" /></button><input ref={file} type="file" hidden accept="image/png,image/jpeg" onChange={(e) => { void scan(e.target.files?.[0]); e.target.value = ''; }} /></>}
+          {can.ocr && <><button type="button" className="icon-button" aria-label="Read text from a photo" onClick={() => file.current?.click()}><Icon name="image" /></button><input ref={file} type="file" hidden accept="image/png,image/jpeg" onChange={(e) => { void scan(e.target.files?.[0]); e.target.value = ''; }} /></>}
           <input aria-label="Ask Latch" placeholder="Ask Latch" value={text} maxLength={400} onChange={(e) => setText(e.target.value)} autoFocus /><button className="primary icon-button" aria-label="Ask" disabled={waiting || !text.trim()}><Icon name="up" /></button></form>
         <p className="ask-note">{can.ai && me.prefs.ai ? 'Exact lookups stay on this device. Other questions go to Mistral with your order facts and job titles, not people’s names.' : 'Answers come from this device only.'}</p>
       </div>

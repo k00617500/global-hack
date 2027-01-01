@@ -77,10 +77,13 @@ export type Status = 'queued' | 'started' | 'rejected' | 'cancelled' | 'ack' | '
 export type Envelope = { target: number; status: Status; occurred: number; delivery: number; drop?: boolean; duplicate?: boolean };
 export type Input = { at:number; edit?:Edit; inject?:Envelope; operator?:string; approve?:boolean };
 export type Attempt = { artwork:string; sent:number; state:'unknown'|'queued'|'started'|'cancelled'|'rejected'|'conflict';
-  asOf:number; cancelAt?:number; acknowledged?:boolean; refused?:boolean };
-export const dead = (a:Attempt) => a.state === 'cancelled' || a.state === 'rejected';
+  asOf:number; cancelAt?:number; acknowledged?:boolean; refused?:boolean; everStarted?:boolean };
+/** A started run is spent forever, even when a contradictory final reply arrives later. */
+export const dead = (a:Attempt) => !a.everStarted && (a.state === 'cancelled' || a.state === 'rejected');
 export const strategies = ['Latch','Blind retry','Latest reply','Always wait'] as const;
 export type Strategy = typeof strategies[number];
+/** Seconds that must be left to cancel the first order. Set from the timing agent in analytics/learn.ts. */
+export const SLACK = 30;
 export type Plan = { action:'submit'|'cancel'|'ask'|'wait'; reason:string; code:string };
 
 export function plan(intent:Intent, jobs:Attempt[], now:number, cutoff:number, reviewed:boolean, fallback:Config['fallback']):Plan {
@@ -88,7 +91,7 @@ export function plan(intent:Intent, jobs:Attempt[], now:number, cutoff:number, r
   const ask = (reason:string): Plan => ({action:'ask',code:'CLARIFY',reason});
   const job = jobs.at(-1)!;
   if (jobs.some(j=>j.state==='conflict')) return wait('CONFLICT','The shop sent conflicting evidence. Hold all changes.');
-  if (jobs.some(j=>j.state==='started')) return wait('CONSUMED','The press has started. That batch cannot be stopped or replaced.');
+  if (jobs.some(j=>j.state==='started' || j.everStarted)) return wait('CONSUMED','The press has started. That batch cannot be stopped or replaced.');
   if (now >= cutoff) return wait('CLOSED',dead(job) ? 'The queue closed before another order could be submitted.' : 'Queue closed. No new submissions. The final print status is unresolved.');
   if (intent.goal === 'clarify') return ask('Should I keep the original, switch if safe, or stop? Changes are on hold.');
   if (intent.goal === 'hold') return wait('HOLD','No new batch authorized. Any existing job may still print.');
@@ -103,7 +106,7 @@ export function plan(intent:Intent, jobs:Attempt[], now:number, cutoff:number, r
   if (job.cancelAt !== undefined) return wait('PENDING',job.acknowledged ?
     'The shop acknowledged the request. Only a final cancellation or rejection frees the slot.' : 'Cancellation sent. The original may still print until the shop confirms otherwise.');
   if ((intent.goal === 'stop' || (job.state==='queued' && intent.goal==='switch' && job.artwork !== intent.preferred && jobs.length===1)) && intent.cancel) {
-    if (intent.goal !== 'stop' && now + 30 > cutoff) return wait('SLACK','Less than 30 seconds remain for cancellation and resubmission. Keep the slot reserved.');
+    if (intent.goal !== 'stop' && now + SLACK > cutoff) return wait('SLACK',`Less than ${SLACK} seconds remain for cancellation and resubmission. Keep the slot reserved.`);
     return {action:'cancel',code:'AUTHORIZED_CANCEL',reason:'Request cancellation under the current instruction. Keep the slot reserved.'};
   }
   if (!intent.cancel && intent.goal !== 'keep') return wait('NO_CANCEL','Cancellation is disabled. The current job could still print.');

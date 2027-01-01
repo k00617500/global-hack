@@ -82,13 +82,28 @@ None of these estimates reaches the safety rules. "62% have started by now" is i
 | `react`, `react-dom` | The interface. |
 | `gsap` | Page and demo-frame transitions. |
 | `three` | The product preview people turn by hand. Loaded only when a preview is on screen. |
+| `lucide-react` | One consistent icon set, drawn as inline SVG, so the content security policy needs no exception. Only the icons used are bundled. |
 | `qrcode-generator` | QR codes with error level H. No dependencies of its own. Writing Reed–Solomon by hand is a bug risk. |
 | `@fontsource-variable/manrope`, `@fontsource-variable/geist` | Fonts served from our own origin, so no font host sees visitors. |
 
 Controls, charts, the PDF writer and the gradient shaders are written here, because each is small and a library would
 add weight or break the content security policy. Radix tabs were removed once nothing used them.
 
+## Learned parts
+
+Nothing learned can order, cancel or change anything.
+
+- `src/analytics/learn.ts` trains a tabular Q-learner in the browser on a small model of the press. A shield removes
+  actions that could print twice before the learner sees them. Its result is the `SLACK` constant, committed and tested.
+- `training/train.py` trains the two message readers from `training/phrases.txt` and writes `src/data/reader.ts`.
+  `src/shop/reader.ts` runs them on the device, and a test checks it reads the same as Python did.
+- `src/analytics/decide.ts` prices each choice for people to read. The engine never imports it.
+
 ## Known limits
+
+- Orders and messages live in one browser's storage. Notifications reach other tabs, not other devices.
+- The trained reader pauses nearly half of small talk it has not seen, when the plain rules do not recognise it first.
+- Languages outside the 29 in the training file are untested, and none was checked with a native speaker.
 
 - Order chat (`src/shop/chat.ts`) acts by itself only on the fixed phrases. Other wording with an ink or “stop” in it is offered back for a yes; while another order may follow, everything but recognised small talk is asked about. Whenever Latch has to ask, new orders are held first, so an older instruction cannot run while the question is open. On a fresh order the chat knows many ways of taking it back, not all of them.
 - The message reader knows a small set of English phrasings. Many ordinary sentences therefore get a question, which costs time. The reading is shown beside the message.

@@ -13,7 +13,7 @@ export default defineConfig(({ command, mode }) => {
       latchAssist(root, { mistral: env.MISTRAL_API_KEY }),
     ],
     // Found late, these would force a reload in the middle of someone's visit.
-    optimizeDeps: { include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-dev-runtime', 'gsap', 'three', 'qrcode-generator'] },
+    optimizeDeps: { include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-dev-runtime', 'gsap', 'three', 'qrcode-generator', 'lucide-react'] },
     // Inlined files would be blocked by the font rule in the content security policy.
     build: { chunkSizeWarningLimit: 620, assetsInlineLimit: 0 },
     server: {

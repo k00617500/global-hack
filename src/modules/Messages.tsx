@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { nameOf, threadsFor, timeOf } from '../shop/access.ts';
-import { act, changeable, send } from '../shop/chat.ts';
-import { useNow } from '../shop/store.ts';
+import { replyTime } from '../analytics/kpis.ts';
 import type { Edit } from '../engine/operation.ts';
+import { dayOf, nameOf, ordersFor, threadsFor, timeOf } from '../shop/access.ts';
+import { act, changeable, send, waiting } from '../shop/chat.ts';
+import { useNow } from '../shop/store.ts';
+import { Bars, Figure, Kpi, Kpis } from '../ui/charts.tsx';
 import { Empty } from '../ui/fields.tsx';
-import { useToast } from '../ui/Overlay.tsx';
-import { Reading } from './Reading.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { useDesk } from './nav.tsx';
+import { useToast } from '../ui/Overlay.tsx';
+import { Mark } from '../ui/Mark.tsx';
+import { ROLE_NAMES, useDesk } from './nav.tsx';
+import { Reading, SAY } from './Reading.tsx';
 import { Face } from './Shell.tsx';
 
 export function Composer({ thread, hint }: { readonly thread: string; readonly hint: string }) {
@@ -17,12 +20,16 @@ export function Composer({ thread, hint }: { readonly thread: string; readonly h
   const [text, setText] = useState('');
   const [heard, setHeard] = useState<{ readonly thread: string; readonly read: Edit } | null>(null);
   // Looked up on every render, so the question never outlives the order it is about.
-  const live = heard?.thread === thread ? changeable(thread, me.id) : undefined;
-  const confirm = (edit: Edit) => { if (!act(thread, me.id, edit)) toast('Nothing changed. Changes may have closed, or this browser is out of space.', 'alert'); setHeard(null); };
+  const live = changeable(thread, me.id);
+  const still = waiting(thread, me.id);
+  const read = heard?.thread === thread ? heard.read : undefined;
+  const confirm = (edit: Edit) => { if (!act(thread, me.id, edit)) toast('Nothing changed. The press may have started, or this browser is out of space.', 'alert'); setHeard(null); };
   return <>
-    {heard && live && <Reading read={heard.read} frame={live.frame} config={live.config} onSend={confirm} onDrop={() => setHeard(null)} />}
-    {changeable(thread, me.id) && <small className="muted">Latch acts on “switch to navy”, “keep the original” and “stop”. Anything looser, it asks you first.</small>}
-    <form className="composer" onSubmit={(e) => { e.preventDefault(); const read = send(thread, me.id, text); setHeard(read ? { thread, read } : null); setText(''); }}><input aria-label={hint} placeholder={hint} value={text} maxLength={280} onChange={(e) => setText(e.target.value)} /><button className="primary icon-button" aria-label="Send" disabled={!text.trim()}><Icon name="up" /></button></form>
+    {read && live && <Reading read={read} frame={live.frame} config={live.config} onSend={confirm} onDrop={() => setHeard(null)} />}
+    {read && still && <div className="reading" role="status"><p>Latch read that as</p><b>{SAY[read.goal ?? 'clarify']!(read.artwork ?? '')}</b><small>The job is paused until you answer. It stays one order either way.</small>
+      <div className="row"><button type="button" className="primary" onClick={() => confirm(read)}>That’s right</button><button type="button" onClick={() => confirm({ text: 'Keep it as it was', goal: 'keep' })}>No, keep {still.ink}</button></div></div>}
+    {(live || still) && !read && <small className="muted">Latch acts on “switch to navy”, “keep the original” and “stop”. Anything looser, it asks you first.</small>}
+    <form className="composer" onSubmit={(e) => { e.preventDefault(); const next = send(thread, me.id, text); setHeard(next ? { thread, read: next } : null); setText(''); }}><input aria-label={hint} placeholder={hint} value={text} maxLength={280} onChange={(e) => setText(e.target.value)} /><button className="primary icon-button" aria-label="Send" disabled={!text.trim()}><Icon name="up" /></button></form>
   </>;
 }
 export function Thread({ id }: { readonly id: string }) {
@@ -32,11 +39,22 @@ export function Thread({ id }: { readonly id: string }) {
   useEffect(() => { end.current?.scrollTo({ top: end.current.scrollHeight }); }, [list.length, id]);
   return (
     <ol className="thread" role="log" ref={end} aria-label="Messages">
-      {list.map((m) => <li key={m.id} data-mine={m.from === me.id || undefined}><Face person={db.people.find((p) => p.id === m.from) ?? { name: nameOf(db, m.from), tint: 10 }} size={28} /><div><p>{m.text}</p><small>{m.from === me.id ? 'You' : nameOf(db, m.from)}, {timeOf(m.at)}</small></div></li>)}
-      {!list.length && <li className="muted quiet-line">No messages yet.</li>}
+      {list.map((m, i) => {
+        const before = list[i - 1];
+        const day = !before || dayOf(before.at) !== dayOf(m.at);
+        // A run of messages from one person within five minutes carries one name.
+        const joined = !day && before?.from === m.from && m.at - before.at < 300_000;
+        const person = db.people.find((p) => p.id === m.from);
+        return <li key={m.id} data-mine={m.from === me.id || undefined} data-latch={m.from === 'latch' || undefined} data-joined={joined || undefined}>
+          {day && <span className="thread-day">{dayOf(m.at)}</span>}
+          <div className="said">{m.from === 'latch' ? <span className="face latch-face" aria-hidden="true"><Mark size={17} /></span> : <Face person={person ?? { name: nameOf(db, m.from), tint: 8 }} size={32} />}
+            <div><header><b>{nameOf(db, m.from)}</b><span>{m.from === 'latch' ? 'Order agent' : person ? ROLE_NAMES[person.role] : 'Customer'}</span><time>{timeOf(m.at)}</time></header><p>{m.text}</p></div></div></li>;
+      })}
+      {!list.length && <li className="muted">No messages yet.</li>}
     </ol>
   );
 }
+const span = (m: number | undefined) => (m === undefined ? 'None yet' : m < 1 ? 'Under 1 min' : m < 90 ? `${Math.round(m)} min` : `${Math.round(m / 60)} h`);
 export function Messages() {
   const { db, me, place, go } = useDesk();
   const last = (t: string) => db.messages.findLast((m) => m.thread === t);
@@ -45,11 +63,25 @@ export function Messages() {
   const shown = open ?? threads[0];
   const title = (t: string) => (t === 'floor' ? 'Shop floor' : db.orders.find((o) => o.id === t)?.label ?? t);
   if (!shown) return <Empty icon="chat" title="Messages appear with your first order" />;
+  const mine = db.messages.filter((m) => threads.includes(m.thread));
+  const times = replyTime(mine, db.orders);
+  const held = ordersFor(db, me).filter((o) => o.hold === 'question').length;
+  const busy = threads.map((t) => ({ name: title(t), value: mine.filter((m) => m.thread === t).length })).filter((t) => t.value).sort((a, b) => b.value - a.value).slice(0, 6);
   return (
-    <div className="talk" data-open={open ? true : undefined}>
-      <section className="talk-list" data-in><h1>Messages</h1><ul role="list">{threads.map((t) => <li key={t}><button type="button" aria-current={t === shown || undefined} onClick={() => go('messages', t)}><b>{title(t)}</b><small>{last(t)?.text ?? 'No messages yet'}</small></button></li>)}</ul></section>
-      <section className="talk-main panel" data-in><header><button type="button" className="icon-button only-small" aria-label="All messages" onClick={() => go('messages')}><Icon name="back" /></button><h2>{title(shown)}</h2>{shown !== 'floor' && <button type="button" className="quiet" onClick={() => go('order', shown)}>Open order</button>}</header>
-        <Thread id={shown} /><Composer thread={shown} hint={shown === 'floor' ? 'Tell the team' : 'Write a message'} /></section>
-    </div>
+    <>
+      <header className="page-head" data-in><h1>Messages</h1></header>
+      <Kpis>
+        <Kpi name="Conversations" value={String(threads.filter((t) => last(t)).length)} note={`${mine.length} messages`} />
+        <Kpi name="A person answers in" value={span(times.people)} note="The middle wait" />
+        <Kpi name="Latch answers in" value={span(times.latch)} note={`${times.byLatch} of ${times.answered} answers came from Latch`} />
+        <Kpi name="Waiting for a yes or no" value={String(held)} note={held ? 'Those jobs are paused' : 'No open questions'} tone={held ? 'bad' : undefined} />
+      </Kpis>
+      <div className="talk" data-open={open ? true : undefined}>
+        <div className="stack talk-list-side"><section className="panel talk-list" data-in aria-label="Conversations"><ul role="list">{threads.map((t) => <li key={t}><button type="button" aria-current={t === shown || undefined} onClick={() => go('messages', t)}><b>{title(t)}</b><small>{last(t) ? `${nameOf(db, last(t)!.from)}: ${last(t)!.text}` : 'No messages yet'}</small>{t !== 'floor' && <small>{t}</small>}</button></li>)}</ul></section>
+          {busy.length > 1 && <div data-in><Figure title="Messages by conversation" head={['Conversation', 'Messages']} rows={busy.map((b) => ({ name: b.name, cells: [String(b.value)] }))}><Bars rows={busy} format={String} /></Figure></div>}</div>
+        <section className="talk-main panel" data-in><header><button type="button" className="icon-button only-small" aria-label="All messages" onClick={() => go('messages')}><Icon name="back" /></button><h2>{title(shown)}</h2>{shown !== 'floor' && <button type="button" className="quiet" onClick={() => go('order', shown)}>Open order</button>}</header>
+          <Thread id={shown} /><Composer key={shown} thread={shown} hint={shown === 'floor' ? 'Tell the team' : 'Write a message'} /></section>
+      </div>
+    </>
   );
 }

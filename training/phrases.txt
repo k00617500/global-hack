@@ -1,0 +1,233 @@
+# language|ink names used for {c}|then one class per line, phrases separated by " / ". Written by hand for this project.
+@en|navy,red,teal,gold,violet,blue,green,black
+change:switch to {c} / can you make it {c} instead / could we have it in {c} / {c} please / it should be {c} / I would rather have {c} / change the colour to {c} / let's go with {c} / {c} would look better / please print them in {c} / swap {c} for the other one / can I still change the ink / I picked the wrong colour, {c} is right / use the new file instead / make it 100 instead of 80 / different colour please / actually {c}
+keep:keep it as it was / keep the original / leave it {c} / no change needed / stay with the first colour / forget the change, the first one is fine / go back to the original / do not change it
+stop:cancel my order / stop the job / I don't want it any more / please cancel everything / don't print it at all / call it off / we no longer need these / abort the print / scrap it / I want my money back
+pause:wait a moment / hold on / don't print yet / pause it please / give me five minutes / not yet / hold the press / can you wait before printing
+go:go ahead / you can print it now / carry on / yes, print it / resume the job / ok continue / start printing / approved
+problem:that is the wrong colour / the artwork is upside down / there is a spelling mistake / the name is wrong / this is not what I ordered / the logo is blurry / the size is wrong / it looks terrible / the date on it is incorrect / I am very unhappy with this
+talk:thank you so much / when will it be ready / how much is it / where are you located / what time do you close / looks great / good morning / see you tomorrow / is it printed yet / any update / do you deliver / can I pay by card / I will pick it up at five / who is printing it / hello there / the last order was lovely / the {c} ones look great / I love the {c} / nice {c} / would you go with {c} yourself / what would {c} cost / how long does printing take / sounds good / no rush at all / I like it / can I come and see it / do you also print mugs / happy new year / okay / perfect / that is beautiful / no problem / where is my order / is it already paid / good evening / hi / talk tomorrow / thanks for your help / I am excited / we open at six / my daughter will collect it / the weather is awful today / how was your weekend / who designed this / is parking free nearby / what paper is it / how many are there / sorry for the late reply / all good here / got it
+@tl|navy,pula,ginto,lila,asul,berde,itim,rosas
+change:palitan ng {c} / pwede bang gawing {c} na lang / {c} na lang po / gusto ko {c} / ibahin ang kulay sa {c} / mas maganda kung {c} / puwede pa bang magpalit ng kulay / i-print niyo po sa {c} / gawin niyong {c} / dapat {c} yan / lipat tayo sa {c} / pa-change po ng kulay / mali yung napili ko, {c} dapat
+keep:huwag na palitan / yung dati na lang / ok na yung una / wag na baguhin / ituloy yung original / manatili sa {c}
+stop:kanselahin ang order ko / i-cancel niyo na po / ayoko na / huwag niyo nang i-print / itigil ang pag-print / hindi ko na kailangan / pa-cancel po
+pause:sandali lang / teka lang po / huwag muna i-print / hintay muna / pause muna / mamaya na lang / wait lang po
+go:sige ituloy na / pwede na i-print / tuloy niyo na / ok go na / sige po, print na
+problem:mali ang kulay / baligtad yung design / mali ang spelling / hindi ito ang order ko / malabo yung logo / ang pangit ng gawa / mali yung pangalan
+talk:salamat po / kailan po matatapos / magkano po / saan po kayo / anong oras kayo nagsasara / ang ganda / magandang umaga / tapos na po ba / pwede bang i-deliver / kukunin ko bukas / may update na po ba / okay po / sige po / noted po / wala pong problema / ang galing / excited na ako / kumusta po / maganda ang kulay na {c} / salamat sa tulong / nasaan na po ang order ko / bayad na po ba ako / ilan po lahat / sino po ang gumagawa / magandang gabi / ingat po / pwede ba gcash / bukas pa kayo
+@ceb|navy,pula,bulawan,asul,berde,itom
+change:ilisi og {c} / pwede himoon og {c} / {c} na lang / gusto nako {c} / usba ang kolor sa {c} / mas nindot kung {c} / i-print ninyo sa {c}
+keep:ayaw na ilisi / ang una na lang / okay na ang original / pabilin sa {c}
+stop:kanselaha ang akong order / ayaw na i-print / dili na ko / undangi ang pag-print / dili na nako kinahanglan
+pause:hulat sa / kadiyot lang / ayaw sa i-print / paghulat usa
+go:sige padayon / pwede na i-print / ipadayon na / okay i-print na
+problem:sayop ang kolor / balit-ad ang disenyo / sayop ang spelling / dili mao akong gi-order
+talk:salamat kaayo / kanus-a mahuman / tagpila ni / asa mo dapit / maayong buntag / nindot kaayo / human na ba / kuhaon nako ugma / okay ra / sige salamat / nindot ang {c} / kumusta / naa na ba / pila tanan / bayad na ba ko / maayong gabii / walay problema
+@es|azul marino,rojo,dorado,violeta,verde,negro,rosa,celeste
+change:cámbialo a {c} / ¿puede ser en {c}? / prefiero {c} / mejor en {c} / quiero cambiar el color a {c} / {c} por favor / ¿se puede cambiar la tinta? / hazlo en {c} / debería ser {c} / imprímelo en {c} / me equivoqué de color, es {c} / usa el archivo nuevo
+keep:déjalo como estaba / mantén el original / no lo cambies / quédate con el {c} / mejor el primero
+stop:cancela mi pedido / ya no lo quiero / detén la impresión / no lo imprimas / anula el pedido / quiero que me devuelvan el dinero
+pause:espera un momento / todavía no imprimas / páusalo por favor / aguanta un poco / dame cinco minutos
+go:adelante / ya puedes imprimir / continúa / sí, imprímelo / sigue con el trabajo
+problem:el color está mal / el diseño está al revés / hay un error de ortografía / esto no es lo que pedí / el logo sale borroso / estoy muy molesto
+talk:muchas gracias / ¿cuándo estará listo? / ¿cuánto cuesta? / ¿dónde están? / ¿a qué hora cierran? / se ve genial / buenos días / ¿hay novedades? / paso mañana a recogerlo / ¿hacen envíos? / de acuerdo / perfecto / qué bonito / me encanta el {c} / no hay prisa / ¿dónde está mi pedido? / ¿ya está pagado? / ¿quién lo imprime? / buenas tardes / hola / nos vemos mañana / gracias por la ayuda / todo bien / ¿cuántos son? / ¿puedo pagar con tarjeta? / qué emoción
+@pt|azul marinho,vermelho,dourado,roxo,verde,preto,rosa
+change:muda para {c} / pode ser em {c} / prefiro {c} / quero trocar a cor para {c} / {c} por favor / ainda dá para mudar a tinta / faça em {c} / devia ser {c} / imprime em {c} / usa o arquivo novo
+keep:deixa como estava / mantém o original / não mude / fica com o {c}
+stop:cancela o meu pedido / não quero mais / para a impressão / não imprima / já não preciso disso
+pause:espera um pouco / não imprima ainda / pausa por favor / aguarde um momento
+go:pode imprimir / continua / sim, imprime / pode seguir em frente
+problem:a cor está errada / o desenho está de cabeça para baixo / tem um erro de escrita / não foi isto que pedi / o logotipo está desfocado
+talk:muito obrigado / quando fica pronto / quanto custa / onde fica a loja / que horas fecham / ficou ótimo / bom dia / alguma novidade / vou buscar amanhã / tudo bem / perfeito / que lindo / adoro o {c} / sem pressa / onde está o meu pedido / já está pago / quem está imprimindo / boa tarde / olá / até amanhã / obrigada pela ajuda / posso pagar com cartão
+@fr|bleu marine,rouge,doré,violet,vert,noir,rose
+change:passez-le en {c} / est-ce possible en {c} / je préfère {c} / je voudrais changer la couleur en {c} / {c} s'il vous plaît / peut-on encore changer l'encre / faites-le en {c} / ça devrait être {c} / imprimez en {c} / utilisez le nouveau fichier
+keep:laissez comme avant / gardez l'original / ne changez rien / restez sur le {c}
+stop:annulez ma commande / je n'en veux plus / arrêtez l'impression / n'imprimez pas / je n'en ai plus besoin
+pause:attendez un instant / n'imprimez pas encore / mettez en pause / une minute s'il vous plaît
+go:allez-y / vous pouvez imprimer / continuez / oui, imprimez
+problem:la couleur est fausse / le visuel est à l'envers / il y a une faute d'orthographe / ce n'est pas ce que j'ai commandé / le logo est flou
+talk:merci beaucoup / quand est-ce que ce sera prêt / combien ça coûte / où êtes-vous / à quelle heure fermez-vous / c'est superbe / bonjour / des nouvelles / je passe demain / d'accord / parfait / très joli / j'adore le {c} / pas de souci / où est ma commande / c'est déjà payé / qui l'imprime / bonsoir / salut / à demain / merci pour votre aide / puis-je payer par carte / tout va bien
+@de|marineblau,rot,gold,violett,grün,schwarz,rosa
+change:bitte auf {c} ändern / geht das auch in {c} / lieber in {c} / ich möchte die Farbe auf {c} wechseln / {c} bitte / kann ich die Tinte noch ändern / mach es {c} / es sollte {c} sein / druckt es in {c} / nehmt die neue Datei
+keep:lass es wie es war / behalte das Original / nicht ändern / bleib bei {c}
+stop:storniere meine Bestellung / ich will es nicht mehr / stoppt den Druck / bitte nicht drucken / das brauchen wir nicht mehr
+pause:warte kurz / noch nicht drucken / bitte pausieren / einen Moment bitte
+go:mach weiter / ihr könnt jetzt drucken / ja, bitte drucken / los geht's
+problem:die Farbe ist falsch / das Motiv steht auf dem Kopf / da ist ein Rechtschreibfehler / das habe ich nicht bestellt / das Logo ist unscharf
+talk:vielen Dank / wann ist es fertig / was kostet das / wo seid ihr / wann schließt ihr / sieht toll aus / guten Morgen / gibt es etwas Neues / ich hole es morgen ab / alles klar / perfekt / sehr schön / ich liebe das {c} / kein Problem / wo ist meine Bestellung / ist es schon bezahlt / wer druckt es / guten Abend / hallo / bis morgen / danke für die Hilfe / kann ich mit Karte zahlen / keine Eile
+@it|blu navy,rosso,oro,viola,verde,nero,rosa
+change:cambialo in {c} / si può fare in {c} / preferisco {c} / vorrei cambiare il colore in {c} / {c} per favore / posso ancora cambiare l'inchiostro / fallo {c} / dovrebbe essere {c} / stampatelo in {c}
+keep:lascialo com'era / tieni l'originale / non cambiarlo / resta sul {c}
+stop:annulla il mio ordine / non lo voglio più / ferma la stampa / non stamparlo / non ci serve più
+pause:aspetta un attimo / non stampare ancora / mettilo in pausa / un momento per favore
+go:vai avanti / potete stampare / continua / sì, stampa
+problem:il colore è sbagliato / il disegno è al contrario / c'è un errore di ortografia / non è quello che ho ordinato / il logo è sfocato
+talk:grazie mille / quando sarà pronto / quanto costa / dove siete / a che ora chiudete / è bellissimo / buongiorno / ci sono novità / passo domani / va bene / perfetto / molto bello / adoro il {c} / nessun problema / dov'è il mio ordine / è già pagato / chi lo stampa / buonasera / ciao / a domani / grazie dell'aiuto / posso pagare con carta
+@nl|marineblauw,rood,goud,paars,groen,zwart,roze
+change:maak het {c} / kan het ook in {c} / liever {c} / ik wil de kleur veranderen naar {c} / {c} graag / kan ik de inkt nog wijzigen / het moet {c} zijn / druk het in {c}
+keep:laat het zoals het was / houd het origineel / niet veranderen / blijf bij {c}
+stop:annuleer mijn bestelling / ik wil het niet meer / stop met drukken / niet printen alsjeblieft / we hebben het niet meer nodig
+pause:wacht even / nog niet drukken / even pauzeren / een moment graag
+go:ga maar door / je mag nu printen / ja, druk maar / ga verder
+problem:de kleur is fout / het ontwerp staat op zijn kop / er zit een spelfout in / dit heb ik niet besteld / het logo is wazig
+talk:heel erg bedankt / wanneer is het klaar / hoeveel kost het / waar zitten jullie / hoe laat sluiten jullie / ziet er goed uit / goedemorgen / is er nieuws / ik haal het morgen op / oké / perfect / heel mooi / ik vind het {c} prachtig / geen probleem / waar is mijn bestelling / is het al betaald / wie drukt het / goedenavond / hallo / tot morgen / bedankt voor de hulp
+@pl|granatowy,czerwony,złoty,fioletowy,zielony,czarny
+change:zmień na {c} / czy może być {c} / wolę {c} / chcę zmienić kolor na {c} / {c} poproszę / czy mogę jeszcze zmienić kolor / zróbcie to na {c} / powinien być {c}
+keep:zostaw jak było / zachowaj oryginał / nie zmieniaj / niech zostanie {c}
+stop:anuluj moje zamówienie / już tego nie chcę / zatrzymajcie druk / nie drukujcie / już nie potrzebujemy
+pause:poczekaj chwilę / jeszcze nie drukujcie / wstrzymajcie się / proszę chwileczkę
+go:śmiało drukujcie / możecie drukować / kontynuujcie / tak, drukuj
+problem:kolor jest zły / projekt jest do góry nogami / jest błąd w pisowni / nie to zamawiałem / logo jest rozmazane
+talk:bardzo dziękuję / kiedy będzie gotowe / ile to kosztuje / gdzie jesteście / o której zamykacie / wygląda świetnie / dzień dobry / odbiorę jutro / dobrze / świetnie / bardzo ładne / nie ma problemu / gdzie jest moje zamówienie / czy jest opłacone / kto to drukuje / dobry wieczór / cześć / do jutra / dzięki za pomoc
+@tr|lacivert,kırmızı,altın,mor,yeşil,siyah,pembe
+change:{c} olsun / {c} yapabilir misiniz / {c} istiyorum / rengi {c} olarak değiştirin / {c} lütfen / mürekkebi değiştirebilir miyim / {c} olması gerekiyordu / {c} basın
+keep:olduğu gibi kalsın / orijinali kalsın / değiştirmeyin / {c} kalsın
+stop:siparişimi iptal edin / artık istemiyorum / baskıyı durdurun / basmayın / artık ihtiyacımız yok
+pause:bir dakika bekleyin / henüz basmayın / lütfen duraklatın / biraz bekler misiniz
+go:devam edin / basabilirsiniz / evet, basın / onaylıyorum
+problem:renk yanlış / tasarım ters duruyor / yazım hatası var / ben bunu sipariş etmedim / logo bulanık çıkmış
+talk:çok teşekkürler / ne zaman hazır olur / ne kadar / neredesiniz / kaçta kapatıyorsunuz / harika görünüyor / günaydın / yarın alırım / tamam / mükemmel / çok güzel / sorun değil / siparişim nerede / ödendi mi / kim basıyor / iyi akşamlar / merhaba / yarın görüşürüz / yardımınız için sağ olun
+@id|biru dongker,merah,emas,ungu,hijau,hitam
+change:ganti ke {c} / bisa warna {c} saja / saya mau {c} / tolong ubah warnanya jadi {c} / {c} saja / masih bisa ganti tinta / cetak pakai {c} / harusnya {c}
+keep:biarkan seperti semula / pakai yang asli saja / jangan diubah / tetap {c}
+stop:batalkan pesanan saya / saya tidak jadi pesan / hentikan cetaknya / jangan dicetak sama sekali / sudah tidak perlu
+pause:tunggu sebentar / jangan cetak dulu / tahan dulu / sebentar ya
+go:silakan lanjut / boleh dicetak sekarang / lanjutkan / ya, cetak saja
+problem:warnanya salah / desainnya terbalik / ada salah ketik / ini bukan pesanan saya / logonya buram
+talk:terima kasih banyak / kapan selesai / berapa harganya / alamatnya di mana / tutup jam berapa / bagus sekali / selamat pagi / besok saya ambil / sudah jadi belum / baik / oke siap / sempurna / cantik sekali / tidak masalah / pesanan saya di mana / sudah dibayar belum / siapa yang mencetak / selamat malam / halo / sampai besok / terima kasih bantuannya
+@ms|biru laut,merah,emas,ungu,hijau,hitam
+change:tukar kepada {c} / boleh buat warna {c} / saya nak {c} / tolong tukar warna jadi {c} / {c} je / boleh tukar dakwat lagi tak / cetak dalam {c}
+keep:biar macam asal / kekalkan yang asal / tak payah tukar / kekal {c}
+stop:batalkan tempahan saya / saya tak nak dah / berhenti cetak / jangan cetak langsung / dah tak perlukan
+pause:tunggu sekejap / jangan cetak lagi / tahan dulu / sekejap ya
+go:boleh teruskan / boleh cetak sekarang / sambung / ya, cetak
+problem:warna salah / reka bentuk terbalik / ada salah ejaan / ini bukan yang saya tempah / logo kabur
+talk:terima kasih banyak / bila siap / berapa harganya / kedai di mana / tutup pukul berapa / cantiknya / selamat pagi / esok saya ambil / baiklah / sempurna / cantik sangat / tiada masalah / di mana tempahan saya / dah bayar ke belum / siapa yang cetak / selamat malam / helo / jumpa esok
+@vi|xanh navy,đỏ,vàng,tím,xanh lá,đen
+change:đổi sang màu {c} / làm màu {c} được không / tôi muốn màu {c} / cho tôi đổi màu thành {c} / màu {c} nhé / còn đổi mực được không / in màu {c} / đáng lẽ phải là màu {c}
+keep:giữ nguyên như cũ / giữ bản gốc / đừng đổi / vẫn màu {c}
+stop:hủy đơn hàng của tôi / tôi không muốn nữa / dừng in / đừng in nữa / không cần nữa
+pause:đợi một chút / khoan in đã / tạm dừng giúp tôi / chờ tôi năm phút
+go:cứ in đi / có thể in rồi / tiếp tục đi / được, in đi
+problem:sai màu rồi / thiết kế bị ngược / có lỗi chính tả / đây không phải đơn của tôi / logo bị mờ
+talk:cảm ơn nhiều / khi nào xong / bao nhiêu tiền / cửa hàng ở đâu / mấy giờ đóng cửa / đẹp quá / chào buổi sáng / mai tôi đến lấy / được rồi / tuyệt vời / rất đẹp / không sao / đơn hàng của tôi đâu / đã thanh toán chưa / ai đang in / chào buổi tối / xin chào / hẹn gặp ngày mai / cảm ơn đã giúp
+@th|สีกรม,สีแดง,สีทอง,สีม่วง,สีเขียว,สีดำ
+change:เปลี่ยนเป็น{c} / ขอเป็น{c}ได้ไหม / อยากได้{c} / ช่วยเปลี่ยนสีเป็น{c} / เอา{c}ดีกว่า / ยังเปลี่ยนหมึกได้ไหม / พิมพ์เป็น{c}
+keep:เอาแบบเดิม / ใช้ต้นฉบับ / ไม่ต้องเปลี่ยน / คง{c}ไว้
+stop:ยกเลิกคำสั่งซื้อ / ไม่เอาแล้ว / หยุดพิมพ์ / ไม่ต้องพิมพ์แล้ว / ไม่ต้องการแล้ว
+pause:รอสักครู่ / อย่าเพิ่งพิมพ์ / หยุดไว้ก่อน / ขอเวลาแป๊บหนึ่ง
+go:พิมพ์ได้เลย / ทำต่อได้ / ตกลง พิมพ์เลย / ดำเนินการต่อ
+problem:สีผิด / แบบกลับหัว / สะกดผิด / ไม่ใช่ที่สั่ง / โลโก้เบลอ
+talk:ขอบคุณมาก / เสร็จเมื่อไหร่ / ราคาเท่าไหร่ / ร้านอยู่ที่ไหน / ปิดกี่โมง / สวยมาก / สวัสดี / พรุ่งนี้ไปรับ / โอเค / เยี่ยมเลย / น่ารักมาก / ไม่เป็นไร / ของฉันอยู่ไหน / จ่ายแล้วหรือยัง / ใครเป็นคนพิมพ์ / สวัสดีตอนเย็น / เจอกันพรุ่งนี้ / ขอบคุณที่ช่วย
+@ja|紺色,赤,金色,紫,緑,黒
+change:{c}に変更してください / {c}にできますか / {c}がいいです / 色を{c}に変えたい / やっぱり{c}で / まだインクを変えられますか / {c}で印刷してください / {c}のはずです
+keep:そのままでいいです / 元のままにしてください / 変更しないでください / {c}のままで
+stop:注文をキャンセルしてください / もういりません / 印刷を止めてください / 印刷しないでください / 必要なくなりました
+pause:ちょっと待ってください / まだ印刷しないで / 一時停止してください / 少し待って
+go:進めてください / 印刷して大丈夫です / 続けてください / はい、印刷してください
+problem:色が違います / デザインが逆さまです / 誤字があります / 注文と違います / ロゴがぼやけています
+talk:ありがとうございます / いつできますか / いくらですか / お店はどこですか / 何時に閉まりますか / とてもきれいです / おはようございます / 明日取りに行きます / 了解です / 完璧です / 素敵ですね / 問題ありません / 注文はどこですか / 支払いは済んでいますか / 誰が印刷していますか / こんばんは / こんにちは / また明日 / 助かりました / 楽しみです
+@ko|남색,빨간색,금색,보라색,초록색,검정색
+change:{c}으로 바꿔 주세요 / {c}으로 가능할까요 / {c}이 좋겠어요 / 색을 {c}으로 변경하고 싶어요 / 그냥 {c}으로 해 주세요 / 아직 잉크를 바꿀 수 있나요 / {c}으로 인쇄해 주세요
+keep:그대로 해 주세요 / 원래대로 유지해 주세요 / 바꾸지 마세요 / {c} 그대로요
+stop:주문을 취소해 주세요 / 이제 필요 없어요 / 인쇄를 중단해 주세요 / 인쇄하지 마세요 / 안 할래요
+pause:잠깐만요 / 아직 인쇄하지 마세요 / 잠시 멈춰 주세요 / 조금만 기다려 주세요
+go:진행해 주세요 / 이제 인쇄해도 돼요 / 계속하세요 / 네, 인쇄해 주세요
+problem:색이 잘못됐어요 / 디자인이 거꾸로예요 / 오타가 있어요 / 제가 주문한 게 아니에요 / 로고가 흐려요
+talk:정말 감사합니다 / 언제 완성되나요 / 얼마예요 / 가게가 어디예요 / 몇 시에 닫아요 / 정말 예뻐요 / 안녕하세요 / 내일 찾으러 갈게요 / 알겠습니다 / 완벽해요 / 멋지네요 / 괜찮아요 / 제 주문은 어디 있나요 / 결제됐나요 / 누가 인쇄하나요 / 안녕히 계세요 / 내일 봬요 / 도와주셔서 감사해요 / 기대돼요
+@zh|海军蓝,红色,金色,紫色,绿色,黑色
+change:换成{c} / 可以改成{c}吗 / 我想要{c} / 请把颜色改为{c} / 还是{c}吧 / 还能换墨水吗 / 用{c}印 / 应该是{c}
+keep:保持原样 / 还是用原来的 / 不用改了 / 保留{c}
+stop:取消我的订单 / 我不要了 / 停止印刷 / 不要印了 / 不需要了
+pause:等一下 / 先别印 / 请暂停 / 稍等片刻
+go:可以印了 / 继续吧 / 好的，印吧 / 请继续
+problem:颜色错了 / 图案印反了 / 有错别字 / 这不是我订的 / 标志很模糊
+talk:非常感谢 / 什么时候好 / 多少钱 / 你们在哪里 / 几点关门 / 很漂亮 / 早上好 / 我明天来拿 / 好的 / 太好了 / 真漂亮 / 没问题 / 我的订单在哪里 / 付款了吗 / 谁在印 / 晚上好 / 你好 / 明天见 / 谢谢帮忙 / 很期待
+@hi|नेवी,लाल,सुनहरा,बैंगनी,हरा,काला
+change:इसे {c} कर दो / क्या यह {c} में हो सकता है / मुझे {c} चाहिए / रंग बदलकर {c} कर दीजिए / {c} ही ठीक रहेगा / क्या अभी स्याही बदल सकते हैं / {c} में छापो / isko {c} kar do / mujhe {c} chahiye / rang badal do
+keep:जैसा था वैसा ही रखो / पहले वाला ही रहने दो / मत बदलो / {c} ही रखो / pehle wala hi rakho
+stop:मेरा ऑर्डर रद्द कर दो / अब नहीं चाहिए / छपाई रोक दो / मत छापो / order cancel kar do / ab nahi chahiye
+pause:एक मिनट रुको / अभी मत छापना / थोड़ा रुकिए / abhi mat chapna / ruko zara
+go:छाप दो / आगे बढ़ो / हाँ, छाप दीजिए / chap do / aage badho
+problem:रंग गलत है / डिज़ाइन उल्टा है / स्पेलिंग गलत है / यह मेरा ऑर्डर नहीं है / rang galat hai
+talk:बहुत धन्यवाद / कब तक तैयार होगा / कितने का है / दुकान कहाँ है / कितने बजे बंद करते हो / बहुत सुंदर / नमस्ते / kab tak ban jayega / kitna hoga / shukriya / ठीक है / बहुत बढ़िया / कोई बात नहीं / मेरा ऑर्डर कहाँ है / पेमेंट हो गया क्या / कौन छाप रहा है / शुभ संध्या / कल मिलते हैं / मदद के लिए शुक्रिया / theek hai / badhiya / mera order kahan hai
+@bn|নেভি,লাল,সোনালি,বেগুনি,সবুজ,কালো
+change:এটা {c} করে দিন / {c} রঙে হবে কি / আমি {c} চাই / রঙ বদলে {c} করুন / {c} তে ছাপান
+keep:আগের মতোই থাক / আগেরটাই রাখুন / বদলাবেন না
+stop:আমার অর্ডার বাতিল করুন / আর লাগবে না / ছাপানো বন্ধ করুন / ছাপাবেন না
+pause:একটু দাঁড়ান / এখনই ছাপাবেন না / একটু অপেক্ষা করুন
+go:ছাপিয়ে দিন / এগিয়ে যান / হ্যাঁ, ছাপান
+problem:রঙ ভুল হয়েছে / ডিজাইন উল্টো / বানান ভুল আছে / এটা আমার অর্ডার না
+talk:অনেক ধন্যবাদ / কখন তৈরি হবে / দাম কত / দোকান কোথায় / খুব সুন্দর / কাল নিয়ে যাব / ঠিক আছে / দারুণ / সমস্যা নেই / আমার অর্ডার কোথায় / টাকা দেওয়া হয়েছে কি / কে ছাপাচ্ছে / শুভ সন্ধ্যা / কাল দেখা হবে
+@ar|كحلي,أحمر,ذهبي,بنفسجي,أخضر,أسود
+change:غيّرها إلى {c} / هل يمكن أن تكون {c} / أريد {c} / من فضلك غيّر اللون إلى {c} / {c} أفضل / هل يمكنني تغيير الحبر بعد / اطبعها باللون {c}
+keep:اتركها كما كانت / احتفظ بالأصل / لا تغيّرها / ابقَ على {c}
+stop:ألغِ طلبي / لم أعد أريدها / أوقف الطباعة / لا تطبعها / لم نعد بحاجة إليها
+pause:انتظر لحظة / لا تطبع الآن / أوقفها مؤقتا / دقيقة من فضلك
+go:تفضل اطبع / يمكنك الطباعة الآن / تابع / نعم، اطبعها
+problem:اللون خاطئ / التصميم مقلوب / هناك خطأ إملائي / هذا ليس طلبي / الشعار غير واضح
+talk:شكرا جزيلا / متى تكون جاهزة / كم السعر / أين موقعكم / متى تغلقون / جميل جدا / صباح الخير / سأستلمها غدا / حسنا / ممتاز / رائع / لا مشكلة / أين طلبي / هل تم الدفع / من يطبعها / مساء الخير / مرحبا / أراكم غدا / شكرا على المساعدة
+@fa|سرمه‌ای,قرمز,طلایی,بنفش,سبز,مشکی
+change:لطفا {c} کنید / می‌شود {c} باشد / من {c} می‌خواهم / رنگ را به {c} تغییر دهید / با {c} چاپ کنید
+keep:همان قبلی بماند / تغییرش ندهید / اصلی را نگه دارید
+stop:سفارشم را لغو کنید / دیگر نمی‌خواهم / چاپ را متوقف کنید / چاپ نکنید
+pause:یک لحظه صبر کنید / هنوز چاپ نکنید / کمی صبر کنید
+go:چاپ کنید / ادامه بدهید / بله، چاپش کنید
+problem:رنگ اشتباه است / طرح برعکس است / غلط املایی دارد / این سفارش من نیست
+talk:خیلی ممنون / کی آماده می‌شود / قیمتش چند است / کجا هستید / خیلی قشنگ است / فردا می‌آیم / باشه / عالی / مشکلی نیست / سفارشم کجاست / پرداخت شده / چه کسی چاپ می‌کند / عصر بخیر / سلام / فردا می‌بینمتان
+@ru|тёмно-синий,красный,золотой,фиолетовый,зелёный,чёрный
+change:поменяйте на {c} / можно сделать {c} / хочу {c} / измените цвет на {c} / лучше {c} / ещё можно поменять краску / напечатайте {c} / должен быть {c}
+keep:оставьте как было / оставьте оригинал / не меняйте / пусть будет {c}
+stop:отмените мой заказ / я больше не хочу / остановите печать / не печатайте / уже не нужно
+pause:подождите минутку / пока не печатайте / приостановите / секунду, пожалуйста
+go:можно печатать / продолжайте / да, печатайте / запускайте
+problem:цвет неправильный / макет вверх ногами / там опечатка / это не то, что я заказывал / логотип размытый
+talk:большое спасибо / когда будет готово / сколько стоит / где вы находитесь / до скольки работаете / выглядит отлично / доброе утро / заберу завтра / хорошо / отлично / очень красиво / без проблем / где мой заказ / уже оплачено / кто печатает / добрый вечер / привет / до завтра / спасибо за помощь
+@uk|темно-синій,червоний,золотий,фіолетовий,зелений,чорний
+change:змініть на {c} / можна зробити {c} / хочу {c} / поміняйте колір на {c} / краще {c} / надрукуйте {c}
+keep:залиште як було / залиште оригінал / не змінюйте
+stop:скасуйте моє замовлення / я вже не хочу / зупиніть друк / не друкуйте / більше не потрібно
+pause:зачекайте хвилинку / поки не друкуйте / призупиніть
+go:можна друкувати / продовжуйте / так, друкуйте
+problem:колір неправильний / макет догори дриґом / там помилка в слові / це не моє замовлення
+talk:дуже дякую / коли буде готово / скільки коштує / де ви знаходитесь / чудовий вигляд / добрий ранок / заберу завтра / добре / чудово / дуже гарно / без проблем / де моє замовлення / чи вже оплачено / хто друкує / добрий вечір / привіт / до завтра
+@el|μπλε μαρίν,κόκκινο,χρυσό,μωβ,πράσινο,μαύρο
+change:άλλαξέ το σε {c} / γίνεται σε {c} / θέλω {c} / αλλάξτε το χρώμα σε {c} / καλύτερα {c} / τυπώστε το σε {c}
+keep:άστο όπως ήταν / κράτα το αρχικό / μην το αλλάξεις
+stop:ακυρώστε την παραγγελία μου / δεν το θέλω πια / σταματήστε την εκτύπωση / μην το τυπώσετε
+pause:περίμενε λίγο / μην τυπώσεις ακόμα / κάντε παύση
+go:προχωρήστε / μπορείτε να τυπώσετε / ναι, τυπώστε το
+problem:το χρώμα είναι λάθος / το σχέδιο είναι ανάποδα / έχει ορθογραφικό λάθος / δεν παρήγγειλα αυτό
+talk:ευχαριστώ πολύ / πότε θα είναι έτοιμο / πόσο κοστίζει / πού είστε / τι ώρα κλείνετε / πολύ ωραίο / καλημέρα / εντάξει / τέλεια / πολύ όμορφο / κανένα πρόβλημα / πού είναι η παραγγελία μου / έχει πληρωθεί / ποιος το τυπώνει / καλησπέρα / γεια σας / τα λέμε αύριο
+@sv|marinblå,röd,guld,lila,grön,svart
+change:ändra till {c} / går det i {c} / jag vill ha {c} / byt färgen till {c} / hellre {c} / kan jag fortfarande byta bläck / tryck den i {c}
+keep:låt det vara som det var / behåll originalet / ändra inte
+stop:avbryt min beställning / jag vill inte ha den längre / stoppa tryckningen / tryck den inte
+pause:vänta lite / tryck inte än / pausa tack
+go:kör på / ni kan trycka nu / fortsätt / ja, tryck den
+problem:färgen är fel / motivet är upp och ner / det finns ett stavfel / det här är inte min beställning
+talk:tack så mycket / när är den klar / vad kostar det / var ligger ni / när stänger ni / ser jättebra ut / god morgon / jag hämtar imorgon / okej / perfekt / jättefint / inga problem / var är min beställning / är den betald / vem trycker den / god kväll / hej / vi ses imorgon
+@ro|bleumarin,roșu,auriu,violet,verde,negru
+change:schimbă în {c} / se poate în {c} / vreau {c} / schimbați culoarea în {c} / mai bine {c} / tipăriți în {c}
+keep:lasă cum era / păstrează originalul / nu schimba
+stop:anulați comanda mea / nu mai vreau / opriți tipărirea / nu tipăriți
+pause:așteaptă puțin / nu tipări încă / puneți pauză
+go:dați-i drumul / puteți tipări / continuați / da, tipăriți
+problem:culoarea e greșită / desenul e invers / e o greșeală de scriere / nu asta am comandat
+talk:mulțumesc mult / când e gata / cât costă / unde sunteți / la ce oră închideți / arată superb / bună dimineața / bine / perfect / foarte frumos / nicio problemă / unde e comanda mea / e plătită / cine o tipărește / bună seara / salut / pe mâine
+@sw|bluu ya bahari,nyekundu,dhahabu,zambarau,kijani,nyeusi
+change:badilisha iwe {c} / inaweza kuwa {c} / nataka {c} / badilisha rangi iwe {c} / afadhali {c} / chapisha kwa {c}
+keep:iache kama ilivyokuwa / baki na ya kwanza / usibadilishe
+stop:ghairi agizo langu / siitaki tena / simamisha uchapishaji / usichapishe
+pause:subiri kidogo / usichapishe bado / ngoja kwanza
+go:endelea / unaweza kuchapisha sasa / ndiyo, chapisha
+problem:rangi si sahihi / muundo umegeuka chini juu / kuna kosa la tahajia / hili si agizo langu
+talk:asante sana / itakuwa tayari lini / bei gani / mko wapi / mnafunga saa ngapi / inapendeza / habari za asubuhi / sawa / vizuri sana / hakuna shida / agizo langu liko wapi / imelipwa / nani anachapisha / habari za jioni / hujambo / tuonane kesho
+@he|כחול כהה,אדום,זהב,סגול,ירוק,שחור
+change:תחליפו ל{c} / אפשר ב{c} / אני רוצה {c} / תשנו את הצבע ל{c} / עדיף {c} / תדפיסו ב{c}
+keep:תשאירו כמו שהיה / תשמרו על המקור / אל תשנו
+stop:תבטלו את ההזמנה שלי / אני כבר לא רוצה / תעצרו את ההדפסה / אל תדפיסו
+pause:חכו רגע / אל תדפיסו עדיין / תעצרו לרגע
+go:אפשר להדפיס / תמשיכו / כן, תדפיסו
+problem:הצבע לא נכון / העיצוב הפוך / יש שגיאת כתיב / זה לא מה שהזמנתי
+talk:תודה רבה / מתי זה יהיה מוכן / כמה זה עולה / איפה אתם / נראה מעולה / בוקר טוב / בסדר / מושלם / יפה מאוד / אין בעיה / איפה ההזמנה שלי / זה כבר שולם / מי מדפיס / ערב טוב / שלום / נתראה מחר

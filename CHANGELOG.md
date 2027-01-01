@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.0.0 (2027-01-02)
+
+### Added
+
+- The press handover is covered end to end. Start opens a ten second countdown, a word from the customer stops it, and
+  once the press has the job a person there is asked whether any paper has moved.
+- A red pinging notice wherever the press has started and a change can no longer be made.
+- Order chat shows each sender's name, role and time, and answers questions only from the order's own record.
+- Notifications for every role, with a bell, unread counts and sound. They reach other tabs of the same browser.
+- How it works: the process as a lane diagram with five cases that can be played through.
+- Decisions: every choice priced, with the variables behind it. The prices explain and never decide.
+- What it learned: a Q-learning timing agent with a safety shield, and two small message readers (letter groups and a
+  convolutional network) for 29 languages, with their measured results. Research page with sources.
+- A new app layout: area rail, page list, search with Ctrl+K, floating glass bars, and a phone dock.
+- Products, studio, progress, settings, tour and sign-in screens.
+
+### Changed
+
+- Always dark. Smooth colour on the landing numbers, woven pixel squares behind headings, looser headline spacing.
+
+### Fixed
+
+- The replay page header overlapped its title.
+- “Navy please” on an order already in navy paused the job. It now confirms the ink.
+- An address or other small talk could pause a job.
+
+## Unreleased before 2.0.0
+
+- Centered the homepage headline and actions over a quieter, pointer-responsive ink background. Removed the hero product model and swatches while keeping previews in the shop.
+- Added short, locally generated interaction sounds with a shared mute preference across the demo, sign-in, shop, tracker and replay lab.
+
 ## 1.1.0 (2027-01-01)
 
 ### Added

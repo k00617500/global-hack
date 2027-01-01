@@ -20,17 +20,18 @@ export function drawArt(c: CanvasRenderingContext2D, w: number, h: number, ink: 
   const kind = seed % 4;
   const unit = Math.min(w, h);
   if (kind === 0) {
-    // Ribbed glass: each rib samples the same light a little lower.
-    const ribs = Math.round(w / (unit / 9));
-    for (let i = 0; i < ribs; i++) {
-      const x = (i * w) / ribs;
-      const lift = Math.abs(i - ribs / 2 + 0.5) / ribs;
-      const g = c.createLinearGradient(0, h * (0.05 + lift), 0, h * (0.75 + lift));
-      g.addColorStop(0, deep); g.addColorStop(0.45, light); g.addColorStop(0.6, mid); g.addColorStop(1, deep);
+    // Soft clouds of ink, broken into small squares towards one corner.
+    for (let i = 0; i < 7; i++) {
+      const [x, y, r] = [w * (((seed >> i) % 10) / 10), h * (((seed >> (i + 4)) % 10) / 10), unit * (0.34 + 0.05 * i)];
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, i % 2 ? light : mid); g.addColorStop(1, `${i % 2 ? light : mid}00`);
       c.fillStyle = g;
-      c.fillRect(x, 0, w / ribs + 1, h);
-      c.fillStyle = 'rgba(0,0,0,.16)';
-      c.fillRect(x, 0, w / ribs / 3, h);
+      c.fillRect(0, 0, w, h);
+    }
+    const s = unit / 24;
+    for (let y = 0; y * s < h; y++) for (let x = 0; x * s < w; x++) {
+      const near = (x * s) / w - (y * s) / h;
+      if (hash(`${seed}${x}/${y}`) % 100 < near * 90) { c.fillStyle = hash(`${y}${x}`) % 2 ? light : mid; c.fillRect(x * s, y * s, s + 0.5, s + 0.5); }
     }
   } else if (kind === 1) {
     const step = unit / 15;

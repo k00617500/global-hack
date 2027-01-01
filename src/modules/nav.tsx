@@ -12,19 +12,26 @@ export function useDesk(): Desk {
   return desk;
 }
 export const TITLES: Readonly<Record<View, readonly [string, IconName]>> = {
-  home: ['Today', 'home'], new: ['New order', 'plus'], orders: ['Orders', 'box'], order: ['Order', 'box'], designs: ['Designs', 'art'], messages: ['Messages', 'chat'],
-  till: ['Till', 'till'], stock: ['Stock', 'stock'], plan: ['Plan', 'plan'], latch: ['Latch', 'spark'],
+  home: ['Overview', 'home'], inbox: ['Notifications', 'bell'], flow: ['How it works', 'flow'], new: ['New order', 'plus'], orders: ['All orders', 'box'], order: ['Order', 'box'], designs: ['My designs', 'art'], studio: ['Studio', 'wand'],
+  messages: ['Messages', 'chat'], till: ['Till', 'till'], products: ['Products', 'products'], stock: ['Inventory', 'stock'], plan: ['Press plan', 'plan'], progress: ['Results', 'progress'], decide: ['Decisions', 'idea'], learning: ['What it learned', 'lab'],
+  research: ['Research', 'book'], settings: ['Settings', 'settings'], latch: ['Ask Latch', 'spark'],
 };
-const MODULES: Readonly<Record<Role, readonly View[]>> = {
-  customer: ['home', 'new', 'orders', 'designs', 'messages'],
-  shop: ['home', 'orders', 'till', 'stock', 'plan', 'messages'],
-  staff: ['home', 'orders', 'plan', 'stock', 'messages'],
+export const ROLE_NAMES: Readonly<Record<Role, string>> = { customer: 'Customer', shop: 'Shop owner', staff: 'Press operator' };
+export interface Area { readonly id: string; readonly name: string; readonly icon: IconName; readonly tone: string; readonly views: readonly View[] }
+const today = { id: 'today', name: 'Today', icon: 'home', tone: 'apple', views: ['home', 'inbox', 'flow'] } as const satisfies Area;
+const progress = { id: 'progress', name: 'Progress', icon: 'progress', tone: 'violet', views: ['progress', 'decide', 'learning', 'research'] } as const satisfies Area;
+const AREAS: Readonly<Record<Role, readonly Area[]>> = {
+  customer: [today, { id: 'orders', name: 'Orders', icon: 'box', tone: 'blue', views: ['orders', 'new', 'messages'] }, { id: 'designs', name: 'Designs', icon: 'art', tone: 'teal', views: ['designs', 'studio'] }, progress],
+  shop: [today, { id: 'orders', name: 'Orders', icon: 'box', tone: 'blue', views: ['orders', 'plan', 'messages'] }, { id: 'shop', name: 'Shop', icon: 'till', tone: 'teal', views: ['till', 'products', 'stock'] }, progress],
+  staff: [today, { id: 'press', name: 'Press', icon: 'press', tone: 'blue', views: ['plan', 'orders', 'messages'] }, { id: 'stock', name: 'Inventory', icon: 'stock', tone: 'teal', views: ['stock'] }, progress],
 };
-const FIRST: Readonly<Record<string, View>> = { design: 'designs', talk: 'messages', money: 'home', stock: 'stock', counter: 'till', press: 'home', plan: 'plan' };
-/** The answer given at setup moves that module up, right after Today. */
-export function modulesFor(me: Person): readonly View[] {
-  const all = MODULES[me.role];
-  const first = FIRST[me.prefs.focus];
-  return first && first !== 'home' && all.includes(first) ? ['home', first, ...all.filter((v) => v !== 'home' && v !== first)] : all;
+/** The answer given at setup moves that area up, right after Today. */
+const FIRST: Readonly<Record<string, string>> = { design: 'designs', talk: 'orders', stock: 'shop', counter: 'shop', press: 'press', plan: 'orders' };
+export function areasFor(me: Person): readonly Area[] {
+  const all = AREAS[me.role];
+  const first = all.find((a) => a.id === FIRST[me.prefs.focus]);
+  return first ? [all[0]!, first, ...all.slice(1).filter((a) => a !== first)] : all;
 }
-export const canOpen = (me: Person, view: View) => view === 'order' || view === 'latch' || MODULES[me.role].includes(view);
+export const modulesFor = (me: Person): readonly View[] => areasFor(me).flatMap((a) => a.views);
+export const areaOf = (me: Person, view: View) => { const v = view === 'order' ? 'orders' : view; return areasFor(me).find((a) => a.views.includes(v)); };
+export const canOpen = (me: Person, view: View) => view === 'order' || view === 'latch' || view === 'settings' || modulesFor(me).includes(view);

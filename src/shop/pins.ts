@@ -5,6 +5,9 @@
 interface PinRecord { readonly id: string; readonly salt: string; readonly digest: string; readonly failures: number; readonly retryAt: number }
 const KEY = 'latch.pins.v1';
 export const DEFAULT_PIN = '0000';
+/** The invented people open with these, and the start page shows them. */
+export const DEMO_PINS: Readonly<Record<string, string>> = { 'demo-mara': '1111', 'demo-oskar': '2222', 'demo-ines': '3333', 'demo-theo': '4444', 'demo-juno': '5555' };
+export const demoOf = (pin: string) => Object.keys(DEMO_PINS).find((id) => DEMO_PINS[id] === pin);
 const validPin = (pin: string) => /^\d{4}$/.test(pin);
 
 async function derive(pin: string, salt: string) {
@@ -30,6 +33,7 @@ async function locked<T>(work: (records: readonly PinRecord[], save: (next: read
 export const setPin = (id: string, pin: string) => locked(async (records, save) => {
   if (!validPin(pin)) throw new Error('Enter four digits.');
   if (pin === DEFAULT_PIN) throw new Error('0000 is the starter PIN. Choose another.');
+  if (demoOf(pin)) throw new Error('That PIN opens a demo account. Choose another.');
   const others = records.filter((r) => r.id !== id);
   const same = await Promise.all(others.map(async (r) => (await derive(pin, r.salt)) === r.digest));
   if (same.includes(true)) throw new Error('Someone here already uses that PIN. Choose another.');
@@ -37,19 +41,24 @@ export const setPin = (id: string, pin: string) => locked(async (records, save) 
   save([...others, { id, salt, digest: await derive(pin, salt), failures: 0, retryAt: 0 }]);
 });
 
+export const removePin = (id: string) => locked(async (records, save) => save(records.filter((r) => r.id !== id)));
+
 /** Returns true when the person still has the starter PIN. */
 export const checkPin = (id: string, pin: string, now = Date.now()) => locked(async (records, save) => {
   const record = records.find((r) => r.id === id);
   if (!record) {
-    if (pin !== DEFAULT_PIN) throw new Error('That PIN is not right. New profiles start with 0000.');
+    const starter = DEMO_PINS[id] ?? DEFAULT_PIN;
+    if (pin !== starter) throw new Error(`That PIN is not right. This profile must start with ${starter}.`);
     return true;
   }
   const put = (change: Partial<PinRecord>) => save(records.map((r) => (r === record ? { ...r, ...change } : r)));
   if (record.retryAt > now) throw new Error(`Too many tries. Wait ${Math.ceil((record.retryAt - now) / 1000)} seconds.`);
   if (!validPin(pin) || (await derive(pin, record.salt)) !== record.digest) {
     const failures = record.failures + 1;
-    put(failures >= 5 ? { failures: 0, retryAt: now + 30_000 } : { failures });
-    throw new Error(failures >= 5 ? 'Too many tries. Wait 30 seconds.' : 'That PIN is not right.');
+    // Half a minute after the fifth miss, then twice as long each time, up to a quarter of an hour.
+    const rest = failures < 5 ? 0 : Math.min(900, 30 * 2 ** (failures - 5));
+    put({ failures, retryAt: rest ? now + rest * 1000 : 0 });
+    throw new Error(rest ? `Too many tries. Wait ${rest < 60 ? `${rest} seconds` : `${rest / 60} min`}.` : 'That PIN is not right.');
   }
   if (record.failures) put({ failures: 0, retryAt: 0 });
   return false;

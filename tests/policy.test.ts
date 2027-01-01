@@ -32,6 +32,15 @@ describe('decide: the three cases in the brief', () => {
     expect(actions([r17, say(BRIEF), cancelSent, status('queued', 100), ack], 102)).toEqual([]);
   });
 
+  it('cancels again when a newer queued reply revives the order after a switch', () => {
+    expect(actions([r17, say(BRIEF), cancelSent, status('queued', 100)], 100)).toEqual([{ kind: 'cancel', ref: 'R17' }]);
+  });
+
+  it('does not re-cancel for a stale queued reply', () => {
+    const stale = { ...status('queued', 70), at: 100 };
+    expect(actions([r17, say(BRIEF), cancelSent, stale], 100)).toEqual([]);
+  });
+
   it('orders navy once when R17 is rejected with 40 seconds left, without asking again', () => {
     const log = [r17, say(BRIEF), cancelSent, status('rejected', 140)];
     expect(actions(log, 140)).toEqual([{ kind: 'submit', ref: 'R18', colour: 'navy' }]);
@@ -118,5 +127,10 @@ describe('decide: the instruction changes', () => {
     const [first] = actions(log, 78);
     expect(first?.kind).toBe('ask');
     expect(actions([...log, { kind: 'question_sent', at: 78, question: 'q' }], 79)).toEqual([]);
+  });
+
+  it('never cancels either live order for an unclear message', () => {
+    const log = [r17, say(BRIEF), navySent, say('Maybe red?', 150)];
+    expect(actions(log, 150).some((action) => action.kind === 'cancel' || action.kind === 'submit')).toBe(false);
   });
 });

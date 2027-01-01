@@ -49,12 +49,21 @@ export function simulateLive(config:Config, inputs:readonly Input[], strategy:St
     else if (e.status==='timeout' || e.status==='index') {
       note='Inconclusive · capacity held';
       latestWeak=true;
-    } else if (e.status==='ack') {
+    } else if (e.status==='started') {
+      // A start is a historical fact, even when its envelope arrives late. Never release the slot.
+      const final = job.state==='cancelled' || job.state==='rejected';
+      job.everStarted=true;
+      if (job.state==='conflict' || final || e.occurred<job.asOf) {
+        job.state='conflict'; note='Conflict · blocked';
+      } else {
+        job.state='started'; job.asOf=e.occurred; latestWeak=false;
+      }
+    } else if (e.occurred<job.asOf) note='Stale · ignored';
+    else if (e.status==='ack') {
       job.acknowledged=true; latestWeak=true; note='Receipt only · no release';
     } else if (e.status==='refused') {
       job.refused=true; note='Cancellation refused · no release';
-    } else if (e.occurred<job.asOf) note='Stale · ignored';
-    else if (job.state==='conflict' || ((dead(job) || job.state==='started') && job.state!==e.status)) {
+    } else if (job.state==='conflict' || ((job.state==='cancelled' || job.state==='rejected' || job.state==='started') && job.state!==e.status)) {
       job.state='conflict'; note='Conflict · blocked';
     } else {
       job.state=e.status;

@@ -2,17 +2,14 @@ import {
   AmbientLight, BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group,
   Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, Shape as Outline, SRGBColorSpace, TubeGeometry, Vector3, WebGLRenderer, BackSide, CircleGeometry,
 } from 'three';
-import { inkOf } from '../shop/catalog.ts';
+import { AREAS, inkOf } from '../shop/catalog.ts';
 import type { Shape } from '../shop/types.ts';
 import { tee } from './tee.ts';
 import { drawArt, loadImage } from './art.ts';
 
 export interface Look { readonly shape: Shape; readonly ink: string; readonly label: string; readonly image?: string | undefined }
-const SIZES: Readonly<Record<Shape, readonly [number, number]>> = {
-  poster: [724, 1024], tee: [700, 800], tote: [700, 700], mug: [1280, 500], sticker: [724, 1024], cards: [1050, 600], banner: [1400, 520], box: [800, 800],
-};
 function texture(look: Look, image: HTMLImageElement | undefined) {
-  const [w, h] = SIZES[look.shape];
+  const [w, h] = AREAS[look.shape];
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;

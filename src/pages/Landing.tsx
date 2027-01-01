@@ -1,64 +1,63 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { benchSchedule, benchStrategies } from '../analytics/bench.ts';
 import { insight } from '../analytics/insight.ts';
-import { pressPlan } from '../shop/plan.ts';
-import { INK_NAMES, PRODUCTS, productOf } from '../shop/catalog.ts';
-import { inkNow, stageOf } from '../shop/run.ts';
+import { LANDING_TOUR } from '../data/tour.ts';
+import { Replay } from '../modules/Replay.tsx';
+import { Face } from '../modules/Shell.tsx';
+import { INK_NAMES, PRODUCTS } from '../shop/catalog.ts';
 import { DEMO_PEOPLE } from '../shop/seed.ts';
 import { useDb } from '../shop/store.ts';
-import type { Shape } from '../shop/types.ts';
-import { InkPicker, Swatch } from '../ui/fields.tsx';
+import { BuiltWith } from '../ui/BuiltWith.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { InkField } from '../ui/InkField.tsx';
 import { Brand } from '../ui/Mark.tsx';
-import { useEnter, useReveal } from '../ui/motion.ts';
-import { Viewer } from '../ui/Product.tsx';
-import { ThemeButton } from '../ui/Theme.tsx';
-import { STAGE_NAMES } from '../shop/catalog.ts';
+import { useCount, useEnter, useReveal } from '../ui/motion.ts';
+import { SoundButton } from '../ui/Sound.tsx';
+import { TourButton } from '../ui/Tour.tsx';
 import { Demo } from './Demo.tsx';
-import { Proof, totals } from './Proof.tsx';
 
-const SHOWN: readonly Shape[] = ['poster', 'tote', 'mug', 'tee', 'box', 'banner'];
+const SIDES: readonly (readonly [string, string])[] = [['demo-mara', 'Orders, changes their mind, tracks it'], ['demo-ines', 'Sells, stocks, plans, answers'], ['demo-theo', 'Prints, and tells Latch what happened']];
+const whole = () => document.body;
+
+function Tile({ tone, value, unit, big, children }: { readonly tone: 'leaf' | 'berry' | 'dusk' | 'ember'; readonly value: number; readonly unit?: string; readonly big?: boolean; readonly children: ReactNode }) {
+  const count = useCount(value);
+  return <article data-reveal data-move={big ? 'left' : 'zoom'} data-big={big || undefined} data-tone={tone}><strong><span ref={count}>{value}</span>{unit && <small>{unit}</small>}</strong><p>{children}</p></article>;
+}
 export function Landing({ onEnter }: { readonly onEnter: (id: string) => void }) {
   const db = useDb();
-  const [ink, setInk] = useState('Coral');
-  const [shape, setShape] = useState<Shape>('poster');
   const hero = useEnter<HTMLElement>();
   const page = useReveal<HTMLDivElement>();
   const [now] = useState(() => Date.now());
+  const scores = useMemo(() => benchStrategies(200, 7), []);
   const numbers = useMemo(() => {
-    const t = totals();
-    const f = insight(now).forecast!;
-    const p = pressPlan(db, DEMO_PEOPLE.find((x) => x.role === 'shop')!, now);
-    return { latch: t[0]!, blind: t[1]!, f, saved: Math.max(0, p.fifo.wash - p.smart.wash), jobs: p.smart.slots.length };
+    const q = benchSchedule(200, 7);
+    return { f: insight(now).forecast!, saved: Math.round((1 - q.washSmart / q.washFifo) * 100), queues: q.queues };
   }, [db, now]);
-  // This page is open to anyone at this screen, so it shows invented customers only.
-  const strip = db.orders.filter((o) => o.customer === 'walk-in' || DEMO_PEOPLE.some((p) => p.id === o.customer)).slice(0, 12);
+  const latch = scores.find((s) => s.strategy === 'Latch')!;
+  const blind = scores.find((s) => s.strategy === 'Blind retry')!;
   return (
     <div className="landing" ref={page}>
-      <nav className="site-nav" aria-label="Main"><Brand /><div className="links"><a href="#proof">The problem</a><a href="#numbers">Numbers</a><a href="#lab">Replay lab</a></div><div className="row"><ThemeButton /><a className="button primary" href="#enter">Open Latch</a></div></nav>
+      <nav className="site-nav" aria-label="Main"><div><Brand /><div className="links"><a href="#proof">The problem</a><a href="#numbers">Numbers</a><a href="#lab">Replay lab</a></div><div className="row"><SoundButton /><TourButton stops={LANDING_TOUR} scope={whole} /><a className="button primary" href="#enter">Open Latch</a></div></div></nav>
       <main id="main" tabIndex={-1}>
-        <header className="hero" ref={hero}>
-          <InkField ink={ink} mode="flute" />
-          <div className="hero-words"><h1 data-in>Change your mind.<br />Print it once.</h1><p data-in>Latch runs a print shop where a lost reply never becomes a second bill.</p><div className="row" data-in><a className="button primary big" href="#demo">Try it here</a><a className="button glass big" href="#new">Create a profile</a></div></div>
-          <Viewer shape={shape} ink={ink} label="Night Market" />
-          <div className="hero-tools" data-in><fieldset className="shapes"><legend className="sr-only">Product</legend>{SHOWN.map((s) => <label key={s}><input type="radio" name="hero-shape" checked={s === shape} onChange={() => setShape(s)} /><Icon name={s} size={22} /><span>{productOf(s).name}</span></label>)}</fieldset><InkPicker label="Ink" value={ink} inks={INK_NAMES} onChange={setInk} /></div>
+        <header className="hero" ref={hero}><InkField />
+          <div className="hero-words"><h1 data-in data-move="zoom">Change your mind.<br />Print it once.</h1><p data-in>Latch runs a print shop where a lost reply never becomes a second bill.</p><div className="row" data-in><a className="button primary big" href="#demo">Try it here</a><a className="button big" href="#new">Create a profile</a></div></div>
         </header>
-        <div className="strip" aria-label="Jobs in the demo shop"><div>{[0, 1].map((k) => <ul key={k} role="list" aria-hidden={k ? true : undefined}>{strip.map((o) => <li key={o.id}><b><Swatch ink={inkNow(o, now)} />{o.label}</b><small>{STAGE_NAMES[stageOf(o, now)]}</small></li>)}</ul>)}</div></div>
+        <BuiltWith />
         <Demo onEnter={onEnter} />
-        <Proof />
+        <div className="landing-proof" id="proof" data-reveal><Replay landing /></div>
         <section className="numbers" id="numbers">
           <h2 data-reveal>Worked out in your browser, just now</h2>
           <div>
-            <article data-reveal data-big><InkField ink="Lime" mode="pixel" /><strong>{numbers.latch.twice}</strong><p>double prints by Latch across {numbers.latch.runs} lost-reply scenarios. Sending again at once caused {numbers.blind.twice}.</p></article>
-            <article data-reveal><strong>{Math.round(numbers.f.error * 100)}%</strong><p>typical daily miss of the sales forecast, against {Math.round(numbers.f.naiveError * 100)}% for copying last week.</p></article>
-            <article data-reveal><strong>{numbers.saved}<small>min</small></strong><p>of ink washing avoided by reordering {numbers.jobs} waiting jobs.</p></article>
-            <article data-reveal><strong>{PRODUCTS.length * INK_NAMES.length}</strong><p>product and ink pairs, each shown in 3D before you order.</p></article>
+            <Tile tone="leaf" big value={latch.twice}>double prints by Latch across {latch.runs} shops that lose replies. Sending again at once caused {blind.twice}.</Tile>
+            <Tile tone="dusk" value={Math.round(numbers.f.error * 100)} unit="%">typical daily miss of the sales forecast, against {Math.round(numbers.f.naiveError * 100)}% for copying last week.</Tile>
+            <Tile tone="berry" value={numbers.saved} unit="%">less ink washing than first come, first served, across {numbers.queues} invented queues.</Tile>
+            <Tile tone="ember" value={PRODUCTS.length * INK_NAMES.length}>product and ink pairs, each shown in 3D before you order.</Tile>
           </div>
-          <p className="muted small">The sales history is generated demo data. Three scenarios come from the HackOrbit brief; the rest were added here.</p>
+          <p className="muted small">The shops and the sales history are generated. Nothing here is a real customer.</p>
         </section>
-        <section className="doors" data-reveal><h2>Pick a side of the counter</h2><ul role="list">{DEMO_PEOPLE.filter((p) => ['demo-mara', 'demo-ines', 'demo-theo'].includes(p.id)).map((p, i) => <li key={p.id}><button type="button" onClick={() => onEnter(p.id)}><InkField ink={['Coral', 'Violet', 'Sky'][i]!} mode="flute" /><b>{p.name}</b><span>{['Orders, changes their mind, tracks it', 'Sells, stocks, plans, answers', 'Prints, and tells Latch what happened'][i]}</span><Icon name="arrow" size={22} /></button></li>)}</ul></section>
+        <section className="doors" data-reveal><h2>Pick a side of the counter</h2><ul role="list">{SIDES.map(([id, what]) => { const p = DEMO_PEOPLE.find((x) => x.id === id)!; return <li key={id}><button type="button" onClick={() => onEnter(id)}><Face person={p} size={52} /><b>{p.name}</b><span>{what}</span><Icon name="arrow" size={20} /></button></li>; })}</ul></section>
       </main>
-      <footer className="site-footer"><Brand /><p>HackOrbit 2027. Simulated orders and payments.</p><a href="https://github.com/k00617500/global-hack" rel="noreferrer">Source</a></footer>
+      <footer className="site-footer"><Brand /><p>Made for HackOrbit 2027. Orders and payments are simulated.</p><a href="https://github.com/k00617500/global-hack" rel="noreferrer">Source</a></footer>
     </div>
   );
 }

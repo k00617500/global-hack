@@ -1,17 +1,20 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { validate, type Edit, type Envelope, type Input } from '../engine/operation.ts';
-import { productOf, quote } from './catalog.ts';
-import { frameOf, liveConfig, runOf, stageOf, type Press } from './run.ts';
-import { seed } from './seed.ts';
-import type { Db, Design, Order, Person, Shape, Stage } from './types.ts';
+import { productOf, quote, products, setProducts, SHOP } from './catalog.ts';
+import { DONE, gateOf, nextAuto, RESUMED } from './plan.ts';
+import { frameOf, inkNow, liveConfig, runOf, stageOf, type Press } from './run.ts';
+import { DAY, seed } from './seed.ts';
+import type { Db, Design, Move, Order, Person, Product, ShopInfo, Stage, Stock } from './types.ts';
 
 const KEY = 'latch.shop.v2';
 const ME = 'latch.me';
 const LISTS = ['people', 'orders', 'designs', 'stock', 'messages'] as const;
+const LATER = ['products', 'purchases', 'moves'] as const;
 
 const isDb = (v: unknown): v is Db => {
   const d = v as Db | null;
-  return !!d && d.version === 1 && Number.isFinite(d.next) && LISTS.every((k) => Array.isArray(d[k]));
+  return !!d && d.version === 1 && Number.isFinite(d.next) && LISTS.every((k) => Array.isArray(d[k])) && LATER.every((k) => d[k] === undefined || Array.isArray(d[k]))
+    && d.people.every((p) => typeof p?.id === 'string' && typeof p.name === 'string' && typeof p.role === 'string' && !!p.prefs);
 };
 function load(): Db {
   try {
@@ -24,7 +27,9 @@ let db: Db | undefined;
 let trouble = '';
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
-export const current = (): Db => (db ??= load());
+/** Prices and names come from the shop that is open, so both change together. */
+const adopt = (next: Db): Db => { setProducts(next.products); return next; };
+export const current = (): Db => (db ??= adopt(load()));
 
 const FULL = 'This browser is out of space, so that was not saved. Delete a design to make room, then try again.';
 /**
@@ -38,6 +43,7 @@ function mutate(change: (db: Db) => Db): boolean {
     const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (isDb(saved)) base = saved;
   } catch (e) { disk = e instanceof SyntaxError; /* Damaged: write a good copy. Blocked: this tab only. */ }
+  adopt(base);
   const next = change(base);
   try {
     if (disk) localStorage.setItem(KEY, JSON.stringify(next));
@@ -47,6 +53,7 @@ function mutate(change: (db: Db) => Db): boolean {
     trouble = FULL;
     db = base;
   }
+  adopt(db);
   emit();
   return trouble !== FULL;
 }
@@ -94,43 +101,66 @@ const note = (o: Order, text: string): Order => ({ ...o, notes: [...o.notes, { a
 export function addPerson(p: Omit<Person, 'id' | 'tint'>): Person {
   const name = p.name.trim().slice(0, 32);
   if (!name) throw new Error('Enter a name.');
-  if (['latch', 'walk-in', 'someone'].includes(name.toLowerCase()) || current().people.some((x) => x.name.toLowerCase() === name.toLowerCase())) throw new Error('That name is taken on this device.');
+  if (RESERVED.includes(name.toLowerCase()) || current().people.some((x) => x.name.toLowerCase() === name.toLowerCase())) throw new Error('That name is taken on this device.');
   const made: Person = { ...p, name, id: crypto.randomUUID(), tint: current().people.length % 12 };
   mustSave((d) => ({ ...d, people: [...d.people, made] }));
   return made;
 }
 export const updatePerson = (id: string, change: Partial<Person['prefs']>) =>
   mutate((d) => ({ ...d, people: d.people.map((p) => (p.id === id ? { ...p, prefs: { ...p.prefs, ...change } } : p)) }));
+const RESERVED = ['latch', 'walk-in', 'someone'];
+export function renamePerson(id: string, raw: string, tint: number) {
+  const name = raw.trim().slice(0, 32);
+  if (!name) throw new Error('Enter a name.');
+  mustSave((d) => {
+    if (RESERVED.includes(name.toLowerCase()) || d.people.some((p) => p.id !== id && p.name.toLowerCase() === name.toLowerCase())) throw new Error('That name is taken on this device.');
+    return { ...d, people: d.people.map((p) => (p.id === id ? { ...p, name, tint } : p)) };
+  });
+}
+/** Removes a profile. Orders stay in the shop's books without a name. */
+export const removePerson = (id: string) => mutate((d) => ({ ...d, people: d.people.filter((p) => p.id !== id || p.demo), designs: d.designs.filter((x) => x.owner !== id || d.orders.some((o) => o.design === x.id)) }));
 
 export interface Draft {
-  readonly customer: string; readonly product: Shape; readonly label: string; readonly quantity: number; readonly ink: string;
+  readonly customer: string; readonly product: string; readonly label: string; readonly quantity: number; readonly ink: string;
   readonly alt: string; readonly due: number; readonly design?: string; readonly press: Press; readonly cancel: boolean; readonly review: boolean;
+  /** Only the explicit “Print both” action may bypass the duplicate check. */
+  readonly allowTwin?: boolean;
 }
+/** An open order that matches this one. Sending the same job twice is a double print too. */
+export const twinOf = (orders: readonly Order[], d: Pick<Draft, 'customer' | 'product' | 'quantity' | 'ink' | 'design'>, now: number) => orders.find((o) => o.customer === d.customer && o.product === d.product
+  && o.quantity === d.quantity && inkNow(o, now) === d.ink && o.design === d.design && now - o.created < DAY && ['live', 'queued', 'printing'].includes(stageOf(o, now)));
 export function placeOrder(d: Draft): string {
   const now = Date.now();
   let id = '';
   mustSave((base) => {
+    const twin = twinOf(base.orders, d, now);
+    if (twin && !d.allowTwin) throw new Error(`${twin.id} is already open with the same product, amount, ink and artwork. Open it instead of sending a second run.`);
     id = `LT-${base.next}`;
-    const { total } = quote(productOf(d.product), d.quantity);
+    const { total, unit, setup, off } = quote(productOf(d.product), d.quantity);
     const config = liveConfig({ label: d.label, ref: id, quantity: d.quantity, total, ink: d.ink, alt: d.alt, press: d.press, cancel: d.cancel, review: d.review, seed: id + now });
     const problem = validate(config);
     if (problem) throw new Error(problem);
     const order: Order = {
-      id, customer: d.customer, product: d.product, label: d.label, quantity: d.quantity, ink: d.ink, total, paid: true, created: now, due: d.due,
+      id, customer: d.customer, product: d.product, label: d.label, quantity: d.quantity, ink: d.ink, total, terms: { unit, setup, off }, paid: true, created: now, due: d.due,
       stage: 'live', ...(d.design ? { design: d.design } : {}), live: { config, sentAt: now, inputs: [] }, notes: [{ at: now, text: 'Order sent to the shop' }],
     };
     return { ...base, next: base.next + 1, orders: [order, ...base.orders] };
   });
   return id;
 }
+type SaleLine = { readonly quantity: number; readonly ink: string } & ({ readonly product: string; readonly shape?: string } | { readonly shape: string; readonly product?: string });
 /** A counter sale is handed over in person, so there is no lost reply for Latch to recover. Every line is saved, or none. */
-export function sell(lines: readonly { readonly shape: Shape; readonly quantity: number; readonly ink: string }[], cashier: string): readonly string[] {
+export function sell(lines: readonly SaleLine[], cashier: string): readonly string[] {
   const now = Date.now();
   let ids: readonly string[] = [];
   mustSave((base) => {
-    const sold = lines.map(({ shape, quantity, ink }, i): Order => {
-      const p = productOf(shape);
-      return { id: `LT-${base.next + i}`, customer: 'walk-in', product: shape, label: `Counter · ${p.name}`, quantity, ink, total: quote(p, quantity).total, paid: true, created: now,
+    const sold = lines.map((line, i): Order => {
+      const product = line.product ?? line.shape;
+      if (!product) throw new Error('Choose a product.');
+      const { quantity, ink } = line;
+      const p = productOf(product);
+      const { total, unit, setup, off } = quote(p, quantity);
+      return { id: `LT-${base.next + i}`, customer: 'walk-in', product, label: `Counter · ${p.name}`, quantity, ink, total, terms: { unit, setup, off }, paid: true, created: now,
         due: now + 6 * 3_600_000, stage: 'queued', notes: [{ at: now, text: `Sold at the counter by ${cashier}` }] };
     });
     ids = sold.map((o) => o.id);
@@ -175,18 +205,22 @@ export const swapDesign = (id: string, design: string | undefined) => patch(id, 
 });
 
 const STEP: Partial<Record<Stage, readonly [Stage, string]>> = {
-  queued: ['printing', 'Press started'], printing: ['ready', 'Printed and checked'], ready: ['collected', 'Collected'],
+  queued: ['printing', 'Press started'], printing: ['ready', DONE], ready: ['collected', 'Collected'],
 };
 export const nextStep = (stage: Stage) => STEP[stage]?.[0];
 /** Moves a job along once, from the stage the person was looking at. Material leaves the shelf when it has really been used. */
-export function advance(id: string, from: Stage) {
+export function advance(id: string, from: Stage, by = '') {
   const now = Date.now();
-  mutate((d) => {
+  mutate((d) => stepped(d, id, from, by, now));
+}
+function stepped(d: Db, id: string, from: Stage, by: string, now: number): Db {
     const order = d.orders.find((o) => o.id === id);
     if (!order) return d;
     const stage = stageOf(order, now);
     const step = STEP[stage];
     if (!step || stage !== from) return d;
+    // Only a clear gate can start the press. Paused, busy and uncertain states are all no-ops.
+    if (stage === 'queued' && gateOf(d, order, now).verdict !== 'start') return d;
     const uses = step[0] === 'printing' || (order.live && step[0] === 'ready');
     const run = runOf(order, now);
     const ink = run ? frameOf(run).jobs.find((j) => j.state === 'started')?.artwork ?? order.ink : order.ink;
@@ -194,16 +228,165 @@ export function advance(id: string, from: Stage) {
     const used = Math.ceil(order.quantity / product.yield);
     return {
       ...d,
-      orders: d.orders.map((o) => (o.id === id ? note({ ...o, stage: step[0], ink }, step[1]) : o)),
-      stock: uses ? d.stock.map((s) => (s.id === product.stock ? { ...s, on: Math.max(0, s.on - used) } : s)) : d.stock,
+      orders: d.orders.map((o) => (o.id === id ? note({ ...unarm(o), stage: step[0], ink }, by ? `${step[1]} by ${by}` : step[1]) : o)),
+      ...(uses ? shelve(d, product.stock, -used, `${order.label}, ${id}`) : {}),
     };
-  });
 }
-export const restock = (id: string, amount: number) => mutate((d) => ({ ...d, stock: d.stock.map((s) => (s.id === id ? { ...s, on: Math.max(0, s.on + amount) } : s)) }));
+/** Latch starts the next clear job by itself once the press has been free for a moment. Returns what it started. */
+export function autoStart(): Order | undefined {
+  const now = Date.now();
+  let started: Order | undefined;
+  mutate((d) => {
+    // Decided again from what is saved at this moment: a message in another tab may have paused it.
+    const due = nextAuto(d, now);
+    if (!due || due.inSeconds > 0) return d;
+    const next = stepped(d, due.order.id, 'queued', due.by ?? 'Latch', now);
+    started = next === d ? undefined : due.order;
+    return next;
+  });
+  return started;
+}
+/** Someone pressed Start. Nothing moves for a few seconds, so a message that is already on its way can still stop it. */
+export function arm(id: string, by: string): boolean {
+  const now = Date.now();
+  let done = false;
+  const saved = mutate((d) => {
+    const o = d.orders.find((x) => x.id === id);
+    done = !!o && stageOf(o, now) === 'queued' && gateOf(d, o, now).verdict === 'start';
+    return done ? { ...d, orders: d.orders.map((x) => (x.id === id ? note({ ...x, armed: { at: now, by } }, `Start pressed by ${by}`) : x)) } : d;
+  });
+  return saved && done;
+}
+export const disarm = (id: string, by: string) => patch(id, (o) => (o.armed && o.stage === 'queued' ? note(unarm(o), `Start called off by ${by}`) : o));
+const unarm = ({ armed: _, ...rest }: Order): Order => rest;
+/** Keeps what the customer asked once the press had the job, so a person at the press has to answer it. */
+export const askPress = (id: string, late: Omit<NonNullable<Order['late']>, 'at' | 'answer'>) => patch(id, (o) => (stageOf(o, Date.now()) === 'printing' ? { ...o, late: { ...late, at: Date.now() } } : o));
+/**
+ * The press answers a late request. "Running" settles it. "Recalled" means a person looked and no paper has moved:
+ * the same record goes back to the queue, paused, and its material goes back on the shelf. It is never a second order.
+ */
+export function answerLate(id: string, moved: boolean, by: string): boolean {
+  let done = false;
+  const saved = mutate((d) => {
+    done = false;
+    const o = d.orders.find((x) => x.id === id);
+    if (!o?.late || o.late.answer || stageOf(o, Date.now()) !== 'printing') return d;
+    // A live order starts on the press's own report, which stays true whatever anyone says later.
+    if (!moved && o.stage !== 'printing') return d;
+    done = true;
+    const late = { ...o.late, answer: moved ? 'running' as const : 'recalled' as const };
+    if (moved) return { ...d, orders: d.orders.map((x) => (x === o ? note({ ...o, late }, `${by} confirmed the run has started`) : x)) };
+    const product = productOf(o.product);
+    return { ...d, orders: d.orders.map((x) => (x === o ? note({ ...o, late, stage: 'queued', hold: 'question' }, `${by} confirmed no paper moved, so it went back to the queue`) : x)),
+      ...shelve(d, product.stock, Math.ceil(o.quantity / product.yield), `${o.label} recalled, ${id}`) };
+  });
+  return saved && done;
+}
+
+export type Change = { readonly kind: 'ink'; readonly ink: string } | { readonly kind: 'pause'; readonly why: 'question' | 'person' } | { readonly kind: 'resume' } | { readonly kind: 'cancel' };
+/** Lifts a question or the person's own pause. A pause somebody else set comes back once the question is settled. */
+const release = ({ hold, heldBy, ...rest }: Order, by: string): Order => (hold === 'question' && heldBy && heldBy !== by ? { ...rest, hold: 'person', heldBy } : rest);
+const mayLift = (o: Order, by: string) => (o.hold === 'question' ? by === o.customer : o.heldBy !== o.customer || by === o.customer);
+/**
+ * Changes a job that is still waiting. It is one record with one batch, so changing it can never add a
+ * second print. The stage is checked against what is saved at that moment: once the press has it, nothing happens.
+ */
+export function change(id: string, c: Change, by?: string): boolean {
+  let done = false;
+  const saved = mutate((d) => {
+    done = false;
+    return { ...d, orders: d.orders.map((o) => {
+      if (o.id !== id || o.stage !== 'queued') return o;
+      const who = by ?? (c.kind === 'resume' ? '' : o.customer);
+      // Only the customer decides what is printed. Only they can answer a question that was put to them.
+      if ((c.kind === 'ink' || c.kind === 'cancel') && who !== o.customer) return o;
+      if (c.kind === 'resume' && o.hold && !mayLift(o, who)) return o;
+      done = true;
+      o = unarm(o);
+      if (c.kind === 'ink') return note({ ...release(o, who), ink: c.ink }, `Ink changed from ${o.ink} to ${c.ink}`);
+      // An open question outlasts an ordinary pause: resuming must still answer it.
+      if (c.kind === 'pause') return c.why === 'person' && o.heldBy && who !== o.customer ? o : o.hold === 'question' ? (c.why === 'person' ? { ...o, heldBy: who } : o) : note({ ...o, hold: c.why, ...(c.why === 'person' ? { heldBy: who } : {}) }, c.why === 'question' ? 'Paused by Latch until the customer answers' : 'Paused');
+      if (c.kind === 'resume') return o.hold ? note(release(o, who), RESUMED) : o;
+      return note({ ...release(o, o.heldBy ?? who), stage: 'cancelled' }, 'Cancelled before printing');
+    }) };
+  });
+  return saved && done;
+}
+
+/** Puts material on a shelf or takes it off, and writes the line in the stock book. */
+function shelve(d: Db, id: string, change: number, why: string): Pick<Db, 'stock' | 'moves'> {
+  const item = d.stock.find((s) => s.id === id);
+  if (!item) return { stock: d.stock, moves: d.moves ?? [] };
+  const left = Math.max(0, item.on + change);
+  const line: Move = { at: Date.now(), stock: id, change: left - item.on, left, why };
+  return { stock: d.stock.map((s) => (s === item ? { ...s, on: left } : s)), moves: [line, ...(d.moves ?? [])].slice(0, 300) };
+}
+const whole = (n: number, what: string, max = 99_999) => { if (!Number.isInteger(n) || n < 1 || n > max) throw new Error(`${what} must be a whole number from 1 to ${max}.`); return n; };
+/** One open order per material, for the same reason Latch prints once: the first may still arrive. */
+export function buy(id: string, amount: number, by: string): string {
+  whole(amount, 'The amount');
+  let made = '';
+  mustSave((d) => {
+    const item = d.stock.find((s) => s.id === id);
+    if (!item) throw new Error('That material is gone.');
+    const open = d.purchases?.find((p) => p.stock === id && p.state === 'sent');
+    if (open) throw new Error(`${open.id} for ${item.name.toLowerCase()} is still on its way. Receive or cancel it first.`);
+    made = `PO-${101 + (d.purchases?.length ?? 0)}`;
+    const now = Date.now();
+    return { ...d, purchases: [{ id: made, stock: id, amount, cost: Math.round(amount * item.cost * 100) / 100, at: now, eta: now + item.lead * DAY, by, state: 'sent' as const }, ...(d.purchases ?? [])] };
+  });
+  return made;
+}
+/** Closes an order to a supplier once. What arrived may differ from what was ordered. */
+export const settle = (id: string, arrived: number) => mustSave((d) => {
+  const p = d.purchases?.find((x) => x.id === id);
+  if (!p || p.state !== 'sent') throw new Error('That order is already closed.');
+  const purchases = d.purchases!.map((x) => (x === p ? { ...x, state: arrived > 0 ? 'received' as const : 'cancelled' as const } : x));
+  return { ...d, purchases, ...(arrived > 0 ? shelve(d, p.stock, whole(arrived, 'The amount'), `Delivery ${id}`) : {}) };
+});
+export const count = (id: string, on: number, why: string) => mustSave((d) => {
+  if (!Number.isInteger(on) || on < 0 || on > 99_999) throw new Error('Enter a whole number up to 99999.');
+  return { ...d, ...shelve(d, id, on - (d.stock.find((s) => s.id === id)?.on ?? 0), why) };
+});
+/** Compatibility with the deployed counter UI: add stock without creating a supplier order. */
+export const restock = (id: string, amount: number) => mutate((d) => ({ ...d, ...shelve(d, id, amount, `Restocked ${id}`) }));
+export function saveStock(item: Omit<Stock, 'on' | 'id'> & { readonly id?: string | undefined }) {
+  const name = item.name.trim().slice(0, 32);
+  const unit = item.unit.trim().slice(0, 12);
+  if (!name || !unit) throw new Error('Enter a name and a unit.');
+  if (!(item.cost > 0 && item.cost <= 10_000)) throw new Error('Enter a cost above zero.');
+  whole(item.lead, 'Delivery days', 120);
+  const { id, ...rest } = item;
+  const clean = { ...rest, name, unit, supplier: (item.supplier ?? '').trim().slice(0, 40) };
+  mustSave((d) => ({ ...d, stock: id ? d.stock.map((s) => (s.id === id ? { ...s, ...clean } : s)) : [...d.stock, { ...clean, id: `m-${crypto.randomUUID().slice(0, 8)}`, on: 0 }] }));
+}
+
+/** Checks a product and saves it. New ones get their own number; the rest keep theirs. */
+export function saveProduct(p: Omit<Product, 'id'> & { readonly id?: string | undefined }): string {
+  const name = p.name.trim().slice(0, 24);
+  if (!name) throw new Error('Enter a name.');
+  const between = (v: number, low: number, high: number, what: string) => { if (!(v >= low && v <= high)) throw new Error(`${what} must be between ${low} and ${high}.`); };
+  between(p.price, 0.05, 5000, 'The price'); between(p.setup, 0, 1000, 'The setup fee'); between(p.pace, 1, 2000, 'Press minutes');
+  between(p.inches, 1, 200, 'Print width'); between(p.yield, 1, 100, 'Pieces per unit');
+  whole(p.min, 'The smallest order', 1000); whole(p.step, 'The step', 500);
+  if (p.min % p.step) throw new Error('The smallest order has to be a multiple of the step.');
+  const id = p.id ?? `p-${crypto.randomUUID().slice(0, 8)}`;
+  const clean: Product = { ...p, id, name, note: p.note.trim().slice(0, 60), price: Math.round(p.price * 100) / 100, setup: Math.round(p.setup * 100) / 100 };
+  mustSave((d) => {
+    const list = d.products ?? products();
+    if (list.some((x) => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) throw new Error('Another product has that name.');
+    if (clean.hidden && !list.some((x) => x.id !== id && !x.hidden)) throw new Error('Keep at least one product on sale.');
+    if (!d.stock.some((s) => s.id === clean.stock)) throw new Error('Choose the material it is made from.');
+    return { ...d, products: list.some((x) => x.id === id) ? list.map((x) => (x.id === id ? clean : x)) : [...list, clean] };
+  });
+  return id;
+}
+export const saveShop = (next: Partial<ShopInfo>) => mutate((d) => ({ ...d, shop: { ...(d.shop ?? SHOP), ...next } }));
 export function say(thread: string, from: string, text: string) {
   const clean = text.trim().slice(0, 500);
   if (clean) mutate((d) => ({ ...d, messages: [...d.messages, { id: crypto.randomUUID(), thread, from, text: clean, at: Date.now() }].slice(-400) }));
 }
+export const renameDesign = (id: string, name: string) => { const clean = name.trim().slice(0, 40); return !!clean && mutate((d) => ({ ...d, designs: d.designs.map((x) => (x.id === id ? { ...x, name: clean } : x)) })); };
 export function saveDesign(design: Omit<Design, 'id' | 'at'>, replace?: string): string {
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -225,12 +408,14 @@ export function removeDesign(id: string) {
 /** Resets what the invented people did. Orders, designs and order messages of real customer profiles are kept, unless `all` is asked for. */
 export const resetShop = (all = false) => mutate((d) => {
   const fresh = seed(Date.now());
-  const own = d.people.filter((p) => !p.demo);
+  const own = d.people.filter((p) => p && !p.demo);
   const people = [...fresh.people, ...own];
+  // What the owner set up is theirs: products, shop details and materials they added stay.
+  const shop = { ...(d.products ? { products: d.products } : {}), ...(d.shop ? { shop: d.shop } : {}), stock: [...fresh.stock, ...d.stock.filter((s) => !fresh.stock.some((f) => f.id === s.id))] };
   if (all) return { ...fresh, people };
   const real = new Set(own.map((p) => p.id));
   const orders = d.orders.filter((o) => real.has(o.customer));
   const kept = new Set(orders.map((o) => o.id));
-  return { ...fresh, people, next: Math.max(fresh.next, d.next), orders: [...orders, ...fresh.orders],
+  return { ...fresh, ...shop, people, next: Math.max(fresh.next, d.next), orders: [...orders, ...fresh.orders],
     designs: d.designs.filter((x) => real.has(x.owner)), messages: [...fresh.messages, ...d.messages.filter((m) => kept.has(m.thread))] };
 });

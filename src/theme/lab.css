@@ -12,7 +12,7 @@
 .scenarios label { padding: 0; min-height: 0; }
 .segment span { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r); }
 .segment:has(:checked) span { background: var(--soft); border-color: var(--accent); }
-.clock { font: 760 clamp(40px, 6vw, 76px)/1 var(--head); letter-spacing: -.055em; }
+.clock { font: 450 clamp(40px, 6vw, 72px)/1 var(--head); letter-spacing: -.055em; }
 .clock-row { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .range-ends { display: flex; justify-content: space-between; }
 .clock-buttons, .presets, .inline-form { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -31,7 +31,7 @@
 .evidence-list .note { color: var(--muted); }
 .summary-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .summary-metrics dt { color: var(--muted); font-size: 13px; }
-.summary-metrics dd { font: 740 28px/1.2 var(--head); letter-spacing: -.04em; }
+.summary-metrics dd { font: 500 28px/1.2 var(--head); letter-spacing: -.04em; }
 .lab select { min-height: 42px; padding-inline: 10px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg); color: inherit; font: inherit; }
 .lab tr[data-recovery] { background: var(--soft); }
 .lab meter { width: 54px; }

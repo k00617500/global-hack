@@ -43,6 +43,11 @@ describe('viewOrders', () => {
     expect(stateOf(status('rejected', 100), status('queued', 110))).toBe('conflict');
   });
 
+  it('uses the latest final reply, not the earliest one, when replies arrive out of order', () => {
+    expect(stateOf(status('rejected', 100), status('queued', 110), status('cancelled', 120))).toBe('cancelled');
+    expect(stateOf(status('cancelled', 120), status('queued', 110), status('rejected', 100))).toBe('cancelled');
+  });
+
   it('never treats an acknowledgement or a refused cancel as the order being dead', () => {
     expect(stateOf({ kind: 'cancel_ack', at: 90, asOf: 90, ref: 'R17' })).toBe('unknown');
     expect(stateOf({ kind: 'cancel_refused', at: 90, asOf: 90, ref: 'R17' })).toBe('unknown');

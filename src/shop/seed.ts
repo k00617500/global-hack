@@ -1,4 +1,4 @@
-import { INK_NAMES, productOf, quote } from './catalog.ts';
+import { basicOf, INK_NAMES, quote } from './catalog.ts';
 import type { Db, Order, Person, Shape, Stage } from './types.ts';
 
 export const DAY = 86_400_000;
@@ -51,12 +51,12 @@ export function history(today: number, days = 120): readonly PastOrder[] {
     const level = (6 + ((day + days) / days) * 3.2) * WEEK[weekday]!;
     const count = Math.max(1, Math.round(level + (r() + r() + r() - 1.5) * 2.4));
     for (let i = 0; i < count; i++) {
-      const product = productOf(pick(r(), MIX));
+      const product = basicOf(pick(r(), MIX));
       const quantity = product.min + product.step * Math.floor(r() * r() * 14);
       const started = r() > 0.12;
       const wait = Math.round(Math.exp(4.75 + (r() + r() + r() + r() - 2) * 0.95) * (started ? 1 : 0.7));
       out.push({
-        day, product: product.id, quantity, started, wait,
+        day, product: product.shape, quantity, started, wait,
         hour: 8 + Math.floor((r() + r()) * 5),
         ink: INK_NAMES[Math.floor(r() * r() * INK_NAMES.length)]!,
         total: started ? quote(product, quantity).total : 0,
@@ -95,7 +95,7 @@ export function seed(now: number): Db {
   const hour = 3_600_000;
   const orders: Order[] = ROWS.map(([customer, product, label, quantity, ink, stage, made, due, staff], i) => ({
     id: `LT-${10401 + i}`, customer, product, label, quantity, ink, stage,
-    total: quote(productOf(product), quantity).total, paid: stage !== 'queued' || customer === 'walk-in',
+    total: quote(basicOf(product), quantity).total, paid: stage !== 'queued' || customer === 'walk-in',
     created: now + made * hour, due: now + due * hour, ...(staff ? { staff } : {}),
     notes: [{ at: now + made * hour, text: 'Order placed' }],
   }));

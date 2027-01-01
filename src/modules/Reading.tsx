@@ -1,7 +1,7 @@
 import type { Frame } from '../engine/live.ts';
 import { dead, type Config, type Edit } from '../engine/operation.ts';
 
-const SAY: Readonly<Record<string, (ink: string) => string>> = { switch: (i) => `Switch to ${i} if that is still possible`, keep: () => 'Keep the original', stop: () => 'Stop. I want nothing printed', hold: () => 'Hold. No new batch', clarify: () => 'Unclear. Latch will ask and change nothing' };
+export const SAY: Readonly<Record<string, (ink: string) => string>> = { switch: (i) => `Switch to ${i} if that is still possible`, keep: () => 'Keep the original', stop: () => 'Stop. I want nothing printed', hold: () => 'Hold. No new batch', clarify: () => 'Unclear. Latch will ask and change nothing' };
 
 /** What Latch understood, and what saying yes would really do to the job that is live now. */
 export function Reading({ read, frame, config, onSend, onDrop }: { readonly read: Edit; readonly frame: Frame; readonly config: Config; readonly onSend: (e: Edit) => void; readonly onDrop: () => void }) {

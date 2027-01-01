@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-const draft = { customer: 'demo-mara', product: 'poster', label: 'Chat run', quantity: 80, ink: 'Red', alt: 'Navy', due: NOW + 9e7, press: 'staff', cancel: true, review: false } as const;
+const draft = { customer: 'demo-mara', product: 'poster', label: 'Chat run', quantity: 80, ink: 'Red', alt: 'Navy', due: NOW + 9e7, press: 'staff', cancel: true, review: false, allowTwin: true } as const;
 const wait = (s = 5) => vi.setSystemTime(Date.now() + s * 1000);
 const jobs = (id: string) => frameOf(replay(store.current().orders.find((o) => o.id === id)!.live!, Date.now())).jobs;
 const names = (id: string) => jobs(id).map((j) => `${j.artwork} ${j.state}`);
@@ -47,10 +47,21 @@ describe('a change asked for in the chat', () => {
     expect(names(id)).toEqual(['Red started']);
     expect(replies(id).at(-1)).toContain('already on the press');
   });
+  it('acts on a whole request for one ink in everyday words, and still orders it only after the old one is dead', () => {
+    for (const text of ['Could you make it navy instead?', 'please switch it to navy', 'i want it in navy', 'can we change the colour to navy please']) {
+      const id = store.placeOrder(draft);
+      press(id, 0, 'queued');
+      expect(chat(id, text), text).toBeNull();
+      expect(jobs(id), text).toHaveLength(1);
+      expect(jobs(id)[0]!.cancelAt, text).toBeDefined();
+      press(id, 0, 'cancelled');
+      expect(names(id), text).toEqual(['Red cancelled', 'Navy unknown']);
+    }
+  });
   it('asks before acting on a looser wording, and never acts on a "not"', () => {
     const id = store.placeOrder(draft);
     press(id, 0, 'queued');
-    expect(chat(id, 'Could you make it navy instead?')).toMatchObject({ goal: 'switch', artwork: 'Navy', cancel: false });
+    expect(chat(id, 'I was thinking, could it be navy? make it nice')).toMatchObject({ goal: 'switch', artwork: 'Navy', cancel: false });
     expect(chat(id, 'Please cancel my order')).toMatchObject({ goal: 'stop', cancel: false });
     for (const text of ['Do not switch to navy, thanks', 'make it navy or teal']) expect(chat(id, text)).toBeNull();
     expect(chat(id, 'Could the red lean a bit warmer?')).toBeNull();

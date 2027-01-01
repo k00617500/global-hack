@@ -1,14 +1,15 @@
 import qrcode from 'qrcode-generator';
-import { PRODUCTS, productOf, STAGE_NAMES } from './catalog.ts';
-import type { Shape, Stage } from './types.ts';
+import { basicOf, PRODUCTS, STAGE_NAMES } from './catalog.ts';
+import type { Stage } from './types.ts';
 
 /** What a scanned code shows on a phone that has never opened this shop: the order as it was when shared. */
 export interface Ticket {
-  readonly id: string; readonly label: string; readonly product: Shape; readonly quantity: number; readonly ink: string;
-  readonly stage: Stage; readonly due: number; readonly total: number; readonly at: number;
+  readonly id: string; readonly label: string; readonly product: string; readonly quantity: number; readonly ink: string;
+  /** The shop's own name for it, which another phone cannot look up. */
+  readonly name?: string; readonly stage: Stage; readonly due: number; readonly total: number; readonly at: number;
 }
 export function encodeTicket(t: Ticket): string {
-  const row = [t.id, t.label.slice(0, 40), t.product, t.quantity, t.ink.slice(0, 20), t.stage, Math.round(t.due / 60000), t.total, Math.floor(t.at / 60000)];
+  const row = [t.id, t.label.slice(0, 40), t.product, t.quantity, t.ink.slice(0, 20), t.stage, Math.round(t.due / 60000), t.total, Math.floor(t.at / 60000), t.name?.slice(0, 24) ?? ''];
   const bytes = new TextEncoder().encode(JSON.stringify(row));
   return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
@@ -18,13 +19,13 @@ export function decodeTicket(code: string): Ticket | undefined {
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(code.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0)));
     const row: unknown = JSON.parse(text);
-    if (!Array.isArray(row) || row.length !== 9) return undefined;
-    const [id, label, product, quantity, ink, stage, due, total, at] = row as unknown[];
+    if (!Array.isArray(row) || (row.length !== 9 && row.length !== 10)) return undefined;
+    const [id, label, product, quantity, ink, stage, due, total, at, name = ''] = row as unknown[];
     const count = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max;
-    if (typeof id !== 'string' || !/^LT-\d{1,9}$/.test(id) || typeof label !== 'string' || label.length > 40 || typeof ink !== 'string' || ink.length > 20 ||
-      !PRODUCTS.some((p) => p.id === product) || typeof stage !== 'string' || !Object.hasOwn(STAGE_NAMES, stage) ||
+    if (typeof id !== 'string' || !/^LT-\d{1,9}$/.test(id) || typeof label !== 'string' || label.length > 40 || typeof name !== 'string' || name.length > 24 || typeof ink !== 'string' || ink.length > 20 ||
+      typeof product !== 'string' || !PRODUCTS.some((p) => p.id === product) || typeof stage !== 'string' || !Object.hasOwn(STAGE_NAMES, stage) ||
       !count(quantity, 1e6) || !count(due, 1e9) || !count(total, 1e7) || !count(at, 1e9)) return undefined;
-    return { id, label, product: productOf(product as Shape).id, quantity, ink, stage: stage as Stage, due: due * 60000, total, at: at * 60000 };
+    return { id, label, product, name: name || basicOf(product).name, quantity, ink, stage: stage as Stage, due: due * 60000, total, at: at * 60000 };
   } catch { return undefined; }
 }
 export const ticketLink = (t: Ticket) => `${location.origin}${location.pathname}#track/${encodeTicket(t)}`;

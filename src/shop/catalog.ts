@@ -1,6 +1,7 @@
-import type { Product, Shape, Stage } from './types.ts';
+import type { Order, Product, Shape, ShopInfo, Stage } from './types.ts';
 
-export const PRODUCTS: readonly Product[] = [
+/** The products a new shop starts with. */
+const START: readonly (Omit<Product, 'shape' | 'setup'> & { readonly id: Shape })[] = [
   { id: 'poster', name: 'Poster', note: 'A2, 170 gsm silk', price: 3, min: 10, step: 10, pace: 14, stock: 'paper', yield: 1, inches: 16.5 },
   { id: 'tee', name: 'T-shirt', note: 'Cotton, screen print', price: 11, min: 6, step: 6, pace: 48, stock: 'tee', yield: 1, inches: 11 },
   { id: 'tote', name: 'Tote bag', note: '10 oz canvas', price: 7.5, min: 10, step: 10, pace: 40, stock: 'tote', yield: 1, inches: 10 },
@@ -10,7 +11,22 @@ export const PRODUCTS: readonly Product[] = [
   { id: 'banner', name: 'Banner', note: '2 m PVC mesh', price: 38, min: 1, step: 1, pace: 260, stock: 'mesh', yield: 1, inches: 78 },
   { id: 'box', name: 'Gift box', note: 'Folding carton', price: 4.6, min: 20, step: 20, pace: 26, stock: 'carton', yield: 1, inches: 8 },
 ];
-export const productOf = (id: Shape): Product => PRODUCTS.find((p) => p.id === id) ?? PRODUCTS[0]!;
+export const PRODUCTS: readonly (Product & { readonly id: Shape })[] = START.map((p) => ({ ...p, shape: p.id, setup: 12 }));
+/** The printable area of each product, in drawing units. The studio and the 3D preview share it. */
+export const AREAS: Readonly<Record<Shape, readonly [number, number]>> = {
+  poster: [724, 1024], tee: [700, 800], tote: [700, 700], mug: [1280, 500], sticker: [724, 1024], cards: [1050, 600], banner: [1400, 520], box: [800, 800],
+};
+export const SHAPES = Object.keys(AREAS) as Shape[];
+export const SHOP: ShopInfo = { name: 'Latch Print Shop', address: '', auto: true };
+
+// What this shop sells now. The store keeps it in step with the saved shop.
+let shelf: readonly Product[] = PRODUCTS;
+export const setProducts = (next: readonly Product[] | undefined) => { shelf = next?.length ? next : PRODUCTS; };
+export const products = () => shelf;
+export const onSale = () => shelf.filter((p) => !p.hidden);
+export const productOf = (id: string): Product => shelf.find((p) => p.id === id) ?? basicOf(id);
+/** The starting version, whatever the owner has changed since. The demo history was sold at these prices. */
+export const basicOf = (id: string): Product => PRODUCTS.find((p) => p.id === id) ?? PRODUCTS[0]!;
 
 /** Each ink prints as a blend between two drums, so every colour is a gradient. */
 export const INKS: Readonly<Record<string, readonly [string, string, string]>> = {
@@ -39,7 +55,7 @@ export const STAGE_NAMES: Readonly<Record<Stage, string>> = {
 /** Bigger runs cost less per piece; the press setup is charged once. */
 export function quote(product: Product, quantity: number) {
   const off = quantity >= 500 ? 0.22 : quantity >= 250 ? 0.16 : quantity >= 100 ? 0.1 : quantity >= 50 ? 0.05 : 0;
-  const setup = 12;
+  const { setup } = product;
   const unit = Math.round(product.price * (1 - off) * 100) / 100;
   const minutes = Math.ceil(8 + (quantity / 100) * product.pace);
   return { unit, off, setup, minutes, total: Math.round((unit * quantity + setup) * 100) / 100 };
@@ -50,3 +66,5 @@ type Batch = Pick<ReturnType<typeof productOf>, 'min' | 'step'>;
 /** The nearest quantity the press can run, never fewer than asked for. */
 export const fit = (p: Batch, n: number) => Math.min(Math.floor(2000 / p.step) * p.step, Math.max(p.min, Math.ceil(n / p.step) * p.step));
 export const usual = (p: Batch) => p.min * 5;
+/** What the customer agreed to. Orders from before 2.0 were all made at the starting prices. */
+export const termsOf = (o: Pick<Order, 'terms' | 'product' | 'quantity'>) => o.terms ?? quote(basicOf(o.product), o.quantity);

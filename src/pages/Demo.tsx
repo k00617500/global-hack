@@ -14,7 +14,7 @@ const DOORS: readonly { readonly id: string; readonly view: View; readonly icon:
   { id: 'demo-mara', view: 'new', icon: 'plus', label: 'Order' }, { id: 'demo-ines', view: 'home', icon: 'chart', label: 'Run the shop' },
   { id: 'demo-theo', view: 'home', icon: 'press', label: 'Work the press' }, { id: 'demo-mara', view: 'latch', icon: 'spark', label: 'Ask Latch' },
 ];
-const WHO = [{ value: 'demo-mara', label: 'Mara, customer' }, { value: 'demo-ines', label: 'Ines, shop' }, { value: 'demo-theo', label: 'Theo, press' }] as const;
+const WHO = [{ value: 'demo-mara', label: 'Mara, customer' }, { value: 'demo-ines', label: 'Ines, owner' }, { value: 'demo-theo', label: 'Theo, press' }] as const;
 type Who = (typeof WHO)[number]['value'];
 const COLS = 16;
 const ROWS = 9;
@@ -28,7 +28,7 @@ export function Demo({ onEnter }: { readonly onEnter: (id: string) => void }) {
   const me = people.find((p) => p.id === who) ?? DEMO_PEOPLE.find((p) => p.id === who);
   const turning = useRef<gsap.core.Timeline | null>(null);
   useEffect(() => () => { turning.current?.kill(); }, []);
-  /** Ink squares close over the frame, the person changes behind them, then they clear. */
+  /** Small squares close over the frame, the person changes behind them, then they clear. */
   const change = (next: Who | null, to: Place) => {
     const swap = () => { setWho(next); setPlace(to); };
     if (still() || !veil.current) { swap(); return; }
@@ -44,7 +44,7 @@ export function Demo({ onEnter }: { readonly onEnter: (id: string) => void }) {
       {me && <div className="demo-bar"><Segments label="Who you are" value={who!} options={WHO} onChange={(id) => change(id, { view: 'home' })} /><div className="row"><button type="button" onClick={() => onEnter(me.id)}>Full screen <Icon name="arrow" size={16} /></button><button type="button" className="icon-button" aria-label="Close the demo" onClick={leave}><Icon name="close" /></button></div></div>}
       <div className="demo-frame" ref={frame} data-open={me ? true : undefined}>
         {me ? <Shell me={me} place={place} onGo={go} onLeave={leave} framed />
-          : <><InkField mode="pixel" ink="Teal" /><div className="demo-door"><h2>Try Latch, right here</h2><p>Order as Mara, run the shop as Ines, or work the press as Theo. All three are invented and share one shop.</p>
+          : <><InkField /><div className="demo-door"><h2>Try Latch, right here</h2><p>Order as Mara, run the shop as Ines, or work the press as Theo. All three are invented and share one shop.</p>
             <div>{DOORS.map((d, i) => <button key={d.label} type="button" className={i ? '' : 'primary'} onClick={() => change(d.id as Who, { view: d.view })}><Icon name={d.icon} /> {d.label}</button>)}</div></div></>}
         <div className="veil" ref={veil} aria-hidden="true">{Array.from({ length: COLS * ROWS }, (_, i) => <i key={i} />)}</div>
       </div>

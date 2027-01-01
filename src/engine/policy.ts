@@ -178,7 +178,10 @@ function reorder(orders: readonly OrderView[], wanted: Colour, now: number, timi
   if (now >= timing.closeAt) {
     return plan('done', 'The queue is closed.', 'Nothing will print and no new order can be placed.', 'No posters.');
   }
-  const ref = `R${17 + orders.length}`;
+  const used = new Set(orders.map((order) => order.ref));
+  let number = 17 + orders.length;
+  while (used.has(`R${number}`)) number++;
+  const ref = `R${number}`;
   return plan(
     'ordering',
     `${orders[orders.length - 1]?.ref ?? 'R17'} is dead. Sending ${wanted} once.`,
@@ -272,6 +275,15 @@ function onLiveOrder(
       'It may print in the old colour.',
     );
   }
+  if (order.cancelSentAt !== null && needsCancel(order) && mayCancel) {
+    return plan(
+      'cancelling',
+      `Cancel requested again for ${order.ref}. ${noNewOrder(isReplacement)}`,
+      `${colourName(order.colour)} is queued again after the first cancel. I will order ${wanted} only if the shop confirms ${order.ref} is dead.`,
+      'The first cancel did not settle the order. A second run is still blocked until final proof.',
+      [cancel(order)],
+    );
+  }
   if (order.cancelSentAt !== null) {
     return plan(
       'waiting',
@@ -310,10 +322,10 @@ export function decide(log: readonly LogEntry[], now: number, timing: Timing): D
     if (orders.length === 0) return plan('waiting', 'No order yet.', 'Nothing has been sent.', NO_RISK);
     if (started) return onPress(started, live, mandate.goal);
     if (mandate.goal === 'stop') return onStop(live);
-    // Under an unclear message, the last clear wish still says which of two orders to keep.
-    const colour: Colour = (mandate.goal === 'unclear' ? mandate.clear : mandate.goal) === 'switch' ? 'navy' : 'red';
-    if (live.length > 1) return onTwoLive(live, colour);
+    // An unclear message never authorizes a colour-based cancellation, even with two live orders.
     if (mandate.goal === 'unclear') return onUnclear(log, agreed, live, now, timing);
+    const colour: Colour = mandate.goal === 'switch' ? 'navy' : 'red';
+    if (live.length > 1) return onTwoLive(live, colour);
 
     const current = live[0];
     return current

@@ -8,15 +8,17 @@ runs print**. Around that one decision this repository builds a working demo pri
 
 - Live: https://global-hack.vercel.app
 - Everything is simulated: people, sales history, payments and presses. Nothing is charged or printed.
+- **Sound effects** start with the first interaction. The speaker button in the navigation and the sound option in profile settings share a device preference. Short Web Audio cues cover hover, taps, selections and notices without loading audio files.
+- The landing page leads straight to the demo or profile setup. Product previews and ink choices live in the shop.
 
 ## Status
 
 <!-- status:start -->
 | Item | Current value |
 | --- | --- |
-| Version | 1.1.0 |
-| Tests | 313 of 313 passing in 13 files |
-| Runtime dependencies | @fontsource-variable/geist 6.0.2, @fontsource-variable/manrope 6.0.0, gsap 3.15.1, qrcode-generator 2.0.4, react 19.3.1, react-dom 19.3.1, three 0.188.0 |
+| Version | 2.0.0 |
+| Tests | 361 of 361 passing in 17 files |
+| Runtime dependencies | @fontsource-variable/geist 6.0.2, @fontsource-variable/manrope 6.0.0, gsap 3.15.1, lucide-react 1.98.0, qrcode-generator 2.0.4, react 19.3.1, react-dom 19.3.1, three 0.188.0 |
 | Build and test tools | vite 8.4.6, typescript 7.1.2, vitest 5.1.2 |
 <!-- status:end -->
 
@@ -52,7 +54,8 @@ Open two tabs as two different people to watch both sides move together.
 | Customers | Order with a 3D preview, designs (upload, replace, ink separation, resolution check), live order page with timer, a chat that acts on change requests without ever ordering twice, messages, invoice as PDF, QR code per order |
 | The shop | Sales, forecast, order heatmap, product mix, stock with reorder points, till, press plan, team and order messages |
 | Press staff | Jobs waiting for a word from the press, next-up queue, press plan, stock |
-| Everyone | Ask Latch, alerts, setup questions that reorder the modules, a personal PIN (starts at 0000), light and dark |
+| Everyone: why | How it works (process map), Decisions (each choice priced), What it learned, Research |
+| Everyone | Ask Latch, alerts, setup questions that reorder the modules, a personal PIN (starts at 0000), notifications, search (Ctrl+K) |
 
 ## Algorithms
 
@@ -63,10 +66,15 @@ Open two tabs as two different people to watch both sides move together.
 | How long until the press starts? | Kaplan–Meier, which keeps cancelled orders in the count | Compared with a table worked out by hand |
 | What should print next? | Tardiness cost with ink washes, then local search | Within 5% of the best possible on 40 random queues, never worse than arrival order |
 | When do we reorder? | Safety stock at 95% and economic order quantity | Unit tests |
+| How late is too late to cancel? | Q-learning with a safety shield | Never prints twice while practising; its answer matches the engine's 30 seconds |
+| Is this message a request? | Letter-group model and a convolutional network, averaged | Held-out phrases: catches 90%, also pauses 47% of small talk |
 | Which inks are in this design? | k-means on pixels | Unit tests |
 
 The 120 days of history are **generated**, not real sales, so the accuracy describes the demo only. We looked for a
 public print-shop dataset and did not use one. See [ARCHITECTURE.md](ARCHITECTURE.md).
+
+The message reader is weak on purpose-built tests: it was trained on 1,473 sentences we wrote, in 29 languages. It can
+only make Latch stop and ask. Sentiment alone was tried and caught 4% of requests, so it is not used to decide.
 
 ## Ask Latch
 

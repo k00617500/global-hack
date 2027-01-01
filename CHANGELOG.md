@@ -26,6 +26,13 @@
 - “Navy please” on an order already in navy paused the job. It now confirms the ink.
 - An address or other small talk could pause a job.
 
+### Also in 2.0.0
+
+- Gradients that stay in one hue on buttons, panels, headings and chart bars; the three colour palettes on the
+  landing numbers and the summary cards.
+- Fixed: a finished job counts whoever checked it, paused jobs resume, the press hears of a cancel, Start on the
+  press plan counts down, and the shop's pause and the customer's pause no longer replace each other.
+
 ## Unreleased before 2.0.0
 
 - Centered the homepage headline and actions over a quieter, pointer-responsive ink background. Removed the hero product model and swatches while keeping previews in the shop.

@@ -193,3 +193,5 @@
 @media (max-width: 440px) { .demo-bar .segments label { padding-inline: 8px; font-size: 12.5px; } .demo-bar .segments { width: 100%; } }
 /* The replay page has no tall opening to sit under, so its header takes its own space. */
 .lab .site-nav { margin-bottom: 0; }
+
+.site-nav .button { white-space: nowrap; }

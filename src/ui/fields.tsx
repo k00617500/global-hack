@@ -146,13 +146,14 @@ export function PinPad({ label, busy, error, onDone }: { readonly label: string;
     setPin(clean);
     if (clean.length === 4 && clean !== pin) onDone(clean);
   };
-  useEffect(() => { if (error) { setPin(''); } }, [error]);
+  // A refused entry is cleared even when the message is the same as last time, or the four dots stay full and no digit gets in.
+  useEffect(() => { if (error && !busy && pin.length === 4) setPin(''); }, [error, busy, pin]);
   useEffect(() => { input.current?.focus({ preventScroll: true }); }, [label, busy]);
   return (
     <div className="pin" data-error={!!error || undefined} data-busy={busy || undefined}>
       <div className="pin-cells">
         {[0, 1, 2, 3].map((i) => <span key={i} data-on={pin.length > i || undefined} data-next={pin.length === i || undefined} aria-hidden="true" />)}
-        <input ref={input} type="password" inputMode="numeric" autoComplete="off" aria-label={label} aria-invalid={!!error} value={pin} disabled={busy} onChange={(e) => set(e.target.value)} />
+        <input ref={input} type="text" inputMode="numeric" autoComplete="off" aria-label={label} aria-invalid={!!error} value={pin} disabled={busy} onChange={(e) => set(e.target.value)} />
       </div>
       <p className="pin-note" role="alert">{busy ? 'Checking' : error}</p>
       <div className="keys">

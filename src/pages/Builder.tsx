@@ -141,7 +141,7 @@ export function Builder({ outcomes, onRun }: { readonly outcomes: readonly Outco
         <input value={text} maxLength={400} aria-label="Message" placeholder="Ask or tell me anything, like: 50 navy mugs, make them teal" autoComplete="off" onChange={(e) => setText(e.target.value)} />
         <button type="submit" className="primary" disabled={!text.trim() || busy}>Send</button>
       </form>
-      <p className="muted small">What you type here is sent to Google Gemini or Mistral to be understood, so leave out personal details.</p>
+      <p className="muted small">What you type here is sent to Google Gemini or Mistral to be understood, and to Gemini to be read aloud, so leave out personal details.</p>
     </section>
   );
 }

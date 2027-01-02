@@ -85,6 +85,8 @@ export const HEX = /^#[0-9a-f]{6}$/i;
 /** Part of the way from one hex colour towards black or white. */
 const blend = (hex: string, to: number, part: number) =>
   `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - part) + to * part).toString(16).padStart(2, '0')).join('')}`;
+/** Whether a batch is named by its ink alone, rather than by what else changed about it. */
+export const isInk = (name: string): boolean => HEX.test(name) || INK_NAMES.some((n) => n.toLowerCase() === name.toLowerCase());
 export const inkOf = (name: string): readonly [string, string, string] =>
   HEX.test(name) ? [blend(name, 0, 0.62), name, blend(name, 255, 0.72)] : INKS[INK_NAMES.find((n) => n.toLowerCase() === name.toLowerCase()) ?? ''] ?? INKS.Graphite!;
 

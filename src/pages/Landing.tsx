@@ -38,7 +38,7 @@ export function Landing({ onEnter }: { readonly onEnter: (id: string) => void })
   const blind = scores.find((s) => s.strategy === 'Blind retry')!;
   return (
     <div className="landing" ref={page}>
-      <nav className="site-nav" aria-label="Main"><div><Brand /><div className="links"><a href="#print">Test a print</a><a href="#proof">The problem</a><a href="#numbers">Numbers</a><a href="#lab">Replay lab</a><a href="#about">About</a></div><div className="row"><SoundButton /><TourButton stops={LANDING_TOUR} scope={whole} /><a className="button primary" href="#enter">Open Klərvoians</a></div></div></nav>
+      <nav className="site-nav" aria-label="Main"><div><Brand /><div className="links"><a href="#print">Test a print</a><a href="#proof">The problem</a><a href="#numbers">Numbers</a><a href="#lab">Replay lab</a><a href="#about">About</a></div><div className="row"><SoundButton /><TourButton stops={LANDING_TOUR} scope={whole} /><a className="button primary" href="#enter">Open<span className="long"> Klərvoians</span></a></div></div></nav>
       <main id="main" tabIndex={-1}>
         <header className="hero" ref={hero}><InkField />
           <div className="hero-words"><h1 data-in data-move="zoom">Change your mind.<br />Print it once.</h1><p data-in>Klərvoians runs a print shop where a lost reply never becomes a second bill.</p><div className="row" data-in><a className="button primary big" href="#demo">Try it here</a><a className="button big" href="#new">Create a profile</a></div></div>

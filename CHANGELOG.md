@@ -11,6 +11,9 @@
 - Klərvoians now advises on add-ons instead of refusing them: finishing such as lamination keeps printing and is added afterwards, with its estimated cost and time. Changes to the printed piece are told apart.
 - The About page has colour and pixel graphics.
 - Read aloud uses the fuller Gemini voice first, and your own story gets it too (its words are sent to Google).
+- On narrow phones the header button reads "Open" and is no longer cut off. The README has screenshots.
+- The scenario chat retrieves notes built from the shop's own prices and rules, and can run one read-only lookup (price, finishing estimate, press simulation) before answering.
+- Follow-ups about size, measurements, layout, design, material, shape or a different item are read and acted on, not only ink: a waiting job is held or replaced once, a started one is never reprinted, and an unrecognised change is shown to a person.
 - The PIN keypad no longer sticks after the same mistake twice, and the browser no longer fills the PIN in by itself.
 - The Run my scenario button no longer turns invisible.
 - The scenario chat understands free writing with Gemini or Mistral, answers questions and takes several details at once. It has undo, redo, edit and copy (as small icons), and any colour by picker or hex code.

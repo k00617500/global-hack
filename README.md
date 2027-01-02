@@ -11,13 +11,44 @@ runs print**. Around that one decision this repository builds a working demo pri
 - **Sound effects** start with the first interaction. The speaker button in the navigation and the sound option in profile settings share a device preference. Short Web Audio cues cover hover, taps, selections and notices without loading audio files.
 - The landing page leads straight to the demo or profile setup. Product previews and ink choices live in the shop.
 
+![Landing page: Change your mind. Print it once.](docs/screenshots/home.jpg)
+
+## Screenshots
+
+| Build your own case in chat | The replay, read aloud |
+|---|---|
+| ![Chat that prices 120 mugs from the shop figures](docs/screenshots/chat.jpg) | ![One lost reply, four ways to handle it](docs/screenshots/replay.jpg) |
+
+| The shop today | Orders |
+|---|---|
+| ![Shop overview with sales and the job on the press](docs/screenshots/shop-overview.jpg) | ![Open orders](docs/screenshots/orders.jpg) |
+
+| Press plan | Sign in |
+|---|---|
+| ![Press plan with ink washes](docs/screenshots/planner.jpg) | ![Demo accounts](docs/screenshots/enter.jpg) |
+
+| About | Phone |
+|---|---|
+| ![About page](docs/screenshots/about.jpg) | <img src="docs/screenshots/mobile-home.jpg" alt="Landing page on a phone" width="240"> |
+
+## Changes it handles
+
+A late message can ask for more than another ink. The app reads size and measurements, layout, design, material, shape,
+a different item, quantity and finishing, then acts by how far the job has got.
+
+| The job is | A change to the printed piece | Finishing (lamination, folding, packaging) |
+|---|---|---|
+| Waiting | Held for a yes; in the test case, one replacement after the first is proven dead | Added after the press, nothing reprinted |
+| Printing or printed | Never reordered; a changed batch is only a separate order the customer chooses | Still added |
+| Unclear | A question, and nothing new is ordered | |
+
 ## Status
 
 <!-- status:start -->
 | Item | Current value |
 | --- | --- |
 | Version | 2.0.0 |
-| Tests | 461 of 461 passing in 31 files |
+| Tests | 538 of 538 passing in 32 files |
 | Runtime dependencies | @fontsource-variable/geist 6.0.2, @fontsource-variable/manrope 6.0.0, gsap 3.15.1, lucide-react 1.98.0, qrcode-generator 2.0.4, react 19.3.1, react-dom 19.3.1, three 0.188.0 |
 | Build and test tools | vite 8.4.6, typescript 7.1.2, vitest 5.1.2 |
 <!-- status:end -->
@@ -80,6 +111,11 @@ The message reader is weak on purpose-built tests: it was trained on 1,473 sente
 only make Klərvoians stop and ask. Sentiment alone was tried and caught 4% of requests, so it is not used to decide.
 
 ## Ask Klərvoians
+
+The *Build your own* chat uses retrieval and one agent step. Notes built from the shop's own prices and rules
+(`src/shop/knowledge.ts`) are matched to each message and sent with it. The model may ask for one read-only lookup
+(price, finishing estimate or press simulation, `src/shop/agent.ts`), which the app runs before the model answers.
+Nothing is trained, and no tool can place, cancel or change an order.
 
 Order, stock, price and schedule lookups are answered on the device. Other questions go to a model router
 (`server/router.ts`): Google Gemini first when a key is set (several keys may be listed with commas), then

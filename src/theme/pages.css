@@ -198,6 +198,7 @@
 .lab .site-nav { margin-bottom: 0; }
 
 .site-nav .button { white-space: nowrap; }
+@media (max-width: 430px) { .site-nav .button { padding-inline: 12px; } .site-nav .button .long { display: none; } .site-nav .row { gap: 6px; } }
 
 .numbers article > .ink-field { z-index: -2; }
 
@@ -277,6 +278,7 @@
 
 /* Chat tools and any colour. */
 /* The chip style would otherwise win over the main button and hide its dark text on a dark ground. */
+.builder .bubble small { display: block; margin-top: 4px; font-size: 11px; }
 .builder .chips button.primary { border-color: transparent; background: var(--grad-accent); font-weight: 650; }
 .builder .turn-tool { flex: none; height: auto; width: 28px; min-height: 28px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); }
 .builder .turn-tool:hover { color: var(--accent); }

@@ -3,6 +3,7 @@ import { readFrame } from '../engine/live.ts';
 import { fixtures, time, type Fixture, type Strategy } from '../engine/operation.ts';
 import { Builder } from '../pages/Builder.tsx';
 import { batches, custom, END, preset, script, type Custom } from '../shop/scenario.ts';
+import { isInk } from '../shop/catalog.ts';
 import { inkFill } from '../ui/fields.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { ResultScreen, type Outcome } from '../ui/ResultScreen.tsx';
@@ -49,7 +50,7 @@ export function Replay({ landing = false }: { readonly landing?: boolean }) {
     const good = last.intent.goal === 'stop' ? ours === 0 : ours === 1 && printed[0]?.artwork === last.intent.preferred;
     return {
       good, reason: last.decision.reason,
-      title: ours === 0 ? 'Nothing printed.' : ours > 1 ? 'Printed twice.' : `Printed once, in ${printed[0]!.artwork}.`,
+      title: ours === 0 ? 'Nothing printed.' : ours > 1 ? 'Printed twice.' : isInk(printed[0]!.artwork) ? `Printed once, in ${printed[0]!.artwork}.` : `Printed once: ${printed[0]!.artwork}.`,
       figures: [[String(ours), 'batches by Klərvoians'], [String(theirs), 'batches by blind retry'], [String(Math.max(0, theirs - ours)), 'paid for and wasted']],
     };
   };
@@ -77,7 +78,7 @@ export function Replay({ landing = false }: { readonly landing?: boolean }) {
             <div className="strategy" key={s} data-latch={s === 'Klərvoians' || undefined}>
               <div><b>{s}</b><small>{WHAT[s]}</small></div>
               <div className="strategy-lane"><i className="closes" style={{ left: `${(config.duration / END) * 100}%` }} />
-                {f.jobs.map((j, i) => <span key={i} data-state={j.state} style={{ ...inkFill(j.artwork), left: `${(j.sent / END) * 100}%`, width: `${Math.max(0.8, ((Math.min(at, END) - j.sent) / END) * 100)}%`, top: `${i * 50}%` }}>{j.artwork}</span>)}
+                {f.jobs.map((j, i) => <span key={i} data-state={j.state} style={{ ...inkFill(isInk(j.artwork) ? j.artwork : scenario.config.initial), left: `${(j.sent / END) * 100}%`, width: `${Math.max(0.8, ((Math.min(at, END) - j.sent) / END) * 100)}%`, top: `${i * 50}%` }}>{j.artwork}</span>)}
                 <i className="head" style={{ left: `${(at / END) * 100}%` }} /></div>
               <div className="verdict" data-bad={printing > 1 || undefined}>{at >= END ? <><strong>{printing}</strong><small>{printing > 1 ? 'printed and paid twice' : printing ? 'batch printed' : 'nothing printed'}</small></> : <><strong>{f.jobs.length}</strong><small>{f.jobs.length > 1 ? 'orders sent' : 'order sent'}</small></>}</div>
             </div>);

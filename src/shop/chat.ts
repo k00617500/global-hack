@@ -3,7 +3,7 @@ import { readRequest } from './advise.ts';
 import { advise } from './advisory.ts';
 import { answer, topicOf } from './answer.ts';
 import { readLocally } from './ask.ts';
-import { describe, onlyFinishing, readRevision } from './revise.ts';
+import { changesPiece, describe, onlyFinishing, readRevision } from './revise.ts';
 import { nameOf } from './access.ts';
 import { INK_NAMES, productOf } from './catalog.ts';
 import { frameOf, replay, stageOf, type FrameNow } from './run.ts';
@@ -161,6 +161,9 @@ function hearWaiting(o: Order, from: string, text: string): Heard | null {
       say(o.id, 'latch', 'I paused this job until you answer, so it cannot print the wrong way. The preview and your choices are at the top of the order.');
     return null;
   }
+  // A change of layout, design, size or the like is not a muddled ink answer. It is named back and held below.
+  const piece = heard.goal === 'clarify' && o.customer === from ? readRevision(text, productOf(o.product).name) : null;
+  if (piece && (changesPiece(piece) || piece.size)) return null;
   // Someone who asks to see it first has not yet said to print it.
   if (heard.sure && !/\b(preview|mock ?-?up|proof|sample|show me)\b/.test(words)) return act(o.id, from, heard) ? null : heard;
   // Pause first, then ask. The press cannot start it while the question is open.
@@ -246,7 +249,7 @@ export function send(thread: string, from: string, text: string): Heard | null {
   // Quantity, size and extras: pause a waiting job and say what happens next. A button decides.
   const revision = order?.customer === from ? readRevision(text, productOf(order.product).name) : null;
   if (revision && !heard && !since(had).some((m) => m.thread === thread && m.from === 'latch')) {
-    const advice = advise(revision, stageOf(order!, Date.now()), order!.quantity, revision.extras.length > 0 && !revision.size && !revision.quantity && !revision.more && !onlyFinishing(text));
+    const advice = advise(revision, stageOf(order!, Date.now()), order!.quantity, revision.extras.length > 0 && !changesPiece(revision) && !revision.size && !revision.quantity && !revision.more && !onlyFinishing(text));
     // Finishing work cannot print the wrong way, so only a change to the printed piece holds a waiting job.
     // A message that says more than the finishing asked for is not understood yet, so it holds like any change.
     const rest = advice.title === 'Check the message first';

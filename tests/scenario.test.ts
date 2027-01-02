@@ -28,3 +28,22 @@ describe('words that forbid', () => {
     expect(readRevision(text, 'Teal').goal).toBe('clarify');
   });
 });
+
+describe('changes other than ink', () => {
+  const run = (revision: string, press: 'queued' | 'started' | 'silent') => custom({ product: 'Posters', quantity: 80, ink: 'Teal', revision, at: 18, press });
+  it.each(['Make it size A3', 'Change it to landscape', 'Use my new design', 'Tote bags instead'])('replaces a waiting job once and never a started one: %s', (revision) => {
+    const waiting = run(revision, 'queued').lanes[0]!.run.frames.at(-1)!;
+    expect(waiting.jobs).toHaveLength(2);
+    expect(batches(run(revision, 'queued').lanes[0]!.run)).toBe(1);
+    expect(run(revision, 'started').lanes[0]!.run.frames.at(-1)!.jobs).toHaveLength(1);
+    expect(run(revision, 'silent').lanes[0]!.run.frames.at(-1)!.jobs).toHaveLength(1);
+  });
+});
+
+describe('messages that mention a count or a length', () => {
+  it.each(['double it', 'double the quantity', 'halve the order'])('asks about "%s"', (text) => expect(readRevision(text, 'Teal', 'Posters', 80).goal).toBe('clarify'));
+  it.each(['The 80 posters look great', 'I need the 80 posters by Friday', 'Thanks, got the 80 posters', 'I love the 50 mugs', 'Add lamination to all 80 posters', 'Add packaging for 80 pieces', 'Deliver the 80 posters to the office please', 'Add eyelets every 50 cm', 'Fold them to 10 cm please', 'The logo is 5 cm from the edge', 'My shop is 20 ft from yours', 'Use vinyl lamination'])(
+    'reprints nothing for "%s"', (text) => expect(readRevision(text, 'Teal', 'Posters', 80).goal).not.toBe('switch'));
+  it.each([['Make it 30cm x 40cm', 'size 30cm x 40cm'], ['make it 30 cm by 40 cm', 'size 30 cm by 40 cm'], ['make it 20*30 cm', 'size 20*30 cm'], ['Make it A3 and 2 cm margin', 'size A3'], ['make it 50 posters', '50 pieces']])(
+    'reads "%s"', (text, artwork) => expect(readRevision(text, 'Teal', 'Posters', 80)).toMatchObject({ goal: 'switch', artwork }));
+});

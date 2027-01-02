@@ -21,6 +21,13 @@ describe('a job with an unanswered follow-up', () => {
     send(order().id, 'demo-mara', 'add matte lamination please');
     expect(openRevision(order(), current().messages)).toMatchObject({ more: 10, extras: ['matte finish', 'lamination'] });
   });
+  it('names a change of layout back instead of asking which ink', () => {
+    send(order().id, 'demo-mara', 'can you make it landscape and use my new logo?');
+    const last = current().messages.filter((m) => m.thread === order().id && m.from === 'latch').at(-1)!;
+    expect(last.text).toContain('a landscape layout');
+    expect(last.text).toContain('a new design');
+    expect(order().hold).toBe('question');
+  });
   it('is not released by the shop', () => {
     expect(change(order().id, { kind: 'settled' }, 'demo-ines')).toBe(false);
     expect(order().hold).toBe('question');

@@ -3,7 +3,7 @@
  * the run for each and tells it in plain words. Every claim is read from the run, never invented.
  */
 import { advise } from './advisory.ts';
-import { onlyFinishing, readRevision as readRevision_ } from './revise.ts';
+import { ASKING_ABOUT, changesPiece, onlyFinishing, readRevision as readRevision_ } from './revise.ts';
 import { simulateLive } from '../engine/live.ts';
 import { canonical, strategies, time, type Config, type Edit, type Fixture, type Input, type Strategy } from '../engine/operation.ts';
 import { readRequest } from './advise.ts';
@@ -14,7 +14,10 @@ const CLOCK: readonly Input[] = Array.from({ length: END }, (_, i) => ({ at: i +
 export interface Custom { readonly product: string; readonly quantity: number; readonly ink: string; readonly revision: string; readonly at: number; readonly press: Fixture }
 export interface Scenario { readonly config: Config; readonly lanes: readonly { readonly s: Strategy; readonly run: ReturnType<typeof simulateLive> }[]; readonly askedAt: number; readonly said: string; readonly reading: string; readonly what: string }
 
-export function readRevision(text: string, ink: string): Edit {
+/** A count only changes the job when the words say so: "I love the 50 mugs" asks for nothing. */
+const RECOUNT = /\b(make (it|that|them)|change|switch|only|just|instead|reduce|increase|lower|raise|cut|bump|i (need|want)|in total|more|extra)\b/;
+
+export function readRevision(text: string, ink: string, item?: string, ordered?: number): Edit {
   const words = text.toLowerCase();
   if (/\bnever ?mind\b/.test(words)) return { text, goal: 'keep' };
   // "Please don't cancel it" must never read as a cancellation.
@@ -23,7 +26,21 @@ export function readRevision(text: string, ink: string): Edit {
   if (/\b(keep|original)\b/.test(words)) return { text, goal: 'keep' };
   if (finishingOnly(text)) return { text, goal: 'keep' };
   const asked = readRequest(text);
-  return asked?.ink && asked.ink !== ink ? { text, goal: 'switch', artwork: asked.ink } : { text, goal: 'clarify' };
+  const other = asked?.ink && asked.ink !== ink ? asked.ink : undefined;
+  // A new size, layout, design, item or count is a new version of the job, handled exactly like a new ink:
+  // replaced only while it waits and once the first is proven dead, and never after the press has started.
+  // A question asks for nothing, and "bigger" names no size, so both are asked about rather than reprinted.
+  const piece = ASKING_ABOUT.test(text.toLowerCase()) ? null : readRevision_(text, item);
+  const version = piece ? [
+    piece.quantity && piece.quantity !== ordered && RECOUNT.test(words) ? `${piece.quantity} pieces` : '', piece.size && !/^(BIGGER|LARGER|SMALLER|WIDER|TALLER|SHORTER|NARROWER)$/.test(piece.size) ? `size ${piece.size}` : '',
+    ...piece.extras.filter((x) => /layout|design|material|shape|instead/.test(x)),
+  ].filter(Boolean) : [];
+  if (version.length) return { text, goal: 'switch', artwork: [...(other ? [other] : []), ...version].join(', ') };
+  if (other) return { text, goal: 'switch', artwork: other };
+  // Finishing that mentions the count ("lamination on all 80") is still only finishing.
+  // "Double it" changes the count without naming one, so it asks.
+  const recount = piece?.extras.some((x) => /^(more copies|half as many)/.test(x));
+  return piece?.extras.length && !changesPiece(piece) && !recount ? { text, goal: 'keep' } : { text, goal: 'clarify' };
 }
 /** Finishing work asked for, and no ink: the printing carries on and it is added afterwards. */
 export const finishingOnly = (text: string): boolean => {
@@ -40,7 +57,7 @@ export function preset(id: Fixture): Scenario {
 export function custom(c: Custom): Scenario {
   const { preset: _, ...base } = canonical(c.press);
   const config: Config = { ...base, quantity: c.quantity, initial: c.ink, alternative: c.ink === 'Navy' ? 'Red' : 'Navy', label: c.product };
-  const edit = readRevision(c.revision.slice(0, 200), c.ink);
+  const edit = readRevision(c.revision.slice(0, 200), c.ink, c.product, c.quantity);
   const inputs = [...CLOCK, { at: c.at, edit }].sort((a, b) => a.at - b.at);
   const lanes = strategies.map((s) => ({ s, run: simulateLive(config, inputs, s) }));
   return { config, lanes, askedAt: c.at, said: c.revision, reading: meaning(edit), what: c.product.toLowerCase() };
@@ -104,7 +121,7 @@ export function script(s: Scenario): readonly Line[] {
   const last = s.lanes[0]!.run.frames.at(-1)!;
   const replacement = last.jobs[1];
   const call = replacement
-    ? `it sent one ${replacement.artwork.toLowerCase()} batch${replacement.state === 'started' ? ', and that one printed' : ''}.`
+    ? `it sent one replacement batch, with ${replacement.artwork}${replacement.state === 'started' ? ', and that one printed' : ''}.`
     : last.decision.reason;
   const count = (n: number) => (n === 0 ? 'nothing' : n === 1 ? 'one batch' : `${n} batches`);
   return [

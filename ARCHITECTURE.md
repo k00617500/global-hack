@@ -63,6 +63,13 @@ A cost table over "what might be true" was considered. With the states written c
 leaves red in place or cannot decide, and with the usual shortcut it picks cancel-and-reorder, which can
 print twice. Explicit hard limits plus a time window are simpler and can be checked.
 
+## Retrieval and the agent step
+
+The scenario chat sends the few notes that match a message (`shop/knowledge.ts`, ranked by how rare each shared word
+is). There are under thirty notes, so a word index in the browser does the job without an embedding service or a new
+dependency. The model may name one of three tools; `shop/agent.ts` runs it from the app's own rules and asks once more.
+Tools only read or simulate, and their arguments are checked like everything else a model returns.
+
 ## Data modelling
 
 `src/shop/seed.ts` generates 120 days of orders from a fixed seed: weekday demand, a slow trend, noise, opening

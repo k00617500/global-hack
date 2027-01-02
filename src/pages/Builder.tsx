@@ -1,23 +1,25 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Fixture } from '../engine/operation.ts';
-import { askGuide } from '../shop/ask.ts';
+import { converse } from '../shop/agent.ts';
 import { basicOf, INK_NAMES, PRODUCTS, usual } from '../shop/catalog.ts';
 import { beforeLine, type Told } from '../shop/guide.ts';
+import { retrieve } from '../shop/knowledge.ts';
 import { inkSaid, pressSaid, productSaid, secondsSaid } from '../shop/reply.ts';
+import { ASKING_ABOUT } from '../shop/revise.ts';
 import { finishingOnly, meaning, readRevision, type Custom } from '../shop/scenario.ts';
 import { Swatch } from '../ui/fields.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
 import { useToast } from '../ui/Overlay.tsx';
 
-const REVISIONS = ['Make it hot pink please', 'Navy instead', 'Please cancel it', 'Add matte lamination', 'Keep the original', 'Can it look nicer?'];
+const REVISIONS = ['Navy instead', 'Make it size A3', 'Change it to landscape', 'Use my new design', 'Tote bags instead', 'Add matte lamination', 'Please cancel it', 'Can it look nicer?'];
 const TIMES = [5, 18, 40, 75];
 const KEYS = ['product', 'ink', 'revision', 'at', 'press'] as const;
 const STEPS = KEYS.length;
 
 type Outcome = { readonly value: Fixture; readonly label: string; readonly note: string };
 type Answers = { readonly product: string; readonly ink: string; readonly revision: string; readonly at: number; readonly press: Fixture; readonly quantity?: number };
-type Line = { readonly mine: boolean; readonly text: string };
+type Line = { readonly mine: boolean; readonly text: string; readonly used?: readonly string[] };
 /** One moment of the chat. Undo and redo move between these. */
 type Moment = { readonly log: readonly Line[]; readonly a: Answers; readonly filled: readonly number[] };
 
@@ -55,15 +57,15 @@ export function Builder({ outcomes, onRun }: { readonly outcomes: readonly Outco
   const push = (next: Moment) => go([...history.moments.slice(0, history.at + 1), next], history.at + 1);
   const pressName = (value: string) => outcomes.find((o) => o.value === value)?.label ?? value;
   /** The next moment: what was said, what it filled in, the reply, and the next question if the chat moved on. */
-  const moved = (from: Moment, said: string, told: Told, reply?: string): Moment => {
+  const moved = (from: Moment, said: string, told: Told, reply?: string, used?: readonly string[]): Moment => {
     const next = { ...from.a, ...told, press: (told.press as Fixture | undefined) ?? from.a.press };
     const filled = [...new Set([...from.filled, ...KEYS.flatMap((k, i) => (told[k] === undefined ? [] : [i]))])];
     const after: Moment = { log: from.log, a: next, filled };
     const lines: Line[] = [{ mine: true, text: said }];
-    if (reply) lines.push({ mine: false, text: reply });
+    if (reply) lines.push({ mine: false, text: reply, ...(used?.length ? { used } : {}) });
     // How the shop reads the change is worked out here, never by the model.
     // Said once, not again each time the model repeats the change it already read.
-    if (told.revision !== undefined && (next.revision !== from.a.revision || !from.filled.includes(2))) lines.push({ mine: false, text: finishingOnly(next.revision) ? 'I read that as finishing work. Printing carries on and it is added after the press, so nothing is reprinted.' : `I read that as ${meaning(readRevision(next.revision, next.ink))}.` });
+    if (told.revision !== undefined && (next.revision !== from.a.revision || !from.filled.includes(2))) lines.push({ mine: false, text: finishingOnly(next.revision) ? 'I read that as finishing work. Printing carries on and it is added after the press, so nothing is reprinted.' : `I read that as ${meaning(readRevision(next.revision, next.ink, next.product, countOf(next)))}.` });
     if (stepOf(after) !== stepOf(from)) lines.push({ mine: false, text: question(stepOf(after), next) });
     return { ...after, log: [...from.log, ...lines] };
   };
@@ -89,9 +91,15 @@ export function Builder({ outcomes, onRun }: { readonly outcomes: readonly Outco
       `Last thing asked: ${question(step, a)}`,
     ].join('\n');
     let trouble = 'The AI did not answer.';
-    const read = await askGuide(said, facts, outcomes.map((o) => o.value)).catch((e: unknown) => { if (e instanceof Error) trouble = e.message; return undefined; });
+    const presses = Object.fromEntries(outcomes.map((o) => [o.value, o.label]));
+    const read = await converse(said, facts, { ...a, quantity: countOf(a) }, presses).catch((e: unknown) => { if (e instanceof Error) trouble = e.message; return undefined; });
     if (turn.current !== mine) return;
-    if (read) return push(moved(now, said, read.told, read.reply));
+    if (read) return push(moved(now, said, read.told, read.reply, read.used));
+    // With no model, a question is still answered from the same notes.
+    // "Can you make it navy?" is a request, not a question, so it is still filled in.
+    const asking = ASKING_ABOUT.test(said.toLowerCase()) || (/\?\s*$/.test(said) && !/^\s*(can|could|may) (you|i|we)\b/i.test(said));
+    const note = asking ? retrieve(said, 1)[0] : undefined;
+    if (note) return push({ ...now, log: [...now.log, { mine: true, text: said }, { mine: false, text: `${trouble} From the shop's notes: ${note.text}`, used: [note.title] }] });
     const told = step < STEPS ? own(said) : undefined;
     push(told ? moved(now, said, told) : { ...now, log: [...now.log, { mine: true, text: said }, { mine: false, text: `${trouble} I could not read that on this device either. Pick one below, or try other words.` }] });
   };
@@ -123,7 +131,7 @@ export function Builder({ outcomes, onRun }: { readonly outcomes: readonly Outco
       <div className="builder-log" ref={log} role="log" aria-live="polite">
         {now.log.map((line, i) => line.mine
           ? <div key={i} className="turn" data-mine><button type="button" className="turn-tool" aria-label="Edit message" title="Edit" onClick={() => edit(i)}><Icon name="edit" size={14} /></button><button type="button" className="turn-tool" aria-label="Copy message" title="Copy" onClick={() => copy(line.text)}><Icon name="copy" size={14} /></button><p className="bubble">{line.text}</p></div>
-          : <div key={i} className="turn"><Mark size={26} /><p className="bubble">{line.text}</p><button type="button" className="turn-tool" aria-label="Copy message" title="Copy" onClick={() => copy(line.text)}><Icon name="copy" size={14} /></button></div>)}
+          : <div key={i} className="turn"><Mark size={26} /><p className="bubble">{line.text}{line.used && <small className="muted">Looked up: {line.used.join(', ')}</small>}</p><button type="button" className="turn-tool" aria-label="Copy message" title="Copy" onClick={() => copy(line.text)}><Icon name="copy" size={14} /></button></div>)}
         {busy && <div className="turn"><Mark size={26} /><p className="bubble muted">Thinking…</p></div>}
       </div>
       <div className="builder-tools">

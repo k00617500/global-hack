@@ -5,12 +5,26 @@
 import { HEX, INK_NAMES, itemId } from './catalog.ts';
 
 export interface Told { readonly product?: string; readonly ink?: string; readonly revision?: string; readonly at?: number; readonly press?: string; readonly quantity?: number }
-export interface Guided { readonly reply: string; readonly told: Told }
+/** A lookup the model asks the app to run. All of them only read. */
+export interface Tool { readonly use: 'price' | 'finishing' | 'outcome'; readonly product?: string; readonly quantity?: number; readonly change?: string; readonly press?: string }
+export interface Guided { readonly reply: string; readonly told: Told; readonly tool?: Tool }
 
 /** Where Edit goes back to: the latest moment, up to the current one, from before that line was said. */
 export function beforeLine(logs: readonly number[], at: number, line: number): number {
   for (let i = at; i > 0; i--) if (logs[i]! <= line) return i;
   return 0;
+}
+
+function toolFrom(value: unknown, presses: readonly string[]): Tool | undefined {
+  const raw = (value ?? {}) as Record<string, unknown>;
+  const use = (['price', 'finishing', 'outcome'] as const).find((u) => u === raw.use);
+  if (!use) return undefined;
+  const word = (key: string, most: number) => (typeof raw[key] === 'string' ? (raw[key] as string).trim().slice(0, most) : '');
+  const product = word('product', 80) ? itemId(word('product', 80)) : undefined;
+  const change = word('change', 200);
+  const quantity = typeof raw.quantity === 'number' && Number.isFinite(raw.quantity) && raw.quantity >= 1 ? Math.min(10_000, Math.round(raw.quantity)) : undefined;
+  const press = presses.find((p) => p === raw.press);
+  return { use, ...(product ? { product } : {}), ...(quantity ? { quantity } : {}), ...(change ? { change } : {}), ...(press ? { press } : {}) };
 }
 
 export function parseGuide(text: string, presses: readonly string[]): Guided | undefined {
@@ -29,5 +43,6 @@ export function parseGuide(text: string, presses: readonly string[]): Guided | u
   const press = presses.find((p) => p === raw.press);
   const told: Told = { ...(product ? { product } : {}), ...(ink ? { ink } : {}), ...(revision ? { revision } : {}), ...(seconds ? { at: seconds } : {}), ...(press ? { press } : {}), ...(quantity ? { quantity } : {}) };
   const reply = word('reply', 500);
-  return reply || Object.keys(told).length ? { reply, told } : undefined;
+  const tool = toolFrom(raw.tool, presses);
+  return reply || tool || Object.keys(told).length ? { reply, told, ...(tool ? { tool } : {}) } : undefined;
 }

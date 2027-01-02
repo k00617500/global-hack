@@ -62,8 +62,6 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173/. Every screen has its own address, so a reload returns to the same place.
-
 ## Two-minute tour
 
 1. **Try Klərvoians, right here.** On the landing page press *Order*. The real app opens inside the frame as Mara, a customer.

@@ -21,6 +21,13 @@ describe('model router', () => {
     expect(a).toMatchObject({ text: 'On the press.', model: 'mistral-medium-latest' });
     expect(calls).toEqual(['mistral-small-latest', 'mistral-medium-latest']);
   });
+  it('gives the scenario chat its own instructions and asks for JSON', async () => {
+    let sent = '';
+    const fake = (async (_: unknown, init: RequestInit) => { sent = String(init.body); return Response.json({ choices: [{ message: { content: '{"reply":"Hi"}' } }] }); }) as typeof fetch;
+    await answer(parseAsk({ task: 'guide', question: 'hello', facts: 'Step now: product.' }), { mistral: 'k' }, fake);
+    expect(sent).toContain('building a test case');
+    expect(sent).toContain('json_object');
+  });
   it.each([401, 403, 500])('says only that the service is unavailable on %i', async (status) => {
     const fake = (async () => new Response('org_123 key', { status })) as typeof fetch;
     await expect(answer(ask, { mistral: 'k' }, fake)).rejects.toThrow('The AI service is not available right now.');
@@ -56,15 +63,16 @@ describe('Gemini keys', () => {
 });
 
 describe('a provider that does not answer', () => {
-  it('goes straight to the next provider', async () => {
+  it('tries the other Gemini model once, never the other keys on the silent one, then moves on', async () => {
     const seen: string[] = [];
     const fake = (async (url: string | URL | Request) => {
-      if (String(url).includes('googleapis')) { seen.push('gemini'); throw new Error('timeout'); }
+      const model = /models\/([^:]+):/.exec(String(url))?.[1];
+      if (model) { seen.push(model); throw new Error('timeout'); }
       seen.push('mistral');
       return says('Hello');
     }) as typeof fetch;
     await expect(answer(ask, { gemini: 'a,b,c,d', mistral: 'k' }, fake)).resolves.toMatchObject({ text: 'Hello' });
-    expect(seen).toEqual(['gemini', 'mistral']);
+    expect(seen).toEqual(['gemini-3.5-flash-lite', 'gemini-flash-latest', 'mistral']);
   });
 });
 

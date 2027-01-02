@@ -26,7 +26,44 @@ export const products = () => shelf;
 export const onSale = () => shelf.filter((p) => !p.hidden);
 export const productOf = (id: string): Product => shelf.find((p) => p.id === id) ?? basicOf(id);
 /** The starting version, whatever the owner has changed since. The demo history was sold at these prices. */
-export const basicOf = (id: string): Product => PRODUCTS.find((p) => p.id === id) ?? PRODUCTS[0]!;
+export const basicOf = (id: string): Product => PRODUCTS.find((p) => p.id === id) ?? (id.startsWith(CUSTOM) ? customOf(id.slice(CUSTOM.length)) : PRODUCTS[0]!);
+
+/** Anything the samples do not cover. The name lives in the id, so every screen can rebuild the item without storing it. */
+export const CUSTOM = 'custom:';
+/** The nearest mockup to draw a custom item on. It is only a preview. */
+const LOOKS: readonly (readonly [RegExp, Shape])[] = [
+  [/shirt|hoodie|jersey|jacket|uniform|apron|vest|\bcaps?\b/i, 'tee'], [/bag|pouch|backpack/i, 'tote'], [/mug|cup|tumbler|bottle|flask/i, 'mug'],
+  [/sticker|label|decal|patch|magnet|badge|\bpins?\b/i, 'sticker'], [/card|ticket|\btags?\b|voucher|certificate/i, 'cards'],
+  [/poster|flyer|leaflet|brochure|menu|calendar|invitation|book/i, 'poster'], [/banner|flag|tarp|\bsigns?\b|lanyard|ribbon|strap|wristband/i, 'banner'],
+];
+/** A typed item name made safe to keep and show, or nothing if it is not a name. At most 24 characters, as a ticket link holds. */
+export function itemName(text: string): string | undefined {
+  const words = text.replace(/[^\p{L}\p{N} &'+-]/gu, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/^((a|an|some|my|the|one|two|three|four|five|six|seven|eight|nine|ten)\s+|\d+\s+(x\s+)?)+/i, '').slice(0, 24).replace(/[\uD800-\uDBFF]$/, '').trim();
+  return /\p{L}{2}/u.test(words) && words.split(' ').length <= 4 ? words[0]!.toUpperCase() + words.slice(1) : undefined;
+}
+/** Other words for the samples. Each matches the whole name, so a "paper bag" stays a paper bag. */
+const ALIASES: readonly (readonly [RegExp, string])[] = [
+  [/^posters?$/, 'poster'], [/^(t[- ]?shirts?|shirts?|tees?)$/, 'tee'], [/^(tote( bag)?s?|bags?)$/, 'tote'], [/^mugs?$/, 'mug'],
+  [/^sticker( sheet)?s?$/, 'sticker'], [/^(business )?cards?$/, 'cards'], [/^banners?$/, 'banner'], [/^(gift )?box(es)?$/, 'box'],
+];
+/** What typed words mean: a product on sale, at its own price and stock, otherwise the custom item they named. */
+export function itemId(text: string): string | undefined {
+  const name = itemName(text.slice(0, 80).replace(/\s+(please|pls)\W*$/i, ''));
+  if (!name) return undefined;
+  const said = name.toLowerCase();
+  const sold = onSale();
+  const own = sold.find((p) => [p.name, `${p.name}s`, `${p.name}es`].some((n) => n.toLowerCase() === said));
+  const alias = ALIASES.find(([pattern]) => pattern.test(said))?.[1];
+  return own?.id ?? sold.find((p) => p.id === alias)?.id ?? CUSTOM + name;
+}
+function customOf(name: string): Product {
+  const safe = itemName(name) ?? 'Custom item';
+  return {
+    id: CUSTOM + safe, shape: LOOKS.find(([pattern]) => pattern.test(safe))?.[1] ?? 'box', name: safe, note: 'Made to order. Estimated price; the preview shows a similar shape.',
+    price: 5, setup: 12, min: 10, step: 10, pace: 30, stock: '', yield: 1, inches: 8,
+  };
+}
 
 /** Each ink prints as a blend between two drums, so every colour is a gradient. */
 export const INKS: Readonly<Record<string, readonly [string, string, string]>> = {
@@ -44,8 +81,12 @@ export const INKS: Readonly<Record<string, readonly [string, string, string]>> =
   Cream: ['#a58a5b', '#efe0bd', '#fffaf0'],
 };
 export const INK_NAMES = Object.keys(INKS);
+export const HEX = /^#[0-9a-f]{6}$/i;
+/** Part of the way from one hex colour towards black or white. */
+const blend = (hex: string, to: number, part: number) =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - part) + to * part).toString(16).padStart(2, '0')).join('')}`;
 export const inkOf = (name: string): readonly [string, string, string] =>
-  INKS[INK_NAMES.find((n) => n.toLowerCase() === name.toLowerCase()) ?? ''] ?? INKS.Graphite!;
+  HEX.test(name) ? [blend(name, 0, 0.62), name, blend(name, 255, 0.72)] : INKS[INK_NAMES.find((n) => n.toLowerCase() === name.toLowerCase()) ?? ''] ?? INKS.Graphite!;
 
 export const STAGE_NAMES: Readonly<Record<Stage, string>> = {
   live: 'Klərvoians is watching', queued: 'In the queue', printing: 'On the press', ready: 'Ready to collect',

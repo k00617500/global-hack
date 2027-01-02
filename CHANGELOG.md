@@ -5,6 +5,13 @@
 ### Added
 
 - An About page: what the app does, how to test it live in two tabs, what is simulated, and who built it.
+- *Build your own* is now a chat: answer by tapping or typing, see how your change of mind was read, and tap any answer to change it.
+- A slow Gemini model no longer stops the faster one from being asked.
+- Anything can be ordered, not only the samples: type it under *Something else* in New order or at the till, or in the *Build your own* chat. Its price is shown as an estimate and its preview uses the nearest shape.
+- Klərvoians now advises on add-ons instead of refusing them: finishing such as lamination keeps printing and is added afterwards, with its estimated cost and time. Changes to the printed piece are told apart.
+- The About page has colour and pixel graphics.
+- The scenario chat understands free writing with Gemini or Mistral, answers questions and takes several details at once. It has undo, redo, edit and copy, and any colour by picker or hex code.
+- `scripts/make-mockups.mjs` makes blank product photos with your own Gemini keys.
 - The app is now called Klərvoians (from clairvoyance). Saved data in the browser is kept.
 - A decision card on an order: it reads what the customer asked for, shows the product now and as asked, gives its
   reasons, and waits for the person to press Approve or Keep. It never changes an order by itself, and offers no

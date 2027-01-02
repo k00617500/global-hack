@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { sum } from '../analytics/insight.ts';
-import { INK_NAMES, money, onSale, productOf, quote } from '../shop/catalog.ts';
+import { INK_NAMES, itemId, money, onSale, productOf, quote } from '../shop/catalog.ts';
 import { midnight } from '../shop/seed.ts';
 import { sell, useNow } from '../shop/store.ts';
 import { Bars, Figure, Kpi, Kpis, Spark } from '../ui/charts.tsx';
-import { InkPicker, NumberField, Swatch } from '../ui/fields.tsx';
+import { InkPicker, NumberField, Swatch, TextField } from '../ui/fields.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Photo } from '../ui/Product.tsx';
 import { useToast } from '../ui/Overlay.tsx';
@@ -23,6 +23,8 @@ export function Till() {
   const line = lines[at];
   const edit = (change: Partial<Line>) => setLines(lines.map((l, i) => (i === at ? { ...l, ...change } : l)));
   const add = (product: string) => { setLines([...lines, { product, quantity: productOf(product).min, ink: 'Teal' }]); setAt(lines.length); };
+  const [other, setOther] = useState('');
+  const addOther = (e: FormEvent) => { e.preventDefault(); const id = itemId(other); if (id) { add(id); setOther(''); } };
   const pay = () => {
     let ids: readonly string[];
     // The basket stays as it was if the sale could not be saved.
@@ -46,6 +48,7 @@ export function Till() {
       <div className="till">
         <div className="stack">
           <div className="shelf">{onSale().map((p, i) => <button key={p.id} type="button" data-in onClick={() => add(p.id)}><Photo shape={p.shape} ink={INK_NAMES[i % INK_NAMES.length]!} label={p.name} /><b>{p.name}</b><small>{money(p.price)}, from {p.min}</small></button>)}</div>
+          <form className="other-item" onSubmit={addOther} data-in><TextField label="Something else? Type any item" value={other} onChange={setOther} max={24} /><button type="submit" disabled={!itemId(other)}>Add to basket</button></form>
           {kinds.length > 0 && <div data-in><Figure title="Sold at the counter today" head={['Product', 'Taken']} rows={kinds.map((k) => ({ name: k.name, cells: [money(k.value)] }))}><Bars rows={kinds} format={(n) => money(n, false)} /></Figure></div>}
         </div>
         <section className="panel basket" data-in>

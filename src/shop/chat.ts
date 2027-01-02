@@ -1,10 +1,11 @@
 import { dead, defaults, type Config, type Edit, type Intent } from '../engine/operation.ts';
 import { readRequest } from './advise.ts';
+import { advise } from './advisory.ts';
 import { answer, topicOf } from './answer.ts';
 import { readLocally } from './ask.ts';
-import { describe, readRevision } from './revise.ts';
+import { describe, onlyFinishing, readRevision } from './revise.ts';
 import { nameOf } from './access.ts';
-import { INK_NAMES } from './catalog.ts';
+import { INK_NAMES, productOf } from './catalog.ts';
 import { frameOf, replay, stageOf, type FrameNow } from './run.ts';
 import { inksNamed, sense, worrying } from './reader.ts';
 import { answerLate, askPress, change, current, instruct, say } from './store.ts';
@@ -243,11 +244,14 @@ export function send(thread: string, from: string, text: string): Heard | null {
   const order = orderOf(thread);
   // Klərvoians answers a question at once from the record, unless it has already spoken or is waiting for a yes.
   // Quantity, size and extras: pause a waiting job and say what happens next. A button decides.
-  const revision = order?.customer === from ? readRevision(text) : null;
+  const revision = order?.customer === from ? readRevision(text, productOf(order.product).name) : null;
   if (revision && !heard && !since(had).some((m) => m.thread === thread && m.from === 'latch')) {
-    const held = order!.stage === 'queued' && change(thread, { kind: 'pause', why: 'question' }, from);
-    const open = stageOf(order!, Date.now()) !== 'collected' && stageOf(order!, Date.now()) !== 'cancelled';
-    say(thread, 'latch', `I read that as: ${describe(revision)}. ${held ? 'I paused the job. Choose at the top of the order.' : open ? 'This run cannot change now. The order page shows what can still be done.' : 'This order is closed, so nothing changed.'}`);
+    const advice = advise(revision, stageOf(order!, Date.now()), order!.quantity, revision.extras.length > 0 && !revision.size && !revision.quantity && !revision.more && !onlyFinishing(text));
+    // Finishing work cannot print the wrong way, so only a change to the printed piece holds a waiting job.
+    // A message that says more than the finishing asked for is not understood yet, so it holds like any change.
+    const rest = advice.title === 'Check the message first';
+    const held = order!.stage === 'queued' && (advice.press.length > 0 || rest) && change(thread, { kind: 'pause', why: 'question' }, from);
+    say(thread, 'latch', `I read that as: ${describe(revision)}. ${advice.say}${held ? ' I paused the job until you choose, at the top of the order.' : ''}`);
   }
   if (!heard && order?.customer === from && !since(had).some((m) => m.thread === thread && m.from === 'latch')) {
     const reply = answer(current(), order, text, Date.now());

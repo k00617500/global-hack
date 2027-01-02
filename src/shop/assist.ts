@@ -24,7 +24,7 @@ function orderFacts(o: Order, now: number): string {
 export function facts(db: Db, me: Person, now: number): string {
   const language = contactOf(me)?.language;
   const lines = [`Role: ${me.role}`, ...(language && language !== 'English' && LANGUAGES.includes(language) ? [`Answer in: ${language}`] : []), ...ordersFor(db, me).slice(0, 14).map((o) => orderFacts(o, now))];
-  if (me.role === 'customer') lines.push(`Products: ${onSale().map((p) => `${p.name} from ${money(p.price)}`).join(', ')}`, `Inks: ${INK_NAMES.join(', ')}`);
+  if (me.role === 'customer') lines.push(`Products: ${onSale().map((p) => `${p.name} from ${money(p.price)}`).join(', ')}`, `Inks: ${INK_NAMES.join(', ')}`, 'Any other item can be ordered as a custom item: New order, then Something else. Its price is an estimate from $5.00 a piece.');
   else {
     const data = insight(now);
     lines.push(`Stock: ${stockPlans(db, now).map((s) => `${s.name} ${s.on} ${s.unit}, ${Math.floor(s.daysLeft)} days, reorder at ${s.reorderAt}`).join('; ')}`);

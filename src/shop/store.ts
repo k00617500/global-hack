@@ -148,7 +148,9 @@ export interface Draft {
   readonly allowTwin?: boolean;
 }
 /** An open order that matches this one. Sending the same job twice is a double print too. */
-export const twinOf = (orders: readonly Order[], d: Pick<Draft, 'customer' | 'product' | 'quantity' | 'ink' | 'design'>, now: number) => orders.find((o) => o.customer === d.customer && o.product === d.product
+/** "Lanyard" and "lanyards" are one item when looking for a second order of it. */
+const itemKey = (product: string) => product.toLowerCase().replace(/s$/, '');
+export const twinOf = (orders: readonly Order[], d: Pick<Draft, 'customer' | 'product' | 'quantity' | 'ink' | 'design'>, now: number) => orders.find((o) => o.customer === d.customer && itemKey(o.product) === itemKey(d.product)
   && o.quantity === d.quantity && inkNow(o, now) === d.ink && o.design === d.design && now - o.created < DAY && ['live', 'queued', 'printing'].includes(stageOf(o, now)));
 export function placeOrder(d: Draft): string {
   const now = Date.now();

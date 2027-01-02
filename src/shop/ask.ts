@@ -1,4 +1,5 @@
 import { INK_NAMES } from './catalog.ts';
+import { parseGuide, type Guided } from './guide.ts';
 import { revise, type Config, type Edit, type Intent } from '../engine/operation.ts';
 
 /** Same origin only. The key stays on the server and is never part of the page. */
@@ -29,6 +30,12 @@ async function post(path: string, body: BodyInit, type: string): Promise<Record<
 export async function askModel(question: string, facts: string): Promise<ModelReply> {
   const d = await post('', JSON.stringify({ task: 'chat', question: question.slice(0, 400), facts }), 'application/json');
   return { text: String(d.text ?? ''), model: String(d.model ?? ''), why: String(d.why ?? '') };
+}
+/** One turn of the front page's scenario chat. Nothing is returned when the answer cannot be used. */
+export async function askGuide(message: string, facts: string, presses: readonly string[]): Promise<Guided | undefined> {
+  if (!(await abilities()).ai) return undefined;
+  const d = await post('', JSON.stringify({ task: 'guide', question: message.slice(0, 400), facts }), 'application/json');
+  return parseGuide(String(d.text ?? ''), presses);
 }
 /** The words read out by Gemini, as WAV bytes. */
 export async function speech(text: string): Promise<ArrayBuffer> {

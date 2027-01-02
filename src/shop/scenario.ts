@@ -2,6 +2,8 @@
  * The scenarios on the front page: an order, a late revision, and what the press really did. This builds
  * the run for each and tells it in plain words. Every claim is read from the run, never invented.
  */
+import { advise } from './advisory.ts';
+import { onlyFinishing, readRevision as readRevision_ } from './revise.ts';
 import { simulateLive } from '../engine/live.ts';
 import { canonical, strategies, time, type Config, type Edit, type Fixture, type Input, type Strategy } from '../engine/operation.ts';
 import { readRequest } from './advise.ts';
@@ -19,10 +21,16 @@ export function readRevision(text: string, ink: string): Edit {
   if (/\b(no|not|never|don'?t|do not|without)\b|n['’]t\b/.test(words)) return { text, goal: 'clarify' };
   if (/\b(stop|cancel)/.test(words)) return { text, goal: 'stop', cancel: true };
   if (/\b(keep|original)\b/.test(words)) return { text, goal: 'keep' };
+  if (finishingOnly(text)) return { text, goal: 'keep' };
   const asked = readRequest(text);
   return asked?.ink && asked.ink !== ink ? { text, goal: 'switch', artwork: asked.ink } : { text, goal: 'clarify' };
 }
-const meaning = (e: Edit) => (e.goal === 'switch' ? `a change to ${e.artwork}` : e.goal === 'stop' ? 'a cancellation' : e.goal === 'keep' ? 'keep the original' : 'unclear, so it has to ask');
+/** Finishing work asked for, and no ink: the printing carries on and it is added afterwards. */
+export const finishingOnly = (text: string): boolean => {
+  const asked = readRevision_(text);
+  return !!asked && advise(asked, 'printing', 1).verdict === 'carry-on' && !readRequest(text)?.ink && onlyFinishing(text);
+};
+export const meaning = (e: Edit) => (e.goal === 'switch' ? `a change to ${e.artwork}` : e.goal === 'stop' ? 'a cancellation' : e.goal === 'keep' ? 'keep the original' : 'unclear, so it has to ask');
 
 export function preset(id: Fixture): Scenario {
   const config = canonical(id);

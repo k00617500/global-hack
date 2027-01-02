@@ -1,36 +1,147 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Fixture } from '../engine/operation.ts';
-import { PRODUCTS, usual } from '../shop/catalog.ts';
-import type { Custom } from '../shop/scenario.ts';
-import { INK_NAMES } from '../shop/catalog.ts';
-import { InkPicker, Select } from '../ui/fields.tsx';
+import { askGuide } from '../shop/ask.ts';
+import { basicOf, INK_NAMES, PRODUCTS, usual } from '../shop/catalog.ts';
+import { beforeLine, type Told } from '../shop/guide.ts';
+import { inkSaid, pressSaid, productSaid, secondsSaid } from '../shop/reply.ts';
+import { finishingOnly, meaning, readRevision, type Custom } from '../shop/scenario.ts';
+import { Swatch } from '../ui/fields.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { Mark } from '../ui/Mark.tsx';
+import { useToast } from '../ui/Overlay.tsx';
 
-const REVISIONS = ['Make it hot pink please', 'Navy instead', 'Please cancel it', 'Keep the original', 'Can it look nicer?'];
+const REVISIONS = ['Make it hot pink please', 'Navy instead', 'Please cancel it', 'Add matte lamination', 'Keep the original', 'Can it look nicer?'];
+const TIMES = [5, 18, 40, 75];
+const KEYS = ['product', 'ink', 'revision', 'at', 'press'] as const;
+const STEPS = KEYS.length;
 
-/** A visitor's own case: the order, the late revision, and what the press does with it. */
-export function Builder({ outcomes, onRun }: { readonly outcomes: readonly { readonly value: Fixture; readonly label: string; readonly note: string }[]; readonly onRun: (c: Custom) => void }) {
-  const [product, setProduct] = useState('tee');
-  const [ink, setInk] = useState('Teal');
-  const [revision, setRevision] = useState(REVISIONS[0]!);
-  const [at, setAt] = useState(18);
-  const [press, setPress] = useState<Fixture>('queued');
-  const chosen = PRODUCTS.find((p) => p.id === product) ?? PRODUCTS[0]!;
-  const run = (e: FormEvent) => {
-    e.preventDefault();
-    if (revision.trim()) onRun({ product: `${chosen.name}s`, quantity: usual(chosen), ink, revision: revision.trim(), at, press });
+type Outcome = { readonly value: Fixture; readonly label: string; readonly note: string };
+type Answers = { readonly product: string; readonly ink: string; readonly revision: string; readonly at: number; readonly press: Fixture; readonly quantity?: number };
+type Line = { readonly mine: boolean; readonly text: string };
+/** One moment of the chat. Undo and redo move between these. */
+type Moment = { readonly log: readonly Line[]; readonly a: Answers; readonly filled: readonly number[] };
+
+const START: Moment = { log: [{ mine: false, text: 'What did you order? Tell me in your own words.' }], a: { product: 'tee', ink: 'Teal', revision: REVISIONS[0]!, at: 18, press: 'queued' }, filled: [] };
+const stepOf = (m: Moment) => { const at = KEYS.findIndex((_, i) => !m.filled.includes(i)); return at < 0 ? STEPS : at; };
+const countOf = (a: Answers) => a.quantity ?? usual(basicOf(a.product));
+function question(step: number, a: Answers): string {
+  const item = basicOf(a.product);
+  return [
+    'What did you order? Tell me in your own words.',
+    `${countOf(a)} ${item.name.toLowerCase()} pieces. Which ink?`,
+    'It is with the press now. Send me your last-minute change.',
+    'How many seconds after the order did you send it?',
+    'Last one. What does the press do with it?',
+  ][step] ?? 'That is everything. Shall I run it?';
+}
+
+/** A visitor's own case, told as a chat: the order, the late revision, and what the press does with it. */
+export function Builder({ outcomes, onRun }: { readonly outcomes: readonly Outcome[]; readonly onRun: (c: Custom) => void }) {
+  const [history, setHistory] = useState<{ readonly moments: readonly Moment[]; readonly at: number }>({ moments: [START], at: 0 });
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [hex, setHex] = useState('#13cdb4');
+  const toast = useToast();
+  const log = useRef<HTMLDivElement>(null);
+  /** Moves on whenever the chat does, so that a late answer from the model is dropped. */
+  const turn = useRef(0);
+  const now = history.moments[history.at]!;
+  const step = stepOf(now);
+  const { a } = now;
+  const chosen = basicOf(a.product);
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [history, busy]);
+
+  const go = (moments: readonly Moment[], at: number) => { turn.current++; setBusy(false); setHistory({ moments, at }); };
+  const push = (next: Moment) => go([...history.moments.slice(0, history.at + 1), next], history.at + 1);
+  const pressName = (value: string) => outcomes.find((o) => o.value === value)?.label ?? value;
+  /** The next moment: what was said, what it filled in, the reply, and the next question if the chat moved on. */
+  const moved = (from: Moment, said: string, told: Told, reply?: string): Moment => {
+    const next = { ...from.a, ...told, press: (told.press as Fixture | undefined) ?? from.a.press };
+    const filled = [...new Set([...from.filled, ...KEYS.flatMap((k, i) => (told[k] === undefined ? [] : [i]))])];
+    const after: Moment = { log: from.log, a: next, filled };
+    const lines: Line[] = [{ mine: true, text: said }];
+    if (reply) lines.push({ mine: false, text: reply });
+    // How the shop reads the change is worked out here, never by the model.
+    // Said once, not again each time the model repeats the change it already read.
+    if (told.revision !== undefined && (next.revision !== from.a.revision || !from.filled.includes(2))) lines.push({ mine: false, text: finishingOnly(next.revision) ? 'I read that as finishing work. Printing carries on and it is added after the press, so nothing is reprinted.' : `I read that as ${meaning(readRevision(next.revision, next.ink))}.` });
+    if (stepOf(after) !== stepOf(from)) lines.push({ mine: false, text: question(stepOf(after), next) });
+    return { ...after, log: [...from.log, ...lines] };
   };
+  const tap = (said: string, told: Told) => push(moved(now, said, told));
+  /** What the device can read on its own, for when no model answers. */
+  const own = (said: string): Told | undefined => {
+    const value = [productSaid(said), inkSaid(said), said.slice(0, 200), secondsSaid(said), pressSaid(said, outcomes)][step];
+    return value === undefined ? undefined : { [KEYS[step]!]: value };
+  };
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    const said = text.trim();
+    if (!said || busy) return;
+    setText('');
+    setBusy(true);
+    const mine = ++turn.current;
+    const facts = [
+      `Step now: ${KEYS[step] ?? 'ready to run'}.`,
+      ...now.filled.map((i) => `Already given ${KEYS[i]}: ${i === 0 ? chosen.name : a[KEYS[i]!]}`),
+      `Quantity: ${countOf(a)}.`,
+      `Inks: ${INK_NAMES.join(', ')}, or any #rrggbb.`,
+      `Press ids: ${outcomes.map((o) => `${o.value} = ${o.label}`).join('; ')}.`,
+      `Last thing asked: ${question(step, a)}`,
+    ].join('\n');
+    let trouble = 'The AI did not answer.';
+    const read = await askGuide(said, facts, outcomes.map((o) => o.value)).catch((e: unknown) => { if (e instanceof Error) trouble = e.message; return undefined; });
+    if (turn.current !== mine) return;
+    if (read) return push(moved(now, said, read.told, read.reply));
+    const told = step < STEPS ? own(said) : undefined;
+    push(told ? moved(now, said, told) : { ...now, log: [...now.log, { mine: true, text: said }, { mine: false, text: `${trouble} I could not read that on this device either. Pick one below, or try other words.` }] });
+  };
+  /** Takes a sent message back into the box, as it was before it was sent. */
+  const edit = (i: number) => {
+    setText(now.log[i]!.text);
+    go(history.moments, beforeLine(history.moments.map((m) => m.log.length), history.at, i));
+  };
+  const copy = (said: string) => { Promise.resolve().then(() => navigator.clipboard.writeText(said)).then(() => toast('Copied'), () => toast('This browser did not allow copying.', 'alert')); };
+  const run = () => {
+    onRun({ product: chosen.name.endsWith('s') ? chosen.name : `${chosen.name}${chosen.name.endsWith('x') ? 'es' : 's'}`, quantity: countOf(a), ink: a.ink, revision: a.revision, at: a.at, press: a.press });
+    push({ ...now, log: [...now.log, { mine: false, text: 'It is playing below. Tell me what to change and run it again.' }] });
+  };
+
+  const quick: readonly ReactNode[] = [
+    PRODUCTS.map((p) => <button key={p.id} type="button" onClick={() => tap(p.name, { product: p.id })}>{p.name}</button>),
+    <>
+      <label className="ink-any">Any colour <input type="color" value={hex} aria-label="Pick any colour" onChange={(e) => setHex(e.target.value)} /></label>
+      <button type="button" className="ink-reply" onClick={() => tap(hex, { ink: hex })}><Swatch ink={hex} /> Use {hex}</button>
+      {INK_NAMES.map((i) => <button key={i} type="button" className="ink-reply" onClick={() => tap(i, { ink: i })}><Swatch ink={i} /> {i}</button>)}
+    </>,
+    REVISIONS.map((r) => <button key={r} type="button" onClick={() => tap(r, { revision: r })}>{r}</button>),
+    TIMES.map((t) => <button key={t} type="button" onClick={() => tap(`${t} seconds`, { at: t })}>{t} seconds</button>),
+    outcomes.map((o) => <button key={o.value} type="button" title={o.note} onClick={() => tap(pressName(o.value), { press: o.value })}>{o.label}</button>),
+  ];
+
   return (
-    <form className="builder" onSubmit={run}>
-      <div className="builder-grid">
-        <Select label="1. The order" value={product} options={PRODUCTS.map((p) => ({ value: p.id, label: p.name, note: `${usual(p)} pieces` }))} onChange={setProduct} />
-        <InkPicker label="2. Its ink" value={ink} inks={INK_NAMES} onChange={setInk} />
-        <label className="field"><span>3. The last-minute revision</span><input value={revision} maxLength={200} onChange={(e) => setRevision(e.target.value)} /></label>
-        <label className="field"><span>4. Sent {at} seconds after the order</span><input type="range" min={5} max={100} value={at} onChange={(e) => setAt(Number(e.target.value))} /></label>
-        <Select label="5. What the press does" value={press} options={outcomes} onChange={setPress} />
+    <section className="builder" aria-label="Build your own scenario">
+      <div className="builder-log" ref={log} role="log" aria-live="polite">
+        {now.log.map((line, i) => line.mine
+          ? <div key={i} className="turn" data-mine><button type="button" className="turn-tool" onClick={() => edit(i)}>Edit</button><button type="button" className="turn-tool" onClick={() => copy(line.text)}>Copy</button><p className="bubble">{line.text}</p></div>
+          : <div key={i} className="turn"><Mark size={26} /><p className="bubble">{line.text}</p><button type="button" className="turn-tool" onClick={() => copy(line.text)}>Copy</button></div>)}
+        {busy && <div className="turn"><Mark size={26} /><p className="bubble muted">Thinking…</p></div>}
       </div>
-      <div className="chips">{REVISIONS.map((r) => <button key={r} type="button" aria-pressed={r === revision} onClick={() => setRevision(r)}>{r}</button>)}</div>
-      <button type="submit" className="primary" disabled={!revision.trim()}><Icon name="play" /> Run my scenario</button>
-    </form>
+      <div className="builder-tools">
+        <button type="button" disabled={history.at === 0} onClick={() => go(history.moments, history.at - 1)}>Undo</button>
+        <button type="button" disabled={history.at === history.moments.length - 1} onClick={() => go(history.moments, history.at + 1)}>Redo</button>
+        <button type="button" onClick={() => copy(now.log.map((l) => `${l.mine ? 'You' : 'Klərvoians'}: ${l.text}`).join('\n'))}>Copy chat</button>
+      </div>
+      <div className="chips" inert={busy}>
+        {step < STEPS ? quick[step] : <>
+          <button type="button" className="primary" onClick={run}><Icon name="play" /> Run my scenario</button>
+          <button type="button" onClick={() => push(START)}>Start over</button>
+        </>}
+      </div>
+      <form className="builder-say" onSubmit={send}>
+        <input value={text} maxLength={400} aria-label="Message" placeholder="Ask or tell me anything, like: 50 navy mugs, make them teal" autoComplete="off" onChange={(e) => setText(e.target.value)} />
+        <button type="submit" className="primary" disabled={!text.trim() || busy}>Send</button>
+      </form>
+      <p className="muted small">What you type here is sent to Google Gemini or Mistral to be understood, so leave out personal details.</p>
+    </section>
   );
 }

@@ -8,7 +8,8 @@ import { frameOf, inkNow, runOf, stageOf } from './run.ts';
 import type { Db, Order, Person } from './types.ts';
 
 /** Stock units this job still lacks. Zero or less means there is enough. */
-const shortBy = (db: Db, o: Order) => Math.ceil(o.quantity / productOf(o.product).yield) - (db.stock.find((s) => s.id === productOf(o.product).stock)?.on ?? 0);
+// A custom item has no shelf of blanks: the material is bought for the job.
+const shortBy = (db: Db, o: Order) => !productOf(o.product).stock ? 0 : Math.ceil(o.quantity / productOf(o.product).yield) - (db.stock.find((s) => s.id === productOf(o.product).stock)?.on ?? 0);
 /** Whether a waiting job may start, and why. There is one press, so any job on it counts. */
 export function gateOf(db: Db, order: Order, now: number): Gate {
   const p = productOf(order.product);

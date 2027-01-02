@@ -17,7 +17,7 @@ runs print**. Around that one decision this repository builds a working demo pri
 | Item | Current value |
 | --- | --- |
 | Version | 2.0.0 |
-| Tests | 439 of 439 passing in 28 files |
+| Tests | 461 of 461 passing in 31 files |
 | Runtime dependencies | @fontsource-variable/geist 6.0.2, @fontsource-variable/manrope 6.0.0, gsap 3.15.1, lucide-react 1.98.0, qrcode-generator 2.0.4, react 19.3.1, react-dom 19.3.1, three 0.188.0 |
 | Build and test tools | vite 8.4.6, typescript 7.1.2, vitest 5.1.2 |
 <!-- status:end -->
@@ -42,7 +42,7 @@ Open http://localhost:5173/. Every screen has its own address, so a reload retur
 4. Repeat with **Lose the reply** on and *Press started*. Klərvoians does not know, says so, and still refuses to order again.
    *Send the last reply again* then lets the job finish.
 5. Switch to **Ines, shop** for sales, forecast, stock, till and press plan. Ask Klərvoians a question.
-6. Scroll to **One lost reply** and press *Play*: four strategies face the same shop. Or press *Build your own* for your own order and last-minute revision, and
+6. Scroll to **One lost reply** and press *Play*: four strategies face the same shop. Ask for an add-on, such as lamination, and Klərvoians says whether printing can carry on, what it adds and why. Any item can be ordered, not only the samples. Or press *Build your own* and chat through your own order and last-minute revision, and
    *Play* to hear it told while the replay keeps time. *Replay lab* has the full evidence
    and takes your own customer message.
 

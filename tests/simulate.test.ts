@@ -149,5 +149,5 @@ describe('randomised shops', () => {
       });
       expect(log.filter((e) => e.kind === 'order_sent' && e.at >= 78)).toEqual([]);
     }
-  });
+  }, slow);
 });

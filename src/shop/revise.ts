@@ -2,6 +2,7 @@
  * Reads the other things a follow-up asks to change: how many, what size, what to add. It changes
  * nothing. What it finds is shown with buttons, and a person presses one.
  */
+import { productOf } from './catalog.ts';
 import type { Message, Order } from './types.ts';
 
 export interface Revision { readonly quantity?: number; readonly more?: number; readonly size?: string; readonly extras: readonly string[] }
@@ -33,8 +34,10 @@ const REQUEST = /\b(add|with|want|need|can|could|make|please|pls|include|also|po
 const NOT = /\b(no|not|never|don'?t|do not|without)\b|n't\b/;
 const ASKING = /^\s*(do|does|are|how much|how long|what|when|where|why)\b/;
 
-export function readRevision(text: string): Revision | null {
-  const words = text.toLowerCase().replace(/’/g, "'").replace(/(\d),(?=\d{3}\b)/g, '$1'); // "1,000" is a thousand
+/** `item` is what the order is for, so that "make it 50 lanyards" counts like "50 mugs". */
+export function readRevision(text: string, item?: string): Revision | null {
+  const words = text.toLowerCase().replace(/’/g, "'").replace(/(\d),(?=\d{3}\b)/g, '$1') // "1,000" is a thousand
+    .replace(item ? new RegExp(`\\b${item.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(e?s)?\\b`, 'g') : /$^/, 'pieces');
   // "Double it" names no figure: the card asks, and the job waits.
   if (/\b(double|triple|halve|half) (it|that|the (order|quantity|number))\b/.test(words) && !NOT.test(words)) return { extras: [/\bhal/.test(words) ? 'half as many' : 'more copies (say how many)'] };
   if (NOT.test(words)) return null;
@@ -51,6 +54,9 @@ export function readRevision(text: string): Revision | null {
   if (!quantity && !more && !size && !extras.length) return null;
   return { ...(quantity ? { quantity } : {}), ...(more ? { more } : {}), ...(size ? { size } : {}), extras };
 }
+/** Words a plain finishing request is made of. Anything else in the message may be a second, unread request. */
+const PLAIN = /\b(add|with|want|need|can|could|would|like|make|do|get|have|be|you|we|i|i'd|it|them|these|those|this|that|my|me|the|a|an|some|to|and|both|on|in|half|for|all|each|of|your|too|also|as|well|possible|how|about|include|please|pls|hi|hello|ok|okay|thanks|thank|order|job|matte?|gloss(y)?|finish(ing)?|laminat\w*|fold(ed|ing)?|eyelets?|grommets?|rounded?|corners?|gift|wrap\w*|packag\w+|deliver\w*|ship(ping)?)\b/g;
+export const onlyFinishing = (text: string): boolean => !/\p{L}|\p{N}/u.test(text.toLowerCase().replace(/’/g, "'").replace(PLAIN, ' '));
 export const describe = (r: Revision): string => [
   r.quantity ? `${r.quantity} in total` : '', r.more ? `${r.more} more` : '', r.size ? `size ${r.size}` : '', ...r.extras,
 ].filter(Boolean).join(', ');
@@ -64,27 +70,29 @@ export const EXTRAS_ANSWERED = 'The add-on change is decided:';
 export const ANSWERED = 'The change is decided:';
 export const notice = (head: string, what: string, why: string) => `${AUTO}\n${head} ${what}\nWhy: ${why}`;
 /** Everything the customer has asked of this kind that nobody has answered, oldest first and merged. */
-export function openRevision(order: Order, messages: readonly Message[]): (Revision & { readonly at: number }) | null {
+export function openRevision(order: Order, messages: readonly Message[]): (Revision & { readonly at: number; readonly rest?: boolean }) | null {
   let quantity: number | undefined;
   let more: number | undefined;
   let size: string | undefined;
   let extras: readonly string[] = [];
   let at = 0;
+  let rest = false;
   for (const m of messages) {
     if (m.thread !== order.id) continue;
     const auto = m.text.startsWith(AUTO);
     const all = (auto && m.text.includes(ANSWERED)) || (m.from === order.customer && !auto && /\b(never ?mind|leave it|keep it( as it (is|was))?)\b/i.test(m.text));
     if (all || (auto && m.text.includes(QUANTITY_ANSWERED))) { quantity = undefined; more = undefined; }
-    if (all || (auto && m.text.includes(EXTRAS_ANSWERED))) { size = undefined; extras = []; }
+    if (all || (auto && m.text.includes(EXTRAS_ANSWERED))) { size = undefined; extras = []; rest = false; }
     if (auto || m.from !== order.customer) continue;
-    const read = readRevision(m.text);
+    const read = readRevision(m.text, productOf(order.product ?? '').name);
     if (!read) continue;
     if (read.quantity || read.more) { quantity = read.quantity; more = read.more; }
     size = read.size ?? size;
     extras = [...new Set([...extras, ...read.extras])];
     at = m.at;
+    if (read.extras.length && !read.size && !read.quantity && !read.more) rest ||= !onlyFinishing(m.text);
   }
   if (quantity === order.quantity) quantity = undefined;
   if (!quantity && !more && !size && !extras.length) return null;
-  return { ...(quantity ? { quantity } : {}), ...(more ? { more } : {}), ...(size ? { size } : {}), extras, at };
+  return { ...(quantity ? { quantity } : {}), ...(more ? { more } : {}), ...(size ? { size } : {}), extras, at, ...(rest ? { rest } : {}) };
 }

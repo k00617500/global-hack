@@ -89,5 +89,5 @@ function Guide({ stops, scope, onView, onClose }: { readonly stops: readonly Sto
 export function TourButton({ stops, scope, onView }: { readonly stops: readonly Stop[]; readonly scope: () => HTMLElement | null; readonly onView?: (v: View) => void }) {
   const [open, setOpen] = useState(false);
   useEffect(() => { if (asked) { asked = false; setOpen(true); } }, []);
-  return <><button type="button" className="tour-button" aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="compass" size={16} /><span>Don’t know your way?</span></button>{open && <Guide stops={stops} scope={scope} onView={onView} onClose={() => setOpen(false)} />}</>;
+  return <><button type="button" className="tour-button" aria-label="Don’t know your way?" aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="compass" size={16} /><span>Don’t know your way?</span></button>{open && <Guide stops={stops} scope={scope} onView={onView} onClose={() => setOpen(false)} />}</>;
 }

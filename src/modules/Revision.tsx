@@ -1,4 +1,5 @@
 import { openRequest } from '../shop/advise.ts';
+import { advise } from '../shop/advisory.ts';
 import { fit, money, productOf, quote } from '../shop/catalog.ts';
 import { ANSWERED, describe, EXTRAS_ANSWERED, notice, openRevision, QUANTITY_ANSWERED } from '../shop/revise.ts';
 import { change, current, say } from '../shop/store.ts';
@@ -19,6 +20,9 @@ export function RevisionCard({ order, stage }: { readonly order: Order; readonly
   const total = wanted ? fit(productOf(order.product), wanted) : undefined;
   const price = total ? quote(productOf(order.product), total).total : undefined;
   const addOns = [asked.size && `size ${asked.size}`, ...asked.extras].filter(Boolean).join(', ');
+  const advice = advise(asked, stage, order.quantity, asked.rest);
+  // Finishing is done after the press, so the shop can still take it however far the run has got.
+  const finishing = asked.extras.length > 0 && advice.press.length === 0;
   /** Records one answer. Only the customer's own press lets the job go, and only when nothing else is open. */
   const answer = (head: string, what: string, why: string) => {
     say(order.id, me.id, notice(head, what, why));
@@ -29,20 +33,21 @@ export function RevisionCard({ order, stage }: { readonly order: Order; readonly
   const extra = total && total > order.quantity ? total - order.quantity : asked.more;
   return (
     <section className="panel revision" data-in aria-label="Requested change">
-      <p className="muted small">Change asked for</p>
+      <p className="muted small">Change asked for: Klərvoians advises</p>
       <h2>{describe(asked)}</h2>
-      <p>{waiting ? `${order.hold ? 'The job is paused, so nothing prints the wrong way. ' : ''}It stays one order.` : 'This run can no longer change. Anything extra has to be its own order, so nothing is printed twice.'}</p>
+      <p className="advice" data-verdict={advice.verdict}>{advice.say}{waiting && order.hold ? ' The job is paused until this is answered.' : ''}</p>
+      {advice.after.length > 0 && <dl className="advice-facts"><div><dt>Added cost, estimate</dt><dd>{money(advice.cost)}</dd></div><div><dt>Added time</dt><dd>{advice.minutes} min</dd></div><div><dt>Reprint</dt><dd>None</dd></div></dl>}
       {total && waiting && order.paid && <p className="small">This order is already paid, so its quantity stays. Order extra copies separately.</p>}
       {total && waiting && !order.paid && <p><b>{order.quantity} at {money(order.total)}</b> <Icon name="arrow" size={14} /> <b>{total} at {money(price!)}</b>{total !== wanted && ` (the shop sells this in steps, so ${wanted} becomes ${total})`}</p>}
       <div className="row">
         {waiting && total && !order.paid && mine && <button type="button" className="primary" onClick={once(apply)}>Yes, make it {total} and print</button>}
-        {waiting && (asked.size || asked.extras.length > 0) && me.role === 'shop' && <button type="button" className="primary" onClick={once(() => answer(EXTRAS_ANSWERED, `${addOns} accepted.`, 'the job has not started, so the shop can still do it. The shop will confirm any extra cost. It prints once the customer says go.'))}>Accept</button>}
-        {waiting && (asked.size || asked.extras.length > 0) && me.role === 'shop' && <button type="button" onClick={once(() => answer(EXTRAS_ANSWERED, 'it prints as ordered.', 'the shop cannot do that on this job.'))}>Cannot do it</button>}
+        {(waiting || finishing) && (asked.size || asked.extras.length > 0) && me.role === 'shop' && <button type="button" className="primary" onClick={once(() => answer(EXTRAS_ANSWERED, `${addOns} accepted.`, finishing ? `it is done after the press, so nothing is reprinted. About ${money(advice.cost)} more, which the shop confirms.${order.hold ? ' It prints once the customer says go.' : ''}` : `the job has not started, so the shop can still do it. The shop will confirm any extra cost.${order.hold ? ' It prints once the customer says go.' : ''}`))}>Accept</button>}
+        {(waiting || finishing) && (asked.size || asked.extras.length > 0) && me.role === 'shop' && <button type="button" onClick={once(() => answer(EXTRAS_ANSWERED, 'it prints as ordered.', 'the shop cannot do that on this job.'))}>Cannot do it</button>}
         {waiting && mine && <button type="button" onClick={once(() => answer(ANSWERED, 'keep the order as it was.', 'the customer chose not to change it.'))}>Keep it as it was and print</button>}
-        {(!waiting || order.paid) && mine && extra && <button type="button" className="primary" onClick={once(() => { answer(ANSWERED, `${extra} more go on a separate order.`, 'the press may already have this job. Changing it could print the first copies twice.'); go('new', `${order.product}*${extra}`); })}>Order {extra} more separately</button>}
-        {!waiting && <button type="button" onClick={once(() => answer(ANSWERED, 'this run stays as it is.', 'it has already started or finished, so it cannot change.'))}>Dismiss</button>}
+        {(!waiting || order.paid) && stage !== 'live' && mine && extra && <button type="button" className="primary" onClick={once(() => { answer(ANSWERED, `${extra} more go on a separate order.`, 'the press may already have this job. Changing it could print the first copies twice.'); go('new', `${order.product}*${extra}`); })}>Order {extra} more separately</button>}
+        {!waiting && !(finishing && me.role === 'shop') && <button type="button" onClick={once(() => answer(ANSWERED, 'this run stays as it is.', stage === 'live' ? 'the press has not confirmed this order yet, so nothing else is ordered.' : 'it has already started or finished, so it cannot change.'))}>Dismiss</button>}
       </div>
-      {waiting && mine && (asked.size || asked.extras.length > 0) && <p className="muted small">The shop answers size and extras.</p>}
+      {(waiting || finishing) && mine && (asked.size || asked.extras.length > 0) && <p className="muted small">The shop answers size and extras.</p>}
     </section>
   );
 }

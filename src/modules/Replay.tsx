@@ -23,7 +23,7 @@ export function Replay({ landing = false }: { readonly landing?: boolean }) {
   const scenario = useMemo(() => (mine ? custom(mine) : preset(id)), [id, mine]);
   const { lanes, config } = scenario;
   const story = useMemo(() => script(scenario), [scenario]);
-  const aloud = useReadAloud(story.map((l) => l.text), !!mine);
+  const aloud = useReadAloud(story.map((l) => l.text));
   const playing = aloud.state !== 'idle';
   const [runs, setRuns] = useState(0);
   // Choosing a case plays it: voice, transcript and replay start together.
@@ -66,7 +66,7 @@ export function Replay({ landing = false }: { readonly landing?: boolean }) {
         <Icon name="spark" />
         <div>
           <ol role="list" aria-label="Transcript">{story.map((l, i) => <li key={l.text} data-now={playing && aloud.state === 'playing' && aloud.place.line === i ? true : undefined}>{l.text}</li>)}</ol>
-          <p className="muted small" aria-live="polite">{aloud.state === 'loading' ? 'Getting the voice…' : mine ? 'Your own story is read aloud by this device’s voice.' : aloud.device ? 'Read by your device’s voice.' : 'Play reads this aloud in a Google Gemini voice: the words are sent to Google.'}</p>
+          <p className="muted small" aria-live="polite">{aloud.state === 'loading' ? 'Getting the voice…' : aloud.device ? 'Read by your device’s voice.' : 'Play reads this aloud in a Google Gemini voice: the words are sent to Google.'}</p>
         </div>
       </aside>
       <div className="lanes">

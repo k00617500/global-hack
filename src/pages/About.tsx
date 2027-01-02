@@ -15,7 +15,7 @@ const LOOKS: readonly (readonly [Tone, IconName])[] = [['apple', 'check'], ['blu
 const HONEST: readonly (readonly [string, string])[] = [
   ['What is simulated', 'The print shop, the press, ink levels, payments and the sales history are invented. No order reaches a real printer.'],
   ['Where your data lives', 'Saved in this browser only, though some of it is sent to an AI when you use one, as described below. Another phone or computer starts fresh, and a PIN is not a real sign-in.'],
-  ['What the AI does', 'Simple lookups are answered on your device. If AI is on in your profile (it is on for the demo people), other questions go to Google Gemini or Mistral as you typed them, with your role, chosen language, order facts and job titles, plus stock, the press plan and sales figures for staff. A customer’s message may be sent as written when the device cannot read it. What you type in Build your own is sent to them too. Playing a ready-made story sends its text to Gemini for the voice. The AI never places, cancels or changes an order.'],
+  ['What the AI does', 'Simple lookups are answered on your device. If AI is on in your profile (it is on for the demo people), other questions go to Google Gemini or Mistral as you typed them, with your role, chosen language, order facts and job titles, plus stock, the press plan and sales figures for staff. A customer’s message may be sent as written when the device cannot read it. What you type in Build your own is sent to them too. Playing a story, your own included, sends its text to Gemini for the voice. The AI never places, cancels or changes an order.'],
 ];
 const TRY: readonly string[] = [
   'Open Klərvoians and enter as Mara, the customer.',

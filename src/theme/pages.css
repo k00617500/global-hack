@@ -276,7 +276,9 @@
 .advice-facts dd { margin: 0; font-weight: 600; }
 
 /* Chat tools and any colour. */
-.builder .turn-tool { flex: none; height: auto; min-height: 28px; padding: 3px 8px; border: 0; background: none; color: var(--muted); font-size: 12px; }
+/* The chip style would otherwise win over the main button and hide its dark text on a dark ground. */
+.builder .chips button.primary { border-color: transparent; background: var(--grad-accent); font-weight: 650; }
+.builder .turn-tool { flex: none; height: auto; width: 28px; min-height: 28px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); }
 .builder .turn-tool:hover { color: var(--accent); }
 .builder-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .builder-tools button { min-height: 36px; font-size: 13px; }

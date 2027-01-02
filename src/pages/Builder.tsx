@@ -122,8 +122,8 @@ export function Builder({ outcomes, onRun }: { readonly outcomes: readonly Outco
     <section className="builder" aria-label="Build your own scenario">
       <div className="builder-log" ref={log} role="log" aria-live="polite">
         {now.log.map((line, i) => line.mine
-          ? <div key={i} className="turn" data-mine><button type="button" className="turn-tool" onClick={() => edit(i)}>Edit</button><button type="button" className="turn-tool" onClick={() => copy(line.text)}>Copy</button><p className="bubble">{line.text}</p></div>
-          : <div key={i} className="turn"><Mark size={26} /><p className="bubble">{line.text}</p><button type="button" className="turn-tool" onClick={() => copy(line.text)}>Copy</button></div>)}
+          ? <div key={i} className="turn" data-mine><button type="button" className="turn-tool" aria-label="Edit message" title="Edit" onClick={() => edit(i)}><Icon name="edit" size={14} /></button><button type="button" className="turn-tool" aria-label="Copy message" title="Copy" onClick={() => copy(line.text)}><Icon name="copy" size={14} /></button><p className="bubble">{line.text}</p></div>
+          : <div key={i} className="turn"><Mark size={26} /><p className="bubble">{line.text}</p><button type="button" className="turn-tool" aria-label="Copy message" title="Copy" onClick={() => copy(line.text)}><Icon name="copy" size={14} /></button></div>)}
         {busy && <div className="turn"><Mark size={26} /><p className="bubble muted">Thinking…</p></div>}
       </div>
       <div className="builder-tools">

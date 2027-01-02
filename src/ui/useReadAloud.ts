@@ -9,9 +9,8 @@ const START: Place = { line: 0, part: 0 };
 const PER_LETTER = 65; // Milliseconds, for a voice that does not report its own position.
 const said = (line: string) => line.replaceAll('Klərvoians', 'Clairvoyance');
 /** The most human of the voices this device has. */
-const natural = (local: boolean) => {
-  // Many natural voices are made on a company's servers. Words that must stay here only get a voice installed on the device.
-  const english = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en') && (!local || v.localService));
+const natural = () => {
+  const english = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en'));
   return english.find((v) => /natural|neural/i.test(v.name)) ?? english.find((v) => /google|online/i.test(v.name));
 };
 
@@ -19,7 +18,7 @@ const natural = (local: boolean) => {
  * Reads sentences aloud and says where it is, so a transcript and a picture can keep time with it. Gemini's
  * voice comes first and this device's own voice when Gemini cannot. A new text stops the old one.
  */
-export function useReadAloud(lines: readonly string[], local = false) {
+export function useReadAloud(lines: readonly string[]) {
   const [state, setState] = useState<Reading>('idle');
   const [place, setPlace] = useState<Place>(START);
   const [device, setDevice] = useState(false);
@@ -59,9 +58,8 @@ export function useReadAloud(lines: readonly string[], local = false) {
     setState('idle');
   };
   const withDevice = (mine: number) => {
-    const voice = typeof speechSynthesis === 'undefined' ? undefined : natural(local) ?? (local ? speechSynthesis.getVoices().find((v) => v.localService) : undefined);
-    // With no voice on the device itself, typed words are not spoken: the transcript keeps time on its own.
-    const speaks = typeof speechSynthesis !== 'undefined' && (!local || !!voice);
+    const speaks = typeof speechSynthesis !== 'undefined';
+    const voice = speaks ? natural() : undefined;
     let since = performance.now();
     let current = -1;
     let spoke = false;
@@ -89,8 +87,6 @@ export function useReadAloud(lines: readonly string[], local = false) {
     const mine = turn.current;
     setDevice(false);
     setPlace(START);
-    // Words the visitor typed themselves never leave this device.
-    if (local) { withDevice(mine); return; }
     setState('loading');
     try {
       // Made during the press itself, or the browser would keep it silent.

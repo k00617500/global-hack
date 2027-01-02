@@ -10,7 +10,9 @@
 - Anything can be ordered, not only the samples: type it under *Something else* in New order or at the till, or in the *Build your own* chat. Its price is shown as an estimate and its preview uses the nearest shape.
 - Klərvoians now advises on add-ons instead of refusing them: finishing such as lamination keeps printing and is added afterwards, with its estimated cost and time. Changes to the printed piece are told apart.
 - The About page has colour and pixel graphics.
-- The scenario chat understands free writing with Gemini or Mistral, answers questions and takes several details at once. It has undo, redo, edit and copy, and any colour by picker or hex code.
+- Read aloud uses the fuller Gemini voice first, and your own story gets it too (its words are sent to Google).
+- The Run my scenario button no longer turns invisible.
+- The scenario chat understands free writing with Gemini or Mistral, answers questions and takes several details at once. It has undo, redo, edit and copy (as small icons), and any colour by picker or hex code.
 - `scripts/make-mockups.mjs` makes blank product photos with your own Gemini keys.
 - The app is now called Klərvoians (from clairvoyance). Saved data in the browser is kept.
 - A decision card on an order: it reads what the customer asked for, shows the product now and as asked, gives its

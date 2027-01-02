@@ -121,7 +121,8 @@ export async function answer(ask: Ask, keys: Keys, fetcher: typeof fetch = fetch
   throw new RouterError(502, REASONS[last] ?? 'The AI service is not available right now.');
 }
 
-const VOICES = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
+/** The fuller voice first, and the quicker one when it cannot answer in time. */
+const VOICES = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];
 const STYLE = 'warm, relaxed and conversational, like a friendly person explaining something across a shop counter; natural accent, natural pauses, never announcer-like';
 export function parseSpeech(body: unknown): string {
   const text = (body as { text?: unknown } | null)?.text;
@@ -141,7 +142,7 @@ export async function speak(text: string, keys: Keys, fetcher: typeof fetch = fe
     asked++;
     try {
       const res = await fetcher('https://generativelanguage.googleapis.com/v1beta/interactions', {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(Math.min(18_000, left)),
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(Math.min(turn ? 11_000 : 13_000, left)),
         headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model, response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: 'Sulafat' }] },
@@ -155,7 +156,10 @@ export async function speak(text: string, keys: Keys, fetcher: typeof fetch = fe
       if (typeof audio === 'string' && audio.length >= 4_200_000) break voices;
       if (typeof audio === 'string' && audio) return { audio };
     } catch (e) {
-      console.warn(`${model}: ${e instanceof Error && e.message.startsWith('HTTP ') ? e.message : 'no answer'}`);
+      const http = e instanceof Error && e.message.startsWith('HTTP ');
+      console.warn(`${model}: ${http ? (e as Error).message : 'no answer'}`);
+      // A slow voice is not waited for twice with another key: the other voice gets the time.
+      if (!http) continue voices;
     }
   }
   throw new RouterError(502, 'The AI voice is not available right now.');

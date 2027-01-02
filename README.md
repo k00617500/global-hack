@@ -149,14 +149,6 @@ py -3.12 -m venv .venv
 npm run verify
 ```
 
-## Limits
-
-- Data lives in this browser. Two tabs share a shop; two computers do not.
-- PINs tell people apart on a shared counter screen. They are not account security.
-- The one-run guarantee assumes the shop's final replies are true.
-- A QR code shows the order as it was when the code was made, not live.
-- If the shop never answers, a cancel can cost the only run. The comparison shows this.
-
 ## Documents
 
 [Architecture](ARCHITECTURE.md) · [Deployment](DEPLOYMENT.md) · [Security](SECURITY.md) ·

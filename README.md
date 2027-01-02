@@ -48,6 +48,8 @@ Open http://localhost:5173/. Every screen has its own address, so a reload retur
 
 Open two tabs as two different people to watch both sides move together.
 
+**About page:** `#about` says what the app does, what is simulated and how to test both sides live in two tabs.
+
 ## What is inside
 
 | For | Modules |

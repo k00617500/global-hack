@@ -230,3 +230,12 @@
 .press-test-now { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; }
 .press-test-now div { display: grid; gap: 2px; }
 @media (max-width: 760px) { .press-test ol { grid-template-columns: minmax(0, 1fr); } }
+.about main { display: grid; }
+.about-part { width: 100%; max-width: 980px; margin: auto; padding: clamp(72px, 12vh, 130px) var(--pad) 0; display: grid; gap: 18px; }
+.about-part:last-of-type { padding-bottom: 72px; }
+.about-part h1 { font-size: clamp(36px, 6vw, 72px); font-weight: 760; letter-spacing: -.055em; }
+.about-part > p { color: var(--muted); max-width: 62ch; line-height: 1.6; }
+.about-part ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.about-part ul li { padding: 20px; display: grid; gap: 8px; align-content: start; border: 1px solid var(--line); border-radius: 16px; }
+.about-part li p { color: var(--muted); line-height: 1.55; }
+.about-part ol { padding-left: 22px; display: grid; gap: 10px; line-height: 1.55; }

@@ -4,6 +4,7 @@
 
 ### Added
 
+- An About page: what the app does, how to test it live in two tabs, what is simulated, and who built it.
 - The app is now called Klərvoians (from clairvoyance). Saved data in the browser is kept.
 - A decision card on an order: it reads what the customer asked for, shows the product now and as asked, gives its
   reasons, and waits for the person to press Approve or Keep. It never changes an order by itself, and offers no

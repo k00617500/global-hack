@@ -38,7 +38,7 @@ export function Landing({ onEnter }: { readonly onEnter: (id: string) => void })
   const blind = scores.find((s) => s.strategy === 'Blind retry')!;
   return (
     <div className="landing" ref={page}>
-      <nav className="site-nav" aria-label="Main"><div><Brand /><div className="links"><a href="#print">Test a print</a><a href="#proof">The problem</a><a href="#numbers">Numbers</a><a href="#lab">Replay lab</a></div><div className="row"><SoundButton /><TourButton stops={LANDING_TOUR} scope={whole} /><a className="button primary" href="#enter">Open Klərvoians</a></div></div></nav>
+      <nav className="site-nav" aria-label="Main"><div><Brand /><div className="links"><a href="#print">Test a print</a><a href="#proof">The problem</a><a href="#numbers">Numbers</a><a href="#lab">Replay lab</a><a href="#about">About</a></div><div className="row"><SoundButton /><TourButton stops={LANDING_TOUR} scope={whole} /><a className="button primary" href="#enter">Open Klərvoians</a></div></div></nav>
       <main id="main" tabIndex={-1}>
         <header className="hero" ref={hero}><InkField />
           <div className="hero-words"><h1 data-in data-move="zoom">Change your mind.<br />Print it once.</h1><p data-in>Klərvoians runs a print shop where a lost reply never becomes a second bill.</p><div className="row" data-in><a className="button primary big" href="#demo">Try it here</a><a className="button big" href="#new">Create a profile</a></div></div>
@@ -59,7 +59,7 @@ export function Landing({ onEnter }: { readonly onEnter: (id: string) => void })
         </section>
         <section className="doors" data-reveal><h2>Pick a side of the counter</h2><ul role="list">{SIDES.map(([id, what]) => { const p = DEMO_PEOPLE.find((x) => x.id === id)!; return <li key={id}><button type="button" onClick={() => onEnter(id)}><Face person={p} size={52} /><b>{p.name}</b><span>{what}</span><Icon name="arrow" size={20} /></button></li>; })}</ul></section>
       </main>
-      <footer className="site-footer"><Brand /><p>Made for HackOrbit 2027. Orders and payments are simulated.</p><a href="https://github.com/k00617500/global-hack" rel="noreferrer">Source</a></footer>
+      <footer className="site-footer"><Brand /><p>Made for HackOrbit 2027. Orders and payments are simulated.</p><span className="row"><a href="#about">About the app and us</a><a href="https://github.com/k00617500/global-hack" rel="noreferrer">Source</a></span></footer>
     </div>
   );
 }

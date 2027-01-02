@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Place } from './modules/nav.tsx';
 import { Shell } from './modules/Shell.tsx';
+import { About } from './pages/About.tsx';
 import { Enter, Onboard } from './pages/Enter.tsx';
 import { Landing } from './pages/Landing.tsx';
 import { Track } from './pages/Track.tsx';
@@ -36,7 +37,7 @@ export function App() {
     window.addEventListener('hashchange', follow);
     return () => window.removeEventListener('hashchange', follow);
   }, []);
-  const page = hash.startsWith('#app') ? (me ? 'app' : 'enter') : hash === '#enter' ? 'enter' : hash === '#new' ? 'new' : hash.startsWith('#track/') ? 'track' : LAB.test(hash) ? 'lab' : 'home';
+  const page = hash.startsWith('#app') ? (me ? 'app' : 'enter') : hash === '#enter' ? 'enter' : hash === '#new' ? 'new' : hash.startsWith('#track/') ? 'track' : hash === '#about' ? 'about' : LAB.test(hash) ? 'lab' : 'home';
   useEffect(() => {
     if (page !== 'home') { window.scrollTo({ top: 0, behavior: 'instant' }); return; }
     const target = /^#\w+$/.test(hash) ? document.getElementById(hash.slice(1)) : null;
@@ -68,7 +69,7 @@ export function App() {
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       {page === 'app' && me ? <Shell me={me} place={placeOf(hash)} onGo={go} onLeave={leave} />
         : page === 'enter' ? <Enter onDone={enter} /> : page === 'new' ? <Onboard onDone={enter} /> : page === 'track' ? <Track code={hash.slice(7)} />
-          : page === 'lab' ? <Suspense fallback={<div className="lost"><Mark size={64} state="wait" /></div>}><Lab hash={hash} /></Suspense> : <Landing onEnter={enter} />}
+          : page === 'lab' ? <Suspense fallback={<div className="lost"><Mark size={64} state="wait" /></div>}><Lab hash={hash} /></Suspense> : page === 'about' ? <About /> : <Landing onEnter={enter} />}
     </Toasts>
   );
 }

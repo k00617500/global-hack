@@ -35,12 +35,14 @@ export function readRevision(text: string, ink: string, item?: string, ordered?:
     piece.quantity && piece.quantity !== ordered && RECOUNT.test(words) ? `${piece.quantity} pieces` : '', piece.size && !/^(BIGGER|LARGER|SMALLER|WIDER|TALLER|SHORTER|NARROWER)$/.test(piece.size) ? `size ${piece.size}` : '',
     ...piece.extras.filter((x) => /layout|design|material|shape|instead/.test(x)),
   ].filter(Boolean) : [];
+  // "Double it" changes the count without naming one, so it asks.
+  const recount = piece?.extras.some((x) => /^(more copies|half as many)/.test(x));
+  // Applying the rest would silently drop the doubling.
+  if (recount) return { text, goal: 'clarify' };
   if (version.length) return { text, goal: 'switch', artwork: [...(other ? [other] : []), ...version].join(', ') };
   if (other) return { text, goal: 'switch', artwork: other };
   // Finishing that mentions the count ("lamination on all 80") is still only finishing.
-  // "Double it" changes the count without naming one, so it asks.
-  const recount = piece?.extras.some((x) => /^(more copies|half as many)/.test(x));
-  return piece?.extras.length && !changesPiece(piece) && !recount ? { text, goal: 'keep' } : { text, goal: 'clarify' };
+  return piece?.extras.length && !changesPiece(piece) ? { text, goal: 'keep' } : { text, goal: 'clarify' };
 }
 /** Finishing work asked for, and no ink: the printing carries on and it is added afterwards. */
 export const finishingOnly = (text: string): boolean => {

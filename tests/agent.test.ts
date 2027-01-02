@@ -45,6 +45,11 @@ describe('the agent step', () => {
     await converse(said, 'facts', now, presses, async (_, facts) => { seen = facts; return { reply: 'ok', told: {} }; });
     expect(seen).not.toContain('Tool result');
   });
+  it('keeps the original order when the message is a late change', async () => {
+    const say = async () => ({ reply: 'ok', told: { revision: 'make it 160', quantity: 160, product: 'tote' } });
+    expect((await converse('make it 160', 'facts', { ...now, given: true }, presses, say))?.told).toEqual({ revision: 'make it 160' });
+    expect((await converse('50 navy mugs, make them teal', 'facts', now, presses, say))?.told).toHaveProperty('quantity', 160);
+  });
   it('still gives the figure when the second question fails', async () => {
     let asked = 0;
     const turn = await converse('price?', 'facts', now, presses, async () => {

@@ -41,7 +41,9 @@ describe('changes other than ink', () => {
 });
 
 describe('messages that mention a count or a length', () => {
-  it.each(['double it', 'double the quantity', 'halve the order'])('asks about "%s"', (text) => expect(readRevision(text, 'Teal', 'Posters', 80).goal).toBe('clarify'));
+  it.each([['Gift boxes', 'make it 50 gift boxes'], ['Business cards', 'make it 100 business cards'], ['Hoodies', 'make it 50 hoodies']])(
+    'reads a count for %s', (item, said) => expect(readRevision(said, 'Teal', item, 30).goal).toBe('switch'));
+  it.each(['double it', 'double the quantity', 'halve the order', 'double it and make it navy'])('asks about "%s"', (text) => expect(readRevision(text, 'Teal', 'Posters', 80).goal).toBe('clarify'));
   it.each(['The 80 posters look great', 'I need the 80 posters by Friday', 'Thanks, got the 80 posters', 'I love the 50 mugs', 'Add lamination to all 80 posters', 'Add packaging for 80 pieces', 'Deliver the 80 posters to the office please', 'Add eyelets every 50 cm', 'Fold them to 10 cm please', 'The logo is 5 cm from the edge', 'My shop is 20 ft from yours', 'Use vinyl lamination'])(
     'reprints nothing for "%s"', (text) => expect(readRevision(text, 'Teal', 'Posters', 80).goal).not.toBe('switch'));
   it.each([['Make it 30cm x 40cm', 'size 30cm x 40cm'], ['make it 30 cm by 40 cm', 'size 30 cm by 40 cm'], ['make it 20*30 cm', 'size 20*30 cm'], ['Make it A3 and 2 cm margin', 'size A3'], ['make it 50 posters', '50 pieces']])(

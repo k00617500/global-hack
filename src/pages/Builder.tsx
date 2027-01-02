@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Fixture } from '../engine/operation.ts';
 import { converse } from '../shop/agent.ts';
-import { basicOf, INK_NAMES, PRODUCTS, usual } from '../shop/catalog.ts';
+import { basicOf, INK_NAMES, many, PRODUCTS, usual } from '../shop/catalog.ts';
 import { beforeLine, type Told } from '../shop/guide.ts';
 import { retrieve } from '../shop/knowledge.ts';
 import { inkSaid, pressSaid, productSaid, secondsSaid } from '../shop/reply.ts';
@@ -65,7 +65,7 @@ export function Builder({ outcomes, onRun }: { readonly outcomes: readonly Outco
     if (reply) lines.push({ mine: false, text: reply, ...(used?.length ? { used } : {}) });
     // How the shop reads the change is worked out here, never by the model.
     // Said once, not again each time the model repeats the change it already read.
-    if (told.revision !== undefined && (next.revision !== from.a.revision || !from.filled.includes(2))) lines.push({ mine: false, text: finishingOnly(next.revision) ? 'I read that as finishing work. Printing carries on and it is added after the press, so nothing is reprinted.' : `I read that as ${meaning(readRevision(next.revision, next.ink, next.product, countOf(next)))}.` });
+    if (told.revision !== undefined && (next.revision !== from.a.revision || !from.filled.includes(2))) lines.push({ mine: false, text: finishingOnly(next.revision) ? 'I read that as finishing work. Printing carries on and it is added after the press, so nothing is reprinted.' : `I read that as ${meaning(readRevision(next.revision, next.ink, many(basicOf(next.product).name), countOf(next)))}.` });
     if (stepOf(after) !== stepOf(from)) lines.push({ mine: false, text: question(stepOf(after), next) });
     return { ...after, log: [...from.log, ...lines] };
   };
@@ -92,7 +92,7 @@ export function Builder({ outcomes, onRun }: { readonly outcomes: readonly Outco
     ].join('\n');
     let trouble = 'The AI did not answer.';
     const presses = Object.fromEntries(outcomes.map((o) => [o.value, o.label]));
-    const read = await converse(said, facts, { ...a, quantity: countOf(a) }, presses).catch((e: unknown) => { if (e instanceof Error) trouble = e.message; return undefined; });
+    const read = await converse(said, facts, { ...a, quantity: countOf(a), given: now.filled.includes(0) }, presses).catch((e: unknown) => { if (e instanceof Error) trouble = e.message; return undefined; });
     if (turn.current !== mine) return;
     if (read) return push(moved(now, said, read.told, read.reply, read.used));
     // With no model, a question is still answered from the same notes.
@@ -110,7 +110,7 @@ export function Builder({ outcomes, onRun }: { readonly outcomes: readonly Outco
   };
   const copy = (said: string) => { Promise.resolve().then(() => navigator.clipboard.writeText(said)).then(() => toast('Copied'), () => toast('This browser did not allow copying.', 'alert')); };
   const run = () => {
-    onRun({ product: chosen.name.endsWith('s') ? chosen.name : `${chosen.name}${chosen.name.endsWith('x') ? 'es' : 's'}`, quantity: countOf(a), ink: a.ink, revision: a.revision, at: a.at, press: a.press });
+    onRun({ product: many(chosen.name), quantity: countOf(a), ink: a.ink, revision: a.revision, at: a.at, press: a.press });
     push({ ...now, log: [...now.log, { mine: false, text: 'It is playing below. Tell me what to change and run it again.' }] });
   };
 

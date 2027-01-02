@@ -11,7 +11,7 @@ import { retrieve } from './knowledge.ts';
 import { readRevision } from './revise.ts';
 import { batches, custom } from './scenario.ts';
 
-export interface Case { readonly product: string; readonly ink: string; readonly revision: string; readonly at: number; readonly press: Fixture; readonly quantity: number }
+export interface Case { readonly product: string; readonly ink: string; readonly revision: string; readonly at: number; readonly press: Fixture; readonly quantity: number; readonly given?: boolean }
 export interface Turn { readonly reply: string; readonly told: Guided['told']; readonly used: readonly string[] }
 
 export function runTool(tool: Tool, now: Case, presses: Readonly<Record<string, string>>): { readonly label: string; readonly result: string } {
@@ -62,14 +62,17 @@ export async function converse(said: string, facts: string, now: Case, presses: 
   const ids = Object.keys(presses);
   const first = await ask(said, known, ids);
   if (!first) return undefined;
+  // Once the order is known, a late change ("make it 160", "totes instead") must not rewrite it.
+  const { product: _p, quantity: _q, ...kept } = first.told;
+  const told: Guided['told'] = now.given && first.told.revision !== undefined ? kept : first.told;
   const used = [...(priced ? [priced.label] : []), ...retrieve(said, 2).map((n) => n.title)];
-  if (!first.tool) return { reply: first.reply || priced?.result || '', told: first.told, used };
+  if (!first.tool) return { reply: first.reply || priced?.result || '', told, used };
   // The tool runs on the case as this very message leaves it.
-  const after = { ...now, quantity: first.told.product ? usual(basicOf(first.told.product)) : now.quantity, ...first.told, press: (first.told.press as Fixture | undefined) ?? now.press };
+  const after = { ...now, quantity: told.product ? usual(basicOf(told.product)) : now.quantity, ...told, press: (told.press as Fixture | undefined) ?? now.press };
   const done = runTool(first.tool, after, presses);
   // The same figure the model was already given needs no second question.
-  if (done.result === priced?.result && first.reply) return { reply: first.reply, told: first.told, used };
+  if (done.result === priced?.result && first.reply) return { reply: first.reply, told, used };
   // A second question that fails still leaves the figure, which is the app's own.
   const second = await ask(said, `${known}\nTool result: ${done.result}\nAnswer from this result now and ask for no tool.`.slice(0, 6000), ids).catch(() => undefined);
-  return { reply: second?.reply || done.result, told: first.told, used: [done.label, ...used] };
+  return { reply: second?.reply || done.result, told, used: [done.label, ...used] };
 }

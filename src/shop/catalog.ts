@@ -108,6 +108,8 @@ export const money = (n: number, cents = true) =>
 type Batch = Pick<ReturnType<typeof productOf>, 'min' | 'step'>;
 /** The nearest quantity the press can run, never fewer than asked for. */
 export const fit = (p: Batch, n: number) => Math.min(Math.floor(2000 / p.step) * p.step, Math.max(p.min, Math.ceil(n / p.step) * p.step));
+/** An item as a story names it: "Mugs", "Gift boxes". The chat and the replay must read a change against the same words. */
+export const many = (name: string): string => (name.endsWith('s') ? name : `${name}${name.endsWith('x') ? 'es' : 's'}`);
 export const usual = (p: Batch) => p.min * 5;
 /** What the customer agreed to. Orders from before 2.0 were all made at the starting prices. */
 export const termsOf = (o: Pick<Order, 'terms' | 'product' | 'quantity'>) => o.terms ?? quote(basicOf(o.product), o.quantity);
